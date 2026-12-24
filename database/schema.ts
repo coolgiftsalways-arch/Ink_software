@@ -35,6 +35,8 @@ export const messageKind = pgEnum("message_kind", [
   "request_received",
   "artist_alert",
   "quote_follow_up",
+  "booking_confirmed",
+  "booking_reminder",
 ]);
 
 export const messageStatus = pgEnum("message_status", [
@@ -52,6 +54,7 @@ export const studios = pgTable("studios", {
   id: id(),
   name: text().notNull(),
   city: text().notNull(),
+  address: text().notNull().default(""), // Sent to clients with a booking
   slug: text().notNull().unique(), // The booking link: /book/<slug>
   createdAt: createdAt(),
 });
@@ -173,6 +176,29 @@ export const quotes = pgTable(
   (table) => [
     index().on(table.studioId, table.enquiryId, table.createdAt),
     check("quotes_amount_positive", sql`${table.amountPaise} > 0`),
+    foreignKey({
+      columns: [table.studioId, table.enquiryId],
+      foreignColumns: [enquiries.studioId, enquiries.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/* The date of a booked tattoo. A new start time is a new row with a new id,
+   so messages about the old time can be recognised. */
+export const appointments = pgTable(
+  "appointments",
+  {
+    id: id(),
+    studioId: uuid("studio_id").notNull(),
+    enquiryId: uuid("enquiry_id").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique().on(table.studioId, table.enquiryId),
+    index().on(table.studioId, table.startsAt),
+    check("appointments_end_after_start", sql`${table.endsAt} > ${table.startsAt}`),
     foreignKey({
       columns: [table.studioId, table.enquiryId],
       foreignColumns: [enquiries.studioId, enquiries.id],

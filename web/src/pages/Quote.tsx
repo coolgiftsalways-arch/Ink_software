@@ -4,6 +4,7 @@ import { Check, MessageCircle } from "lucide-react";
 import {
   api,
   dateTime,
+  indiaDay,
   longDay,
   rupees,
   type AutoMessage,
@@ -36,9 +37,6 @@ export function WhatsApp({
   );
 }
 
-const today = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format();
-
 export function QuoteForm({
   enquiry,
   studioName,
@@ -55,7 +53,7 @@ export function QuoteForm({
   const last = enquiry.quotes[0];
   const wishedDay = enquiry.preferredDate ?? "";
   const [amount, setAmount] = useState(last ? String(last.amountPaise / 100) : "");
-  const [day, setDay] = useState(wishedDay >= today() ? wishedDay : "");
+  const [day, setDay] = useState(wishedDay >= indiaDay() ? wishedDay : "");
   const [time, setTime] = useState("");
   const [followUp, setFollowUp] = useState("2");
   const [ownMessage, setOwnMessage] = useState<string>();
@@ -103,7 +101,7 @@ export function QuoteForm({
       <h3>{last ? "New quote" : "Your quote"}</h3>
       <Field label="Price in ₹" type="number" inputMode="numeric" min={1} max={1_000_000} step={1} value={amount} onChange={(event) => setAmount(event.target.value)} required autoFocus />
       <div className="pair">
-        <Field label="Date (optional)" type="date" min={today()} value={day} onChange={(event) => setDay(event.target.value)} />
+        <Field label="Date (optional)" type="date" min={indiaDay()} value={day} onChange={(event) => setDay(event.target.value)} />
         <Field label="Time (optional)" placeholder="4 pm" maxLength={30} value={time} onChange={(event) => setTime(event.target.value)} />
       </div>
       <Field label="Message to the client">

@@ -44,6 +44,7 @@ function StudioForm() {
   const { studio, setStudio } = useStudio();
   const [name, setName] = useState(studio.name);
   const [city, setCity] = useState(studio.city);
+  const [address, setAddress] = useState(studio.address);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -56,7 +57,7 @@ function StudioForm() {
     try {
       const data = await api<{ studio: Studio }>("/studio", {
         method: "PATCH",
-        body: { name, city },
+        body: { name, city, address },
       });
       setStudio(data.studio);
       setSaved(true);
@@ -71,6 +72,7 @@ function StudioForm() {
     <form className="form" onSubmit={save}>
       <Field label="Artist or studio name" hint="Your booking link stays the same" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} required />
       <Field label="City" maxLength={60} value={city} onChange={(event) => setCity(event.target.value)} required />
+      <Field label="Studio address (optional)" hint="Clients get it with their booking" maxLength={160} value={address} onChange={(event) => setAddress(event.target.value)} />
       <Notice>{error}</Notice>
       <Notice good>{saved && "Saved"}</Notice>
       <Button type="submit" busy={busy}>Save</Button>

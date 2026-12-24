@@ -21,3 +21,12 @@ export function daytime(date: Date): Date {
   if (hour >= LAST_HOUR) return indiaTime(indiaDay(date, 1), FIRST_HOUR);
   return date;
 }
+
+const inIndia = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...options });
+const dayText = inIndia({ weekday: "long", day: "numeric", month: "long" });
+const timeText = inIndia({ hour: "numeric", minute: "2-digit", hour12: true });
+
+/* "Friday, 8 January" and "4:00 pm", for messages. */
+export const readableDay = (date: Date) => dayText.format(date);
+export const readableTime = (date: Date) => timeText.format(date).toLowerCase();

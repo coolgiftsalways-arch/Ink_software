@@ -168,8 +168,8 @@ textarea.input { resize: vertical; }
   inset: auto 0 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   background: var(--card);
   border-top: 1px solid var(--line);
 }
@@ -178,10 +178,10 @@ textarea.input { resize: vertical; }
   display: grid;
   justify-items: center;
   gap: 2px;
-  padding: 8px;
+  padding: 8px 2px;
   border-radius: 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -204,7 +204,15 @@ textarea.input { resize: vertical; }
 /* ---------- Enquiries ---------- */
 
 .inbox--open .inbox-list, .inbox:not(.inbox--open) .inbox-panel { display: none; }
-.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.filters {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 12px;
+  padding: 4px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filters button { flex: none; }
 .filters button {
   min-height: 44px;
   padding: 0 15px;
@@ -268,6 +276,9 @@ textarea.input { resize: vertical; }
 .quote p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .quote strong { font-size: 25px; line-height: 1.2; }
 .quote small { color: var(--ink); }
+.booked { background: var(--mint); }
+.booked a { font-weight: 700; }
+.same-day { font-size: 15px; }
 .quote-form { padding: 16px; background: var(--paper); border-radius: 14px; }
 .detail section > h3 { margin-bottom: 9px; }
 .auto { display: grid; gap: 8px; }
@@ -283,6 +294,58 @@ textarea.input { resize: vertical; }
   border-radius: 4px 14px 14px;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Calendar ---------- */
+
+.calendar { display: grid; gap: 26px; }
+.calendar header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.calendar header h1 { margin: 0; font-size: 36px; }
+.calendar header div { display: flex; gap: 6px; }
+.calendar header .button { padding: 8px 12px; }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.month > span { padding: 4px 0; color: var(--muted); font-size: 13px; font-weight: 700; text-align: center; }
+.month button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 2px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.month button:hover { border-color: #a9a598; }
+.month .outside { background: none; color: var(--muted); }
+.month b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; }
+.month [aria-current] b { background: var(--coral); }
+.month button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.month em {
+  min-width: 20px;
+  background: var(--mint);
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.month i, .month small { display: none; }
+.agenda h2 { margin-bottom: 12px; font-size: 21px; }
+.agenda ul { display: grid; gap: 9px; }
+.agenda a {
+  display: grid;
+  gap: 3px;
+  padding: 15px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.agenda a:hover { border-color: #a9a598; }
+.agenda time { color: var(--green); }
+.agenda .empty { padding: 26px 0; }
 
 /* ---------- Automations ---------- */
 
@@ -377,7 +440,28 @@ textarea.input { resize: vertical; }
   .inbox { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 28px; align-items: start; }
   .inbox--open .inbox-list, .inbox:not(.inbox--open) .inbox-panel { display: block; }
   .inbox-panel { position: sticky; top: 38px; }
+  .filters { flex-wrap: wrap; margin: 0 0 16px; padding: 0; }
   .back { display: none; }
+  .calendar { grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+  .calendar header h1 { font-size: 54px; }
+  .month { gap: 6px; }
+  .month button { align-items: stretch; min-height: 104px; padding: 7px; text-align: left; }
+  .month i {
+    display: block;
+    overflow: hidden;
+    padding: 2px 6px;
+    background: var(--mint);
+    border-radius: 6px;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .month i.done { background: #e4e1d8; }
+  .month small { display: block; font-size: 12px; }
+  .month em { display: none; }
+  .agenda { padding-top: 12px; }
   .actions > * { flex: 0 1 auto; }
   .book header h1 { font-size: 72px; }
   .book header em { display: inline; }

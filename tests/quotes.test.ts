@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 
 import { daytime, indiaDay } from "../server/time.ts";
-import { startApp, tattooRequest, WEBHOOK_SECRET } from "./helpers.ts";
+import { booking, startApp, tattooRequest, WEBHOOK_SECRET } from "./helpers.ts";
 
 let app: Awaited<ReturnType<typeof startApp>>;
 let asha: Awaited<ReturnType<typeof app.signUp>>;
@@ -92,8 +92,12 @@ test("steps can only happen in the right order", async () => {
   assert.equal(await go("quoted"), 409);
   await asha.send("POST", `${path}/quotes`, quote);
   assert.equal(await go("new"), 409);
-  assert.equal(await go("booked"), 200);
+  assert.equal(await go("booked"), 409); // Needs a date
+  assert.equal((await asha.send("PUT", `${path}/booking`, booking())).status, 200);
   assert.equal((await asha.send("POST", `${path}/quotes`, quote)).status, 409);
+  assert.equal(await go("completed"), 200);
+  assert.equal(await go("quoted"), 409);
+  assert.equal(await go("booked"), 200);
   assert.equal(await go("quoted"), 200);
   assert.equal(await go("declined"), 200);
   assert.equal(await go("new"), 409);
@@ -175,11 +179,10 @@ test("a message is never sent twice", async () => {
 });
 
 test("no follow-up after a booking, a decline or a newer quote", async () => {
-  for (const status of ["booked", "declined"]) {
-    const path = await requestAndQuote();
-    await asha.send("PATCH", path, { status });
-    await run();
-  }
+  await asha.send("PATCH", await requestAndQuote(), { status: "declined" });
+  await run();
+  await asha.send("PUT", `${await requestAndQuote()}/booking`, booking());
+  await run();
   const path = await requestAndQuote();
   await asha.send("POST", `${path}/quotes`, { ...quote, amount: 9000 });
   await run(0);

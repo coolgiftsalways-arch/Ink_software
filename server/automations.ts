@@ -1,6 +1,7 @@
-import { and, count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, ne, sql } from "drizzle-orm";
 
 import {
+  appointments,
   automationSettings,
   clients,
   enquiries,
@@ -15,7 +16,7 @@ import type { Config } from "./config.ts";
 import { withStudio, type Database } from "./db.ts";
 import { indianMobile } from "./phone.ts";
 import type { MessageJob, Schedule } from "./queue.ts";
-import { daytime, indiaDay, indiaTime } from "./time.ts";
+import { daytime, indiaDay, indiaTime, readableDay, readableTime } from "./time.ts";
 import { sendTemplate } from "./whatsapp.ts";
 
 export type Kind = (typeof messageKind.enumValues)[number];
@@ -49,9 +50,24 @@ export const AUTOMATIONS: Record<
     text: "Hi {{1}}, {{2}} sent you a quote of {{3}} for your tattoo. Would you like to go ahead? Please message them on WhatsApp: {{4}}. Reply STOP to stop these messages.",
     sample: ["Riya", "Black Lotus Tattoo", "₹8,000", "+91 98765 43210"],
   },
+  booking_confirmed: {
+    title: "Booking confirmation",
+    when: "Right after you book a date, or change it",
+    to: "client",
+    text: "Hi {{1}}, your tattoo at {{2}} is booked for {{3}} at {{4}}. Address: {{5}}. To change it, please message them on WhatsApp: {{6}}. Reply STOP to stop these messages.",
+    sample: ["Riya", "Black Lotus Tattoo", "Friday, 8 January", "4:00 pm", "12 Hill Road, Mumbai", "+91 98765 43210"],
+  },
+  booking_reminder: {
+    title: "Booking reminder",
+    when: "At 10 am, the day before the tattoo",
+    to: "client",
+    text: "Hi {{1}}, a reminder of your tattoo at {{2}} on {{3}} at {{4}}. Address: {{5}}. If you can’t make it, please message them on WhatsApp: {{6}}. Reply STOP to stop these messages.",
+    sample: ["Riya", "Black Lotus Tattoo", "Friday, 8 January", "4:00 pm", "12 Hill Road, Mumbai", "+91 98765 43210"],
+  },
 };
 
 const FOLLOW_UP_HOUR = 10;
+const REMINDER_HOUR = 10;
 const DAILY_LIMIT = 100; // Per studio. Protects the WhatsApp bill.
 
 export const rupees = (paise: number) =>
@@ -64,13 +80,16 @@ const fill = (text: string, values: string[]) =>
    Names and ideas come from a public form. Links are removed, so nobody can
    use our WhatsApp number to send theirs. */
 
-const plain = (value: string, max: number) => {
+const plain = (value: string, max: number, fallback = "a tattoo") => {
   const text = value
     .replace(/\S*(:\/\/|www\.|\w\.\w{2,})\S*/gi, "")
     .replace(/\s+/g, " ")
     .trim();
-  return (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text) || "a tattoo";
+  return (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text) || fallback;
 };
+
+const readablePhone = (phone: string) =>
+  phone.replace(/^91(\d{5})(\d{5})$/, "+91 $1 $2");
 
 const firstName = (name: string) =>
   (name.trim().split(/\s+/)[0] ?? "").replace(/[^\p{L}\p{M}'-]/gu, "").slice(0, 30) || "there";
@@ -205,7 +224,7 @@ export function createAutomations(db: Database, config: Config, schedule: Schedu
             firstName(quote.clientName),
             plain(studio.name, 60),
             rupees(quote.amountPaise),
-            owner.replace(/^91(\d{5})(\d{5})$/, "+91 $1 $2"),
+            readablePhone(owner),
           ],
           sendAt: quote.inOneMinute
             ? new Date(Date.now() + 60_000)
@@ -213,8 +232,50 @@ export function createAutomations(db: Database, config: Config, schedule: Schedu
         });
       }),
 
-    /* The artist has dealt with it, so the planned follow-up is not needed. */
-    async cancelFollowUps(tx: Database, studioId: string, enquiryId: string) {
+    onBooking: (
+      tx: Database,
+      booking: { id: string; studioId: string; enquiryId: string; clientName: string; startsAt: Date },
+    ) =>
+      safely(tx, async (inner) => {
+        const { id, studioId, enquiryId, startsAt } = booking;
+        const owner = await findOwner(inner, studioId);
+        const [studio] = await inner
+          .select({ name: studios.name, city: studios.city, address: studios.address })
+          .from(studios)
+          .where(eq(studios.id, studioId));
+        if (!owner || !studio) return;
+        const values = [
+          firstName(booking.clientName),
+          plain(studio.name, 60),
+          readableDay(startsAt),
+          readableTime(startsAt),
+          plain(studio.address, 160, "") || plain(studio.city, 60, "ask the studio"),
+          readablePhone(owner),
+        ];
+        await plan(inner, {
+          studioId,
+          enquiryId,
+          kind: "booking_confirmed",
+          onceKey: `confirmed:${id}`,
+          values,
+          sendAt: new Date(),
+        });
+        // Booked at the last moment? Then the confirmation is enough.
+        const remindAt = indiaTime(indiaDay(startsAt, -1), REMINDER_HOUR);
+        if (remindAt > new Date()) {
+          await plan(inner, {
+            studioId,
+            enquiryId,
+            kind: "booking_reminder",
+            onceKey: `reminder:${id}`,
+            values,
+            sendAt: remindAt,
+          });
+        }
+      }),
+
+    /* Something changed, so what was planned for the client is out of date. */
+    async cancelPlanned(tx: Database, studioId: string, enquiryId: string) {
       await tx
         .update(messages)
         .set({ status: "cancelled" })
@@ -222,7 +283,8 @@ export function createAutomations(db: Database, config: Config, schedule: Schedu
           and(
             eq(messages.studioId, studioId),
             eq(messages.enquiryId, enquiryId),
-            eq(messages.kind, "quote_follow_up"),
+            ne(messages.kind, "artist_alert"),
+            ne(messages.kind, "request_received"),
             eq(messages.status, "scheduled"),
           ),
         );
@@ -289,6 +351,20 @@ async function send(
       if (enquiry.status !== "quoted" || message.onceKey !== `follow-up:${latest?.id}`) {
         return finish({ status: "cancelled" });
       }
+    } else if (kind === "booking_confirmed" || kind === "booking_reminder") {
+      const [booking] = await tx
+        .select({ id: appointments.id, startsAt: appointments.startsAt })
+        .from(appointments)
+        .where(and(eq(appointments.studioId, studioId), eq(appointments.enquiryId, enquiryId)));
+      const isCurrent =
+        enquiry.status === "booked" &&
+        booking &&
+        message.onceKey.endsWith(`:${booking.id}`) &&
+        booking.startsAt > now;
+      // A reminder that is a day late would only confuse.
+      const isLate =
+        kind === "booking_reminder" && booking && indiaDay(now) >= indiaDay(booking.startsAt);
+      if (!isCurrent || isLate) return finish({ status: "cancelled" });
     } else if (enquiry.status !== "new") {
       return finish({ status: "cancelled" });
     }

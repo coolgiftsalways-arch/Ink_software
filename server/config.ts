@@ -20,6 +20,8 @@ export interface Config {
       request_received: string;
       artist_alert: string;
       quote_follow_up: string;
+      booking_confirmed: string;
+      booking_reminder: string;
     };
     testNumbers: string[]; // "npm run dev" only sends to these.
   };
@@ -51,6 +53,8 @@ export function loadConfig(): Config & { databaseUrl: string; port: number } {
         request_received: read("TEMPLATE_REQUEST_RECEIVED"),
         artist_alert: read("TEMPLATE_ARTIST_ALERT"),
         quote_follow_up: read("TEMPLATE_QUOTE_FOLLOW_UP"),
+        booking_confirmed: read("TEMPLATE_BOOKING_CONFIRMED"),
+        booking_reminder: read("TEMPLATE_BOOKING_REMINDER"),
       },
       testNumbers: read("WHATSAPP_TEST_NUMBERS").split(",").map(indianMobile).filter(Boolean),
     },

@@ -23,7 +23,7 @@ You need Node.js 22.12 or newer.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Runs the app in test mode |
-| `npm test` | Checks logins, studio separation, bookings, quotes and messages |
+| `npm test` | Checks logins, studio separation, quotes, the calendar and messages |
 | `npm run check` | Finds type mistakes |
 | `npm run build` | Prepares the live version |
 | `npm start` | Runs the live version |
@@ -56,7 +56,7 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
 
 **Connect WhatsApp (Interakt)**
 
-1. Create three templates in Interakt: category *Utility*, language *English*
+1. Create five templates in Interakt: category *Utility*, language *English*
    (code `en`). WhatsApp may move the follow-up to *Marketing*, which costs more.
 
    | Setting in `.env` | Text |
@@ -64,6 +64,8 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
    | `TEMPLATE_REQUEST_RECEIVED` | Hi {{1}}, your tattoo request reached {{2}}. They will reply to you on WhatsApp with a price and a date. Reply STOP to stop these messages. |
    | `TEMPLATE_ARTIST_ALERT` | New tattoo request from {{1}}: {{2}}. Budget: {{3}}. Open Ink Studio to reply. |
    | `TEMPLATE_QUOTE_FOLLOW_UP` | Hi {{1}}, {{2}} sent you a quote of {{3}} for your tattoo. Would you like to go ahead? Please message them on WhatsApp: {{4}}. Reply STOP to stop these messages. |
+   | `TEMPLATE_BOOKING_CONFIRMED` | Hi {{1}}, your tattoo at {{2}} is booked for {{3}} at {{4}}. Address: {{5}}. To change it, please message them on WhatsApp: {{6}}. Reply STOP to stop these messages. |
+   | `TEMPLATE_BOOKING_REMINDER` | Hi {{1}}, a reminder of your tattoo at {{2}} on {{3}} at {{4}}. Address: {{5}}. If you can’t make it, please message them on WhatsApp: {{6}}. Reply STOP to stop these messages. |
 
 2. After approval, put each template's code name after its setting, and the API
    key after `INTERAKT_API_KEY`.

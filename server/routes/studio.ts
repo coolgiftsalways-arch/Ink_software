@@ -1,8 +1,9 @@
-import { and, asc, count, desc, eq, lt, lte, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, lt, lte, ne, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 
 import {
+  appointments,
   auditLog,
   automationSettings,
   clients,
@@ -18,7 +19,7 @@ import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
 import { withStudio, type Database } from "../db.ts";
 import { HttpError, parse } from "../http.ts";
-import { indiaDay } from "../time.ts";
+import { indiaDay, indiaTime } from "../time.ts";
 import { studioDetails } from "./auth.ts";
 
 const PAGE_SIZE = 30;
@@ -28,16 +29,24 @@ const listQuery = z.object({
   before: z.iso.datetime().optional(),
 });
 
-/* Which step may follow which. A quote has its own route. */
+const studioFields = {
+  name: studios.name,
+  city: studios.city,
+  address: studios.address,
+  slug: studios.slug,
+};
+
+/* Which step may follow which. Quotes and bookings have their own routes. */
 const STEPS = {
-  booked: ["quoted"],
+  booked: ["completed"],
+  completed: ["booked"],
   declined: ["new", "quoted"],
   new: ["declined"], // Only without a quote
   quoted: ["declined", "booked"], // Only with a quote
 } as const;
 
 const statusChange = z.object({
-  status: z.enum(["new", "quoted", "booked", "declined"], "That change isn’t possible."),
+  status: z.enum(["new", "quoted", "booked", "completed", "declined"], "That change isn’t possible."),
 });
 
 const FOLLOW_UP_DAYS = { "1": 1, "2": 2, "3": 3, "7": 7 } as const;
@@ -61,6 +70,22 @@ const newQuote = z.object({
   followUp: z.enum(["none", "1", "2", "3", "7", "test"], "Choose when to follow up."),
 });
 
+const newBooking = z.object({
+  day: z.iso.date("Choose a date."),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time."),
+  minutes: z
+    .number("Choose how long it takes.")
+    .int("Choose how long it takes.")
+    .min(15, "Choose how long it takes.")
+    .max(720, "A booking can be up to 12 hours."),
+  allowOverlap: z.boolean().optional(),
+});
+
+const calendarRange = z.object({
+  from: z.iso.date("That page doesn’t exist."),
+  days: z.coerce.number().int().min(1).max(62),
+});
+
 /* Everything here belongs to the studio that is logged in. */
 export function studioRoutes(
   db: Database,
@@ -71,7 +96,7 @@ export function studioRoutes(
 
   router.get("/me", async (req, res) => {
     const [studio] = await db
-      .select({ name: studios.name, city: studios.city, slug: studios.slug })
+      .select(studioFields)
       .from(studios)
       .where(eq(studios.id, req.session.studioId));
     res.json({ studio, testMode: config.isDev });
@@ -79,7 +104,13 @@ export function studioRoutes(
 
   router.patch("/studio", async (req, res) => {
     const { studioId, userId } = req.session;
-    const details = parse(z.object(studioDetails), req.body);
+    const details = parse(
+      z.object({
+        ...studioDetails,
+        address: z.string().trim().max(160, "That address is too long.").optional(),
+      }),
+      req.body,
+    );
     const [studio] = await withStudio(db, studioId, async (tx) => {
       await tx
         .insert(auditLog)
@@ -88,7 +119,7 @@ export function studioRoutes(
         .update(studios)
         .set(details)
         .where(eq(studios.id, studioId))
-        .returning({ name: studios.name, city: studios.city, slug: studios.slug });
+        .returning(studioFields);
     });
     res.json({ studio });
   });
@@ -173,6 +204,8 @@ export function studioRoutes(
         size: enquiries.size,
         budget: enquiries.budget,
         preferredDate: enquiries.preferredDate,
+        startsAt: appointments.startsAt,
+        endsAt: appointments.endsAt,
         followUpOn: enquiries.followUpOn,
         isDue: sql<boolean>`coalesce(${isDue(studioId)}, false)`,
         createdAt: enquiries.createdAt,
@@ -181,6 +214,7 @@ export function studioRoutes(
       })
       .from(enquiries)
       .innerJoin(clients, eq(clients.id, enquiries.clientId))
+      .leftJoin(appointments, eq(appointments.enquiryId, enquiries.id))
       .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, id)));
     if (!enquiry) throw new HttpError(404, "This enquiry doesn’t exist.");
     const events = await tx
@@ -322,7 +356,7 @@ export function studioRoutes(
         fromStatus: status,
         toStatus: "quoted",
       });
-      await automations.cancelFollowUps(tx, studioId, id);
+      await automations.cancelPlanned(tx, studioId, id);
       if (followUpOn) {
         await automations.onQuote(tx, {
           id: saved!.id,
@@ -339,6 +373,117 @@ export function studioRoutes(
     res.status(201).json({ enquiry });
   });
 
+  /* ---------- Bookings ---------- */
+
+  const removeAppointment = (tx: Database, studioId: string, id: string) =>
+    tx
+      .delete(appointments)
+      .where(and(eq(appointments.studioId, studioId), eq(appointments.enquiryId, id)));
+
+  const readAppointments = (tx: Database, studioId: string, from: Date, to: Date) =>
+    tx
+      .select({
+        enquiryId: appointments.enquiryId,
+        startsAt: appointments.startsAt,
+        endsAt: appointments.endsAt,
+        clientName: clients.name,
+        idea: enquiries.idea,
+        placement: enquiries.placement,
+        isDone: sql<boolean>`${enquiries.status} = 'completed'`,
+      })
+      .from(appointments)
+      .innerJoin(enquiries, eq(enquiries.id, appointments.enquiryId))
+      .innerJoin(clients, eq(clients.id, enquiries.clientId))
+      .where(
+        and(
+          eq(appointments.studioId, studioId),
+          lt(appointments.startsAt, to),
+          gt(appointments.endsAt, from),
+        ),
+      )
+      .orderBy(asc(appointments.startsAt));
+
+  router.get("/calendar", async (req, res) => {
+    const { studioId } = req.session;
+    const { from, days } = parse(calendarRange, req.query);
+    const start = indiaTime(from, 0);
+    const end = new Date(start.getTime() + days * 86_400_000);
+    res.json({
+      appointments: await withStudio(db, studioId, (tx) =>
+        readAppointments(tx, studioId, start, end),
+      ),
+    });
+  });
+
+  /* Books a date, or changes it. An overlap is only a warning: the artist
+     may have a reason, so they can book it anyway. */
+  router.put("/enquiries/:id/booking", async (req, res) => {
+    const { studioId, userId } = req.session;
+    const id = enquiryId(req.params.id);
+    const { day, time, minutes, allowOverlap } = parse(newBooking, req.body);
+    const startsAt = new Date(`${day}T${time}:00+05:30`);
+    const endsAt = new Date(startsAt.getTime() + minutes * 60_000);
+    if (day > indiaDay(new Date(), 730)) {
+      throw new HttpError(400, "Choose a date within the next two years.");
+    }
+
+    const result = await withStudio(db, studioId, async (tx) => {
+      const { status, clientId } = await lockEnquiry(tx, studioId, id);
+      if (status !== "quoted" && status !== "booked") {
+        throw new HttpError(409, "This enquiry was changed. Please check it again.");
+      }
+      const [old] = await tx
+        .select({ startsAt: appointments.startsAt })
+        .from(appointments)
+        .where(and(eq(appointments.studioId, studioId), eq(appointments.enquiryId, id)));
+      const isSameStart = old?.startsAt.getTime() === startsAt.getTime();
+      if (!isSameStart && startsAt <= new Date()) {
+        throw new HttpError(400, "That time has already passed. Choose a later one.");
+      }
+      if (!allowOverlap) {
+        const others = await readAppointments(tx, studioId, startsAt, endsAt);
+        const overlap = others.find((other) => other.enquiryId !== id);
+        if (overlap) return { overlap };
+      }
+
+      if (isSameStart) {
+        await tx
+          .update(appointments)
+          .set({ endsAt })
+          .where(and(eq(appointments.studioId, studioId), eq(appointments.enquiryId, id)));
+        return { enquiry: await readEnquiry(tx, studioId, id) };
+      }
+
+      await automations.cancelPlanned(tx, studioId, id);
+      await removeAppointment(tx, studioId, id);
+      const [added] = await tx
+        .insert(appointments)
+        .values({ studioId, enquiryId: id, startsAt, endsAt })
+        .returning({ id: appointments.id });
+      await update(tx, studioId, id, { status: "booked", followUpOn: null });
+      await tx.insert(enquiryEvents).values({
+        studioId,
+        enquiryId: id,
+        userId,
+        fromStatus: status,
+        toStatus: "booked",
+      });
+      const [client] = await tx
+        .select({ name: clients.name })
+        .from(clients)
+        .where(and(eq(clients.studioId, studioId), eq(clients.id, clientId)));
+      await automations.onBooking(tx, {
+        id: added!.id,
+        studioId,
+        enquiryId: id,
+        clientName: client!.name,
+        startsAt,
+      });
+      return { enquiry: await readEnquiry(tx, studioId, id) };
+    });
+    res.json(result);
+  });
+
   /* The artist messaged the client personally: ask again in two days. */
   router.post("/enquiries/:id/followed-up", async (req, res) => {
     const { studioId } = req.session;
@@ -347,7 +492,7 @@ export function studioRoutes(
       const { status } = await lockEnquiry(tx, studioId, id);
       if (status === "quoted") {
         await update(tx, studioId, id, { followUpOn: indiaDay(new Date(), 2) });
-        await automations.cancelFollowUps(tx, studioId, id);
+        await automations.cancelPlanned(tx, studioId, id);
       }
       return readEnquiry(tx, studioId, id);
     });
@@ -374,6 +519,7 @@ export function studioRoutes(
         if (!allowed) {
           throw new HttpError(409, "This enquiry was changed. Please check it again.");
         }
+        if (status === "quoted") await removeAppointment(tx, studioId, id);
         await update(tx, studioId, id, {
           status,
           followUpOn: status === "quoted" ? indiaDay(new Date(), 2) : null,
@@ -385,7 +531,7 @@ export function studioRoutes(
           fromStatus: from,
           toStatus: status,
         });
-        await automations.cancelFollowUps(tx, studioId, id);
+        await automations.cancelPlanned(tx, studioId, id);
       }
       return readEnquiry(tx, studioId, id);
     });

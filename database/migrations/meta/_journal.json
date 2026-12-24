@@ -29,6 +29,20 @@
       "when": 1798103125675,
       "tag": "0003_quotes_and_messages_security",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798105070575,
+      "tag": "0004_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798105071140,
+      "tag": "0005_calendar_security",
+      "breakpoints": true
     }
   ]
 }

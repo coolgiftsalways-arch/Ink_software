@@ -3,6 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
+import { indiaDay } from "../server/time.ts";
 import { createApp } from "../server/app.ts";
 import { createAutomations } from "../server/automations.ts";
 import type { Config } from "../server/config.ts";
@@ -25,7 +26,7 @@ export async function startApp() {
     interakt: {
       apiKey: "test-key",
       webhookSecret: WEBHOOK_SECRET,
-      templates: { request_received: "received", artist_alert: "alert", quote_follow_up: "follow" },
+      templates: { request_received: "received", artist_alert: "alert", quote_follow_up: "follow", booking_confirmed: "confirmed", booking_reminder: "reminder" },
       testNumbers: [],
     },
   };
@@ -102,3 +103,12 @@ export const tattooRequest = {
   phone: "98200 11122",
   adult: true,
 };
+
+/* Every call is a different day, so bookings never overlap by accident. */
+let daysAhead = 10;
+export const booking = (change = {}) => ({
+  day: indiaDay(new Date(), (daysAhead += 1)),
+  time: "16:00",
+  minutes: 120,
+  ...change,
+});

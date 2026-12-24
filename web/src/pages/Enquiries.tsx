@@ -4,7 +4,9 @@ import { ArrowLeft, Bell, MousePointerClick, Phone } from "lucide-react";
 
 import {
   api,
+  clock,
   dateTime,
+  indiaDay,
   longDay,
   rupees,
   STATUS_LABELS,
@@ -15,6 +17,7 @@ import {
 } from "../api.ts";
 import { useStudio } from "../App.tsx";
 import { Button, Loading, Notice, useReveal } from "../ui.tsx";
+import { AppointmentForm } from "./Appointment.tsx";
 import { AutoMessages, firstName, QuoteForm, WhatsApp } from "./Quote.tsx";
 import { ShareLink } from "./Settings.tsx";
 
@@ -128,6 +131,7 @@ export default function Enquiries() {
     ["new", "New", waiting],
     ["quoted", "Quoted", page?.counts.quoted ?? 0],
     ["booked", "Booked", page?.counts.booked ?? 0],
+    ["completed", "Completed", page?.counts.completed ?? 0],
     ["declined", "Declined", page?.counts.declined ?? 0],
   ];
 
@@ -219,13 +223,15 @@ const EVENT_LABELS: Record<Status, string> = {
   declined: "Declined",
 };
 
-/* A step to Quoted is a new quote, or a booking or decline taken back. */
+/* The same step can mean different things, depending on where it came from. */
 function eventLabel({ events }: Enquiry, index: number) {
   const before = events[index - 1]?.toStatus;
   const { toStatus } = events[index]!;
-  return toStatus === "quoted" && (before === "booked" || before === "declined")
-    ? "Moved back to Quoted"
-    : EVENT_LABELS[toStatus];
+  if (toStatus === "quoted" && before === "booked") return "Booking cancelled";
+  if (toStatus === "quoted" && before === "declined") return "Moved back to Quoted";
+  if (toStatus === "booked" && before === "booked") return "Booking date changed";
+  if (toStatus === "booked" && before === "completed") return "Moved back to Booked";
+  return EVENT_LABELS[toStatus];
 }
 
 export function EnquiryPanel() {
@@ -239,7 +245,7 @@ export function EnquiryPanel() {
   const [enquiry, setEnquiry] = useState<Enquiry>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [isQuoting, setIsQuoting] = useState(false);
+  const [form, setForm] = useState<"quote" | "booking">();
   const changes = useRef(0);
 
   // Reads it again now and then, so message times stay correct.
@@ -247,7 +253,7 @@ export function EnquiryPanel() {
     const controller = new AbortController();
     setEnquiry(undefined);
     setError("");
-    setIsQuoting(false);
+    setForm(undefined);
     const load = async (isFirst: boolean) => {
       if (!isFirst && document.visibilityState !== "visible") return;
       const before = changes.current;
@@ -287,6 +293,10 @@ export function EnquiryPanel() {
       setBusy(false);
     }
   }
+  function cancelBooking() {
+    const question = "Cancel this booking? The client is not told automatically, so please message them.";
+    if (window.confirm(question)) void change("quoted");
+  }
   const change = (status: Status) => run("", "PATCH", { status });
 
   const back = (
@@ -298,6 +308,15 @@ export function EnquiryPanel() {
 
   const { status, clientPhone, quotes } = enquiry;
   const quote = quotes[0];
+  const { startsAt, endsAt } = enquiry;
+  const forms = {
+    enquiry,
+    onCancel: () => setForm(undefined),
+    onSaved: (fresh: Enquiry) => {
+      setForm(undefined);
+      show(fresh);
+    },
+  };
   const hello = `Hi ${firstName(enquiry)}, this is ${studioName}.`;
   const planned = enquiry.messages.find((message) => message.status === "scheduled" && Date.parse(message.sendAt) > Date.now());
   const details = [
@@ -317,26 +336,29 @@ export function EnquiryPanel() {
           <h2>{enquiry.clientName}</h2>
           <Badge status={enquiry.status} />
         </header>
-        {isQuoting ? (
-          <QuoteForm
-            enquiry={enquiry}
-            studioName={studioName}
-            testMode={testMode}
-            onCancel={() => setIsQuoting(false)}
-            onSaved={(fresh) => {
-              setIsQuoting(false);
-              show(fresh);
-            }}
-          />
-        ) : (
+        {form === "quote" && (
+          <QuoteForm {...forms} studioName={studioName} testMode={testMode} />
+        )}
+        {form === "booking" && <AppointmentForm {...forms} />}
+        {!form && (
           <>
+            {startsAt && endsAt && (
+              <section className="quote booked">
+                <p>
+                  <strong>{longDay(indiaDay(startsAt))}</strong>
+                  {clock(startsAt)} to {clock(endsAt)}
+                </p>
+                <Link to={`/calendar?day=${indiaDay(startsAt)}`}>See this day in the calendar</Link>
+              </section>
+            )}
             {quote && status !== "new" && (
               <section className="quote">
                 <p>
                   <strong>{rupees(quote.amountPaise)}</strong>
-                  {[quote.offeredDate && longDay(quote.offeredDate), quote.offeredTime]
-                    .filter(Boolean)
-                    .join(", ")}
+                  {!startsAt &&
+                    [quote.offeredDate && longDay(quote.offeredDate), quote.offeredTime]
+                      .filter(Boolean)
+                      .join(", ")}
                 </p>
                 {status === "quoted" && (
                   <small>
@@ -372,19 +394,33 @@ export function EnquiryPanel() {
             )}
             <div className="actions">
               {status === "new" && (
-                <Button kind="coral" onClick={() => setIsQuoting(true)}>Make a quote</Button>
+                <Button kind="coral" onClick={() => setForm("quote")}>Make a quote</Button>
               )}
               {status === "quoted" && (
                 <>
-                  <Button busy={busy} onClick={() => change("booked")}>Mark as booked</Button>
-                  <Button kind="light" onClick={() => setIsQuoting(true)}>Change quote</Button>
+                  <Button onClick={() => setForm("booking")}>Book a date</Button>
+                  <Button kind="light" onClick={() => setForm("quote")}>Change quote</Button>
                 </>
+              )}
+              {status === "booked" && (
+                <Button kind={startsAt ? "light" : "coral"} onClick={() => setForm("booking")}>
+                  {startsAt ? "Change date" : "Choose the date"}
+                </Button>
+              )}
+              {status === "booked" && startsAt && Date.parse(startsAt) <= Date.now() && (
+                <Button kind="coral" busy={busy} onClick={() => change("completed")}>Tattoo done</Button>
               )}
               {status !== "quoted" && (
                 <WhatsApp
                   kind={status === "booked" ? "dark" : "light"}
                   phone={clientPhone}
-                  text={status === "new" ? `${hello} Thanks for your tattoo request!` : hello}
+                  text={
+                    status === "new"
+                      ? `${hello} Thanks for your tattoo request!`
+                      : status === "booked" && startsAt
+                        ? `${hello} Your tattoo is booked for ${longDay(indiaDay(startsAt))} at ${clock(startsAt)}.`
+                        : hello
+                  }
                   label="WhatsApp"
                 />
               )}
@@ -412,11 +448,14 @@ export function EnquiryPanel() {
             ))}
           </ol>
         </section>
-        {!isQuoting && (status === "new" || status === "quoted") && (
+        {!form && (status === "new" || status === "quoted") && (
           <Button kind="light" busy={busy} onClick={() => change("declined")}>Decline</Button>
         )}
-        {status === "booked" && (
-          <Button kind="light" busy={busy} onClick={() => change("quoted")}>Not booked after all</Button>
+        {!form && status === "booked" && (
+          <Button kind="light" busy={busy} onClick={cancelBooking}>Cancel this booking</Button>
+        )}
+        {status === "completed" && (
+          <Button kind="light" busy={busy} onClick={() => change("booked")}>Move back to Booked</Button>
         )}
         {status === "declined" && (
           <Button kind="light" busy={busy} onClick={() => change(quote ? "quoted" : "new")}>

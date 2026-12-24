@@ -39,6 +39,7 @@ export async function api<T>(
 export interface Studio {
   name: string;
   city: string;
+  address: string;
   slug: string;
 }
 
@@ -61,6 +62,8 @@ export interface Enquiry extends EnquiryRow {
   preferredDate: string | null;
   clientPhone: string;
   followUpOn: string | null;
+  startsAt: string | null; // The booking
+  endsAt: string | null;
   events: { id: string; toStatus: Status; createdAt: string }[];
   quotes: Quote[]; // Newest first
   messages: AutoMessage[];
@@ -73,6 +76,16 @@ export interface Quote {
   offeredTime: string;
   message: string;
   createdAt: string;
+}
+
+export interface Appointment {
+  enquiryId: string;
+  startsAt: string;
+  endsAt: string;
+  clientName: string;
+  idea: string;
+  placement: string;
+  isDone: boolean;
 }
 
 export interface AutoMessage {
@@ -112,11 +125,12 @@ export function timeAgo(value: string): string {
   if (minutes < 1) return "Just now";
   if (minutes < 60) return `${minutes} min ago`;
   if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} hr ago`;
-  return new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return new Date(value).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
 }
 
 export const dateTime = (value: string) =>
   new Date(value).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "numeric",
     month: "short",
     hour: "numeric",
@@ -130,4 +144,25 @@ export const longDay = (day: string) =>
     weekday: "long",
     day: "numeric",
     month: "long",
+  });
+
+/* Times are always shown in Indian time, wherever the artist is. */
+const india = (locale: string, options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", ...options });
+  return (value: string | number) => format.format(new Date(value));
+};
+const isoDay = india("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
+
+export const indiaDay = (value: string | number = Date.now()) => isoDay(value);
+export const clock = india("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+export const clock24 = india("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+export const addDays = (day: string, amount: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + amount * 86_400_000).toISOString().slice(0, 10);
+
+export const monthName = (month: string) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
   });
