@@ -1,31 +1,44 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
 import gsap from "gsap";
 import { Mic, SendHorizontal, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 
 import { api } from "../api.ts";
-import { answers, nextStep, PLAN, reply, type AssistantArtist, type Plan } from "../assistant.ts";
+import { answers, isPrivate, nextStep, PLAN, planSteps, reply, type AssistantArtist, type Plan } from "../assistant.ts";
 import { Button } from "../ui.tsx";
 import { useVoice } from "../voice.ts";
 
 const FIRST_QUESTIONS = 4;
 
-/* A round button in the corner that opens the chat. Clients can speak, type or tap. When they speak, the answer is spoken too,
-   and during "Help me plan" the microphone opens again for the next answer. */
+const INVITE = { after: 2500, until: 16_000 }; // Milliseconds
+
+/* Lets the page start "Fill in the form with me". */
+export interface ChatHandle {
+  fillForm: () => void;
+}
+
+/* A round button in the corner that opens the chat. Clients can speak, type or
+   tap. When they speak, the answer is spoken too, and while filling in the form
+   the microphone opens again for the next answer. */
 export function Chat({
+  ref,
   artist,
   canRequest,
   raised,
+  readForm,
   onPlan,
   onGoToForm,
 }: {
+  ref: Ref<ChatHandle>;
   artist: AssistantArtist & { slug: string; ai: boolean };
   canRequest: boolean;
   raised: boolean; // Makes room for the bar at the bottom of a phone
-  onPlan: (plan: Plan) => void;
+  readForm: () => Partial<Plan>; // What the client already filled in
+  onPlan: (plan: Partial<Plan>, changed: (keyof Plan)[]) => void;
   onGoToForm: () => void;
 }) {
-  const [messages, setMessages] = useState<{ mine: boolean; text: string }[]>([]);
+  const [messages, setMessages] = useState<{ mine: boolean; text: string; secret?: boolean }[]>([]);
   const [open, setOpen] = useState(false);
+  const [invite, setInvite] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [asked, setAsked] = useState<string[]>([]);
   const [showAll, setShowAll] = useState(false);
@@ -42,6 +55,7 @@ export function Chat({
   const voice = useVoice((text) => void answer(text, true));
 
   const step = nextStep(artist.styles, plan);
+  const questionsLeft = plan ? planSteps(artist.styles, plan).filter(({ key }) => !(key in plan)).length : 0;
   const left = answers(artist).filter(({ question, hidden }) => !hidden && !asked.includes(question));
 
   useEffect(() => {
@@ -51,7 +65,27 @@ export function Chat({
     (typing ? panel.current?.querySelector("input") : panel.current)?.focus({ preventScroll: true });
   }, [open]);
 
+  // A short invitation above the button, until the chat was opened once.
+  useEffect(() => {
+    if (open || messages.length || sessionStorage.getItem("ink:invited")) return undefined;
+    const timers = [setTimeout(() => setInvite(true), INVITE.after), setTimeout(() => setInvite(false), INVITE.until)];
+    return () => timers.forEach(clearTimeout);
+  }, [open, messages.length]);
+
+  function closeInvite() {
+    setInvite(false);
+    sessionStorage.setItem("ink:invited", "yes");
+  }
+
+  useImperativeHandle(ref, () => ({
+    fillForm() {
+      show(true);
+      if (!step) void answer(PLAN);
+    },
+  }));
+
   function show(next: boolean) {
+    closeInvite();
     isOpen.current = next;
     setOpen(next);
     if (next) return;
@@ -79,7 +113,10 @@ export function Chat({
   async function askAi(text: string) {
     const said = [...messages.slice(-6), { mine: true, text }];
     try {
-      const body = { messages: said.map((one) => ({ ...one, text: one.text.slice(0, 1500) })) };
+      // The name and phone number stay here.
+      const body = {
+        messages: said.map((one) => ({ mine: one.mine, text: one.secret ? "(private)" : one.text.slice(0, 1500) })),
+      };
       return (await api<{ answer: string }>(`/book/${artist.slug}/ask`, { method: "POST", body })).answer;
     } catch {
       return undefined;
@@ -88,8 +125,8 @@ export function Chat({
 
   async function answer(text: string, spoken = false) {
     if (thinking) return;
-    const result = reply(artist, text, canRequest ? plan : undefined, canRequest);
-    const question = { mine: true, text };
+    const result = reply(artist, text, canRequest ? plan : undefined, canRequest, readForm());
+    const question = { mine: true, text, secret: isPrivate(step?.key) };
     if (artist.ai && result.ai) {
       voice.stop();
       setThinking(true);
@@ -102,9 +139,11 @@ export function Chat({
     setMessages([...messages, question, { mine: false, text: result.answer }]);
     setPlan(result.plan);
     if (result.question) setAsked((old) => [...old, result.question!]);
-    if (result.done) {
-      onPlan(result.done);
-      setPlanned(true);
+    // The form is filled in along the way, so stopping loses nothing.
+    const filled: Partial<Plan> | undefined = result.done ?? result.plan;
+    if (filled) {
+      onPlan(filled, (Object.keys(filled) as (keyof Plan)[]).filter((key) => filled[key] !== plan?.[key]));
+      setPlanned(Boolean(result.done));
     }
     if (spoken) setAloud(true);
     if (!isOpen.current) return; // Closed while the AI was thinking
@@ -132,6 +171,14 @@ export function Chat({
       >
         <Sparkles size={26} aria-hidden="true" />
       </button>
+      {invite && !open && (
+        <div className={`chat-invite ${raised ? "chat-invite--raised" : ""}`}>
+          <button type="button" onClick={() => show(true)}>
+            <strong>Any questions?</strong> Ask me about prices, pain or booking.
+          </button>
+          <button type="button" aria-label="Close this message" onClick={closeInvite}><X size={16} aria-hidden="true" /></button>
+        </div>
+      )}
       {open && (
         <section
           ref={panel}
@@ -178,11 +225,12 @@ export function Chat({
                     <button key={option} type="button" onClick={() => void answer(option)}>{option}</button>
                   ))}
                   <button type="button" className="plain" onClick={() => void answer("Stop")}>Stop</button>
+                  <small>{questionsLeft === 1 ? "Last question" : `${questionsLeft} questions left`}</small>
                 </>
               ) : (
                 <>
                   {canRequest && (planned ? (
-                    <Button kind="coral" onClick={() => { show(false); onGoToForm(); }}>Go to the form</Button>
+                    <Button kind="coral" onClick={() => { show(false); onGoToForm(); }}>Check and send</Button>
                   ) : (
                     <button type="button" className="strong" onClick={() => void answer(PLAN)}>{PLAN}</button>
                   ))}
@@ -209,8 +257,9 @@ export function Chat({
               <input
                 className="input"
                 aria-label="Your question"
+                inputMode={step?.key === "phone" ? "tel" : "text"}
                 placeholder={step ? "Your answer" : "Ask a question"}
-                maxLength={300}
+                maxLength={step?.key === "idea" ? 1000 : 300}
                 autoComplete="off"
                 enterKeyHint="send"
                 value={typed}

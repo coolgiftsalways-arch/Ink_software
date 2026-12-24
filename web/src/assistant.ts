@@ -1,4 +1,5 @@
-import { rupees, type PortfolioDetails } from "./api.ts";
+import { clientPhone } from "../../server/phone.ts";
+import { addDays, indiaDay, longDay, rupees, type PortfolioDetails } from "./api.ts";
 import { BUDGETS, PLACES, SIZES } from "./options.ts";
 
 /* What the assistant on the artist's page says by itself: it looks for words it
@@ -11,11 +12,13 @@ export interface AssistantArtist extends PortfolioDetails {
   address: string;
   photos: unknown[];
 }
-export type Plan = Record<"style" | "placement" | "size" | "budget" | "idea", string>;
+/* The answers for the request form. `style` is only there without an idea. */
+export type Plan = Record<"idea" | "placement" | "size" | "budget" | "preferredDate" | "name" | "phone" | "adult", string> & { style?: string };
 
-export const PLAN = "Help me plan my tattoo";
+export const PLAN = "Fill in the form with me";
 export const NOT_SURE = "Not sure yet";
-export const WRITE_LATER = "I’ll write it in the form";
+const ANY_DAY = "Any day";
+const DONE = "Done, the form is filled in. Nothing is sent yet: check your details, then tap “Send request”.";
 
 const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
@@ -161,17 +164,31 @@ export function findAnswer(artist: AssistantArtist, text: string) {
   return fits.sort((a, b) => place(a.question) - place(b.question))[0];
 }
 
-export const planSteps = (styles: string[]) =>
+/* Every question of the request form. Somebody without an idea chooses a style. */
+export const planSteps = (styles: string[], plan: Partial<Plan> = {}) =>
   [
-    { key: "style", ask: "Which style do you like?", options: [...styles, NOT_SURE] },
+    {
+      key: "idea",
+      ask: "What is your tattoo idea? You can say everything at once, such as “a lotus on my wrist, 5 cm, for 5,000 rupees”.",
+      options: [NOT_SURE],
+    },
+    ...(plan.idea === NOT_SURE && styles.length
+      ? [{ key: "style", ask: "No problem. Which style do you like?", options: [...styles, NOT_SURE] }]
+      : []),
     { key: "placement", ask: "Where on your body?", options: PLACES },
     { key: "size", ask: "How big should it be?", options: SIZES },
     { key: "budget", ask: "What is your budget?", options: BUDGETS },
-    { key: "idea", ask: "Now describe your idea in a few words.", options: [WRITE_LATER] },
+    { key: "preferredDate", ask: "Which day would you like? You can say “next Saturday” or “25 January”.", options: [ANY_DAY, "Saturday", "Sunday"] },
+    { key: "name", ask: "What is your name?", options: [] },
+    { key: "phone", ask: "What is your WhatsApp number? The artist replies there.", options: [] },
+    { key: "adult", ask: "Are you 18 or older?", options: ["Yes", "No"] },
   ] as { key: keyof Plan; ask: string; options: string[] }[];
 
 export const nextStep = (styles: string[], plan?: Partial<Plan>) =>
-  plan && planSteps(styles).find(({ key }) => !(key in plan));
+  plan && planSteps(styles, plan).find(({ key }) => !(key in plan));
+
+/* Never sent to the real AI. */
+export const isPrivate = (key?: keyof Plan) => key === "name" || key === "phone";
 
 const NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
 
@@ -207,7 +224,7 @@ export function findOption(key: keyof Plan, options: string[], text: string) {
   const exact = options.find((option) => simplify(option) === said);
   if (exact) return exact;
   if (/\b(not sure|don t know|dont know|no idea|you decide|anything|pata nahi)\b|^any$/.test(said)) {
-    return options.find((option) => option === NOT_SURE || option === WRITE_LATER);
+    return options.find((option) => option === NOT_SURE);
   }
   if (key === "size") {
     const size = amount(said, false);
@@ -228,6 +245,89 @@ export function findOption(key: keyof Plan, options: string[], text: string) {
     .find((option) => ` ${said} `.includes(` ${simplify(option)} `));
 }
 
+const BODY = "wrist|forearm|arm|shoulder|back|chest|leg|ankle|neck|hand|finger|ribs?|thigh|calf|foot|hip|stomach|spine|collarbone|ear|elbow|knee|biceps?";
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/* What an idea already says about the other questions. Only clear cases: a
+   number needs its unit. */
+export function details(text: string): Partial<Plan> {
+  const said = withDigits(simplify(text));
+  const place = said.match(new RegExp(`\\bmy ((?:(?:left|right|inner|outer|upper|lower) )*(?:${BODY}))\\b`))?.[1];
+  const size = said.match(/(?:\d+(?:\.\d+)? to )?\d+(?:\.\d+)? ?(?:cms?|centimet\w*|inch\w*)\b/)?.[0];
+  const budget =
+    said.match(/(?:\d+ to )?\d+ ?(?:k|thousand|hazar|rupees|rs|inr)\b/)?.[0] ?? said.match(/\b(?:budget|rs)\b(?: \D{1,12})? ?\d+/)?.[0];
+  const found: Partial<Plan> = {};
+  if (place) found.placement = capital(place);
+  if (size) found.size = findOption("size", SIZES, size)!;
+  if (budget) found.budget = findOption("budget", BUDGETS, budget)!;
+  return found;
+}
+
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/;
+const ORDINALS: Record<string, string> = { first: "one", second: "two", third: "three", fifth: "five", eighth: "eight", ninth: "nine", twelfth: "twelve", twentieth: "twenty", thirtieth: "thirty" };
+/* "twenty fifth" becomes "twenty five". */
+const withoutOrdinals = (said: string) => said.replace(/[a-z]+/g, (word) => ORDINALS[word] ?? word.replace(/^(four|six|seven|ten|eleven|\w+teen)th$/, "$1"));
+
+/* The day somebody means as 2027-01-25, "" for any day, or undefined. */
+export function findDay(text: string, today: string) {
+  const said = simplify(text);
+  if (/\b(any|anytime|no|skip|flexible|not sure|don t know|don t mind|koi bhi)\b/.test(said)) return "";
+  if (/\b(day after tomorrow|parso)\b/.test(said)) return addDays(today, 2);
+  if (/\b(tomorrow|kal)\b/.test(said)) return addDays(today, 1);
+  if (/\b(today|aaj)\b/.test(said)) return today;
+
+  const month = said.match(MONTH)?.[1]?.slice(0, 3);
+  const numbers = (withDigits(withoutOrdinals(said)).match(/\d+/g) ?? []).map(Number);
+  let [day, number, year]: (number | undefined)[] = month ? [numbers[0], MONTHS.indexOf(month) + 1, numbers[1]] : numbers;
+  if (!month && day! > 31) [year, number, day] = numbers; // 2027-01-25
+  if (day && number) {
+    if (year && year < 100) year += 2000;
+    const date = (inYear: number) => {
+      const iso = `${inYear}-${String(number).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      // 31 February doesn't exist.
+      return !Number.isNaN(Date.parse(iso)) && addDays(iso, 0) === iso ? iso : undefined;
+    };
+    const thisYear = Number(today.slice(0, 4));
+    if (year) return (date(year) ?? "") >= today ? date(year) : undefined;
+    return (date(thisYear) ?? "") >= today ? date(thisYear) : date(thisYear + 1);
+  }
+  const weekday = WEEKDAYS.findIndex((name) => new RegExp(`\\b${name}\\b`).test(said));
+  if (weekday < 0) return undefined;
+  const now = new Date(`${today}T00:00:00Z`).getUTCDay();
+  return addDays(today, (weekday - now + 7) % 7 || 7);
+}
+
+function findName(text: string) {
+  const name = text
+    .trim()
+    .replace(/^(hi|hello|hey)[,.! ]+/i, "")
+    .replace(/^(my name is|my name’s|my name's|name is|i am|i’m|i'm|it is|it’s|it's|this is|mera naam)\s+/i, "")
+    .replace(/\s+hai$/i, "")
+    .replace(/[.!,]+$/, "");
+  if (!/\p{L}/u.test(name) || /[\d?]/.test(name) || name.length > 80 || name.split(/\s+/).length > 5) return undefined;
+  return name === name.toLowerCase() ? name.replace(/(^|\s)\p{L}/gu, (letter) => letter.toUpperCase()) : name;
+}
+
+/* "nine eight double two…" works too. */
+function findPhone(text: string) {
+  const digits = text
+    .toLowerCase()
+    .replace(/[a-z]+/g, (word) => (word === "oh" ? "0" : NUMBERS.includes(word) ? String(NUMBERS.indexOf(word)) : word))
+    .replace(/double\s*(\d)/g, "$1$1")
+    .replace(/triple\s*(\d)/g, "$1$1$1");
+  const number = (digits.includes("+") ? "+" : "") + digits.replace(/\D/g, "");
+  return clientPhone(number) ? number : undefined;
+}
+
+function isAdult(text: string) {
+  const said = withDigits(simplify(text));
+  const age = Number(said.match(/\d+/)?.[0]);
+  if (/\b(no|not|nope|nahi|under|younger)\b/.test(said) || age < 18) return "no";
+  return age >= 18 || /\b(yes|yeah|yep|sure|of course|i am|haan|ha|ji)\b/.test(said) ? "yes" : undefined;
+}
+
 export interface Reply {
   answer: string;
   plan?: Partial<Plan>; // Still planning
@@ -236,53 +336,67 @@ export interface Reply {
   ai?: boolean; // Typed or said freely, so AI understands it better
 }
 
-/* Decides what to say to anything somebody typed, said or tapped. */
-export function reply(artist: AssistantArtist, text: string, plan: Partial<Plan> | undefined, canRequest: boolean): Reply {
+/* Decides what to say to anything somebody typed, said or tapped. `form` is what
+   the form already has, so nobody has to answer that again. */
+export function reply(artist: AssistantArtist, text: string, plan: Partial<Plan> | undefined, canRequest: boolean, form: Partial<Plan> = {}, today = indiaDay()): Reply {
   const said = simplify(text);
   const step = nextStep(artist.styles, plan);
 
   if (step) {
+    const { key } = step;
     if (/^(stop|cancel|never mind|nevermind|exit|quit|bas)\b/.test(said)) {
-      return { answer: "No problem. You can ask something else." };
+      return { answer: "No problem. What you told me is in the form. You can ask something else." };
     }
     // "Does it hurt on the wrist" is a question, not the answer "Wrist".
     const asks = /^(do|does|is|are|can|could|will|would|how|what|when|where|why|which)\b/.test(said);
     const asked = asks ? findAnswer(artist, text) : undefined;
-    let value = asked ? undefined : findOption(step.key, step.options, text);
-    if (!value && !asked && step.key === "idea" && said) value = text.trim().slice(0, 500);
-    const other = value ? undefined : findAnswer(artist, text);
-    // Any other place on the body is fine too, such as "on my neck".
-    if (!value && !other && step.key === "placement" && said) {
-      const place = said.replace(/^(on|at|in)\b\s*/, "").replace(/^(my|the)\b\s*/, "");
-      if (place && place.split(" ").length <= 4) value = place.charAt(0).toUpperCase() + place.slice(1, 60);
+    let value: string | undefined;
+    if (!asked && key === "preferredDate") value = findDay(text, today);
+    else if (!asked && key === "name") value = asks ? undefined : findName(text);
+    else if (key === "phone") value = findPhone(text);
+    else if (!asked && key === "adult") value = isAdult(text);
+    else if (!asked) value = findOption(key, step.options, text);
+    if (value === "no") {
+      return { answer: `Sorry, ${artist.name} only tattoos people of 18 or older.` };
     }
-    if (!value) {
+    // "Can you draw a lotus" and "what about a lotus" are ideas, "can I bring a friend" isn't.
+    const idea = !asks || /^((can|could|will|would) you|(how|what) about)\b/.test(said);
+    if (!value && !asked && key === "idea" && said && idea) value = text.trim().slice(0, 1000);
+    const other = value === undefined ? findAnswer(artist, text) : undefined;
+    // Any other place on the body is fine too, such as "on my neck".
+    if (!value && !other && key === "placement" && said && !asks) {
+      const place = said.replace(/^(on|at|in)\b\s*/, "").replace(/^(my|the)\b\s*/, "");
+      if (place && place.split(" ").length <= 4) value = capital(place).slice(0, 60);
+    }
+    if (value === undefined) {
+      const sorry = key === "phone" ? "Sorry, that number doesn’t look right. Say or type all 10 digits." : "Sorry, I didn’t get that.";
       return {
-        answer: `${other ? other.answer : "Sorry, I didn’t get that."}\n${step.ask}`,
+        answer: `${other ? other.answer : sorry}\n${step.ask}`,
         plan,
         question: other?.question,
-        ai: asks || Boolean(other),
+        ai: !isPrivate(key) && (asks || Boolean(other)),
       };
     }
-    const next = { ...plan, [step.key]: value };
+    // Details in the idea answer other questions, unless they have an answer.
+    const next = { ...(key === "idea" ? details(value) : {}), ...plan, [key]: value };
     const following = nextStep(artist.styles, next);
-    if (following) return { answer: following.ask, plan: next };
-    return {
-      answer: "Done. I filled in the form for you. Check it, add your name and WhatsApp number, and send it.",
-      done: next as Plan,
-    };
+    const day = key === "preferredDate" && value ? `${longDay(value)}.\n` : "";
+    if (following) return { answer: day + following.ask, plan: next };
+    return { answer: DONE, done: next as Plan };
   }
 
   const known = findAnswer(artist, text);
-  const wantsPlan = simplify(PLAN) === said || /\bplan\b|\b(want|need|get|make|design)\b.*\btattoo\b/.test(said);
+  const wantsPlan = simplify(PLAN) === said || /\bplan\b|\bfill\b.*\bform\b|\b(want|need|get|make|design)\b.*\btattoo\b/.test(said);
   const vague = !known || /booking|studio|styles|contact|your work|Who/.test(known.question);
   if (wantsPlan && vague && canRequest && !artist.questions.some(({ question }) => question === known?.question)) {
-    return { answer: planSteps(artist.styles)[0]!.ask, plan: {} };
+    const start = { ...details(text), ...form };
+    const first = nextStep(artist.styles, start);
+    return first ? { answer: first.ask, plan: start } : { answer: DONE, done: start as Plan };
   }
   if (known) return { answer: known.answer, question: known.question, ai: simplify(known.question) !== said };
   const ai = said.split(" ").length > 3; // Not for just "hello" or "thank you"
   if (/^(hi|hello|hey|hii|namaste|good (morning|afternoon|evening))\b/.test(said)) {
-    return { answer: "Hi! Ask me about prices, pain, healing or booking. Or say “plan my tattoo”.", ai };
+    return { answer: "Hi! Ask me about prices, pain, healing or booking. Or say “fill in the form”.", ai };
   }
   if (/\b(thanks|thank you|shukriya|dhanyavad)\b/.test(said)) return { answer: "You’re welcome!", ai };
   return {

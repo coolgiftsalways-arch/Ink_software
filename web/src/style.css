@@ -577,6 +577,30 @@ textarea.input { resize: vertical; }
 .chat-choices[aria-busy="true"], .chat-ask button:disabled { opacity: 0.5; }
 @keyframes thinking { from { opacity: 0.25; } }
 @keyframes listening { to { opacity: 0; scale: 1.5; } }
+.chat-choices small { align-self: center; margin-left: auto; }
+.chat-invite {
+  position: fixed;
+  right: 16px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  width: 250px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px 16px 4px;
+  box-shadow: 0 8px 30px rgb(18 22 29 / 0.22);
+  transform-origin: bottom right;
+  animation: chat-open 0.3s ease-out;
+}
+.chat-invite--raised { bottom: calc(158px + env(safe-area-inset-bottom)); }
+.chat-invite button { background: none; border: 0; }
+.chat-invite button:first-child { flex: 1; padding: 12px 0 13px 15px; font-size: 15px; line-height: 1.4; text-align: left; }
+.chat-invite strong { display: block; font-size: 16px; }
+.chat-invite button:last-child { display: grid; flex: none; place-items: center; width: 44px; height: 44px; color: var(--muted); }
+.fill { display: grid; gap: 12px; margin-top: 14px; padding: 15px; background: var(--ink); border-radius: 14px; color: #fff; }
+.fill button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 8px 18px; background: var(--peach); border: 0; border-radius: 11px; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.fill button:hover { background: #ffd8bf; }
 .request { scroll-margin-top: 8px; }
 .request .form { margin-top: 18px; }
 .sticky-cta {
@@ -691,6 +715,8 @@ textarea.input { resize: vertical; }
   .profile-side > * { flex: none; }
   .profile--single { grid-template-columns: minmax(0, 790px); justify-content: center; }
   .chat-open, .chat-open--raised { right: 28px; bottom: 28px; }
+  .chat-invite, .chat-invite--raised { right: 28px; bottom: 102px; }
+  .fill { grid-template-columns: 1fr auto; align-items: center; padding: 15px 16px 15px 20px; }
   .card.chat { inset: auto 28px 28px auto; width: 390px; max-height: min(640px, calc(100dvh - 56px)); }
   .profile-side--low { top: 92px; max-height: calc(100dvh - 116px); } /* Makes room for the bar at the top */
   .card.profile-top { padding-bottom: 28px; }
@@ -723,5 +749,5 @@ textarea.input { resize: vertical; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-  .card.chat, .chat-listening i::after, .chat-thinking i { animation: none; }
+  .card.chat, .chat-invite, .chat-listening i::after, .chat-thinking i { animation: none; }
 }

@@ -8,4 +8,4 @@ export const BUDGETS = [
   "Above ₹20,000",
   "Not sure yet",
 ];
-export const PLACES = ["Wrist", "Forearm", "Upper arm", "Shoulder", "Back", "Chest", "Leg", "Ankle", "Somewhere else"];
+export const PLACES = ["Wrist", "Forearm", "Upper arm", "Shoulder", "Back", "Chest", "Leg", "Ankle", "Not sure yet"];

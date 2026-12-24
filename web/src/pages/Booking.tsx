@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useParams } from "react-router";
-import { CircleCheck, Clock, IndianRupee, MapPin, X } from "lucide-react";
+import { CircleCheck, Clock, IndianRupee, MapPin, Sparkles, X } from "lucide-react";
 
+import { clientPhone } from "../../../server/phone.ts";
 import { api, ApiError, rupees, type Photo, type PortfolioDetails } from "../api.ts";
-import { NOT_SURE, WRITE_LATER, type Plan } from "../assistant.ts";
+import { NOT_SURE, type Plan } from "../assistant.ts";
 import { BUDGETS, SIZES } from "../options.ts";
 import { photoUrl } from "../photo.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
-import { Chat } from "./Chat.tsx";
+import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -70,6 +71,7 @@ export default function Booking() {
   const work = useRef<HTMLElement>(null);
   const request = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
+  const chat = useRef<ChatHandle>(null);
   const path = `/book/${encodeURIComponent(slug ?? "")}`;
 
   useEffect(() => {
@@ -122,19 +124,32 @@ export default function Booking() {
   }
   const goToForm = () => goTo(request.current);
 
-  /* Answers from the chat. Never replaces an idea somebody already wrote. */
-  function fillIn({ style: wanted, placement, size, budget, idea: described }: Plan) {
-    if (!form.current) return;
-    const field = (name: string) =>
-      form.current!.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-    const idea = field("idea");
-    if (!idea.value.trim()) {
-      const start = wanted === NOT_SURE ? "" : `${wanted} tattoo: `;
-      idea.value = start + (described === WRITE_LATER ? "" : described);
+  const field = (name: string) =>
+    form.current?.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
+
+  /* What the form already has, so the chat only asks the rest. */
+  function readForm() {
+    const known: Partial<Plan> = {};
+    for (const key of ["idea", "placement", "size", "budget", "preferredDate", "name"] as const) {
+      const value = field(key)?.value.trim();
+      if (value) known[key] = value;
     }
-    if (placement !== "Somewhere else") field("placement").value = placement;
-    field("size").value = size;
-    field("budget").value = budget;
+    const phone = field("phone")?.value;
+    if (clientPhone(phone)) known.phone = phone!;
+    if ((field("adult") as HTMLInputElement | undefined)?.checked) known.adult = "yes";
+    return known;
+  }
+
+  /* New answers from the chat. */
+  function fillIn(plan: Partial<Plan>, changed: (keyof Plan)[]) {
+    if (!form.current) return;
+    for (const key of changed) {
+      if (key === "adult") (field("adult") as HTMLInputElement).checked = true;
+      else if (key === "style" || (key === "idea" && plan.idea === NOT_SURE)) {
+        const start = plan.style && plan.style !== NOT_SURE ? `${plan.style} tattoo. ` : "";
+        field("idea")!.value = `${start}I’m not sure about the design yet.`;
+      } else field(key)!.value = plan[key] ?? "";
+    }
   }
 
   async function send(event: FormEvent<HTMLFormElement>) {
@@ -309,6 +324,12 @@ export default function Booking() {
             ) : (
               <>
                 <h2>Tell me about your tattoo</h2>
+                <div className="fill">
+                  <p><strong>Don’t like forms?</strong> Answer by voice or text, and the form fills itself in.</p>
+                  <button type="button" onClick={() => chat.current?.fillForm()}>
+                    <Sparkles size={19} aria-hidden="true" /> Fill with AI
+                  </button>
+                </div>
                 <form className="form" ref={form} onSubmit={send}>
                   {like && (
                     <div className="like">
@@ -370,7 +391,7 @@ export default function Booking() {
         )}
       </div>
 
-      <Chat artist={artist} canRequest={!sent} raised={buttonNeeded && !sent} onPlan={fillIn} onGoToForm={goToForm} />
+      <Chat ref={chat} artist={artist} canRequest={!sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onGoToForm={goToForm} />
 
       {buttonNeeded && !sent && (
         <div className="sticky-cta">

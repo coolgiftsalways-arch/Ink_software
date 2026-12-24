@@ -51,7 +51,9 @@ fails if a table has no row-level security.
   artist and about 0.5 MB each. Supabase's free plan holds 500 MB in total. Before
   many artists join, move `photo_files` to file storage: only
   `server/routes/portfolio.ts` reads and writes it.
-- The round button in the corner opens the assistant. Clients can speak, type or tap. By itself,
+- The round button in the corner opens the assistant. Clients can speak, type or tap.
+  “Fill with AI” in the form asks every question there, and works without a key too.
+  Clients always check the form and send it themselves. By itself,
   `web/src/assistant.ts` looks for words it knows and gives a fixed answer. Artists
   can add up to 6 questions. `web/src/voice.ts` listens and speaks with the browser's
   own speech service, so there is no account or cost. It needs https (or localhost).
@@ -74,7 +76,7 @@ available, clients get a fixed answer. The code is in `server/ai.ts`.
 - `AI_MODEL` chooses the model. Try your own questions again after changing it.
 - The AI only gets the question, the conversation so far and what is public on the
   artist's page. It never sees requests or phone numbers, unless a client types one
-  in the chat. Mention this in your privacy policy.
+  in a question. Names and numbers given for the form are not sent to it. Mention this in your privacy policy.
 
 ## Automatic messages
 

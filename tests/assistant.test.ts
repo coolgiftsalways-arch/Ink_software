@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findOption, planSteps, reply, type Plan } from "../web/src/assistant.ts";
+import { findDay, findOption, PLAN, planSteps, reply, type Plan } from "../web/src/assistant.ts";
 import { BUDGETS, PLACES, SIZES } from "../web/src/options.ts";
 
 const artist = {
@@ -34,31 +34,85 @@ test("the assistant finds the right answer in normal sentences", () => {
 });
 
 test("saying that you want a tattoo starts the plan", () => {
-  for (const text of ["Help me plan my tattoo", "I want a tattoo", "I want to get a mandala tattoo", "I want to book a tattoo", "I want a tattoo from this artist"]) {
+  for (const text of [PLAN, "help me plan my tattoo", "fill in the form for me", "I want a tattoo", "I want to get a mandala tattoo", "I want to book a tattoo", "I want a tattoo from this artist"]) {
     assert.deepEqual(ask(text).plan, {}, text);
   }
   assert.equal(ask("I want to know the price of a tattoo").plan, undefined);
   assert.equal(reply(artist, "I want a tattoo", undefined, false).plan, undefined);
 });
 
-test("the plan understands spoken answers", () => {
-  let plan: Partial<Plan> | undefined = {};
-  for (const text of ["something neo traditional please", "on my neck", "about seven centimetres", "around 6 thousand"]) {
-    const result = ask(text, plan);
-    assert.ok(result.plan, `${text}: ${result.answer}`);
-    plan = result.plan;
+const TODAY = "2026-12-24"; // A Thursday
+function fill(texts: string[], form: Partial<Plan> = {}) {
+  let last = reply(artist, PLAN, undefined, true, form, TODAY);
+  for (const text of texts) {
+    assert.ok(last.plan, `before "${text}": ${last.answer}`);
+    last = reply(artist, text, last.plan, true, {}, TODAY);
   }
-  assert.deepEqual(ask("A small lotus with dots", plan).done, {
-    style: "Neo-traditional", placement: "Neck", size: SIZES[1], budget: BUDGETS[2], idea: "A small lotus with dots",
-  });
+  return last;
+}
+
+test("the assistant asks every question of the form", () => {
+  assert.deepEqual(
+    fill(["a small lotus with dots", "on my neck", "about seven centimetres", "around 6 thousand", "next saturday", "my name is riya sharma", "98200 11122", "yes"]).done,
+    { idea: "a small lotus with dots", placement: "Neck", size: SIZES[1], budget: BUDGETS[2], preferredDate: "2026-12-26", name: "Riya Sharma", phone: "9820011122", adult: "yes" },
+  );
 });
 
-test("a question in the middle of the plan is answered, then it continues", () => {
-  const question = ask("does it hurt on the wrist", { style: "Mandala" });
+test("one sentence can answer several questions", () => {
+  const { plan, answer } = fill(["A lotus on my left wrist, 5 cm, for 5,000 rupees"]);
+  assert.deepEqual(plan, { idea: "A lotus on my left wrist, 5 cm, for 5,000 rupees", placement: "Left wrist", size: SIZES[1], budget: BUDGETS[2] });
+  assert.match(answer, /^Which day/);
+  // Numbers and words that mean something else are left alone.
+  for (const idea of ["5 birds flying back to my home", "the date 25 12 2020 for my mother", "3 roses"]) assert.deepEqual(fill([idea]).plan, { idea });
+});
+
+test("what is already in the form is not asked again", () => {
+  const form = { idea: "Fern", placement: "Leg", size: SIZES[0], budget: BUDGETS[0], name: "Riya", phone: "9820011122" };
+  assert.deepEqual(fill(["any day", "I am 25"], form).done, { ...form, preferredDate: "", adult: "yes" });
+  assert.ok(fill([], { ...form, preferredDate: "2027-01-02", adult: "yes" }).done);
+});
+
+test("somebody without an idea chooses a style", () => {
+  assert.match(fill(["not sure yet"]).answer, /Which style/);
+  assert.equal(fill(["no idea", "something neo traditional please"]).plan?.style, "Neo-traditional");
+});
+
+test("wrong answers are asked again, and nobody under 18 gets through", () => {
+  const until = ["lotus", "wrist", "5 cm", "5000", "any day", "Riya"];
+  assert.match(fill([...until, "12345"]).answer, /10 digits/);
+  assert.equal(fill([...until, "nine eight two double zero triple one double two"]).plan?.phone, "9820011122");
+  assert.equal(fill([...until, "+44 7700 900123"]).plan?.phone, "+447700900123");
+  for (const no of ["No", "I am 17", "I am not", "under 18"]) {
+    const result = fill([...until, "9820011122", no]);
+    assert.match(result.answer, /only tattoos people of 18/, no);
+    assert.ok(!result.done && !result.plan);
+  }
+  assert.equal(fill([...until, "9820011122", "banana"]).plan?.adult, undefined);
+});
+
+test("days are understood in words and numbers", () => {
+  for (const [text, day] of [
+    ["tomorrow", "2026-12-25"], ["day after tomorrow", "2026-12-26"], ["Sunday", "2026-12-27"], ["next thursday", "2026-12-31"],
+    ["25 January", "2027-01-25"], ["january 25th", "2027-01-25"], ["the twenty fifth of January", "2027-01-25"], ["first of feb", "2027-02-01"], ["seventeenth march", "2027-03-17"], ["maybe Saturday", "2026-12-26"], ["30th december", "2026-12-30"], ["25/1/2027", "2027-01-25"], ["2027-01-25", "2027-01-25"],
+    ["5 jan 2020", undefined], ["31 february", undefined], ["Any day", ""], ["not sure", ""], ["banana", undefined],
+  ] as const) assert.equal(findDay(text, TODAY), day, text);
+});
+
+test("a question while filling in the form is answered, then it continues", () => {
+  const plan = { idea: "Lotus" };
+  const question = ask("does it hurt on the wrist", plan);
   assert.match(question.answer, /scratching[\s\S]*Where on your body\?$/);
-  assert.deepEqual(question.plan, { style: "Mandala" });
-  assert.match(ask("banana", {}).answer, /didn’t get that[\s\S]*Which style/);
-  assert.equal(ask("stop", { style: "Mandala" }).plan, undefined);
+  assert.deepEqual(question.plan, plan);
+  assert.match(ask("purple", { ...plan, placement: "Leg" }).answer, /didn’t get that[\s\S]*How big/);
+  assert.equal(ask("stop", plan).plan, undefined);
+  assert.equal(ask("can I bring a friend", {}).ai, true);
+  assert.equal(ask("can you draw a lotus", {}).plan?.idea, "can you draw a lotus");
+  // The name and phone number never go to the real AI.
+  const all = { ...plan, placement: "Leg", size: SIZES[0]!, budget: BUDGETS[0]!, preferredDate: "" };
+  for (const text of ["can I bring a friend", "what is the price"]) {
+    assert.ok(!ask(text, all).ai);
+    assert.ok(!ask(text, { ...all, name: "Riya" }).ai);
+  }
 });
 
 test("sizes and budgets are understood in words and numbers", () => {
@@ -72,7 +126,7 @@ test("sizes and budgets are understood in words and numbers", () => {
   ];
   for (const [key, options, text, expected] of cases) assert.equal(findOption(key, options, text), expected, text);
   // Every button must work as an answer too.
-  for (const { key, options } of planSteps(artist.styles)) {
+  for (const { key, options } of planSteps(artist.styles, { idea: "Not sure yet" }).filter(({ key }) => !["preferredDate", "adult"].includes(key))) {
     for (const option of options) assert.equal(findOption(key, options, option), option);
   }
 });
@@ -84,6 +138,6 @@ test("only free sentences go to the real AI", () => {
   for (const text of ["How much does it cost?", "Do I pay a deposit?", "hello", "thank you", "I want a tattoo"]) {
     assert.ok(!ask(text).ai, text);
   }
-  assert.equal(ask("can I bring a friend", { style: "Mandala" }).ai, true);
-  assert.ok(!ask("wrist", { style: "Mandala" }).ai);
+  assert.equal(ask("can I bring a friend", { idea: "Mandala" }).ai, true);
+  assert.ok(!ask("wrist", { idea: "Mandala" }).ai);
 });
