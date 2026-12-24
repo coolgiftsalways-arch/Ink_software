@@ -83,6 +83,19 @@ const detailsForm = z.object({
     .refine((name) => /^[a-z0-9._]{0,30}$/i.test(name), "Check your Instagram name."),
   hours: z.string().trim().max(200, "Keep your opening hours shorter."),
   showAddress: z.boolean(),
+  questions: z
+    .array(
+      z.object({
+        question: z.string().trim().min(1, "Write the question, or remove it.").max(80, "Keep the question shorter."),
+        answer: z.string().trim().min(1, "Write an answer to each question.").max(400, "Keep the answer shorter."),
+      }),
+    )
+    .max(6, "Add up to 6 questions.")
+    .refine(
+      (all) => new Set(all.map(({ question }) => question)).size === all.length,
+      "You added the same question twice.",
+    )
+    .default([]),
 });
 
 const jpeg = (max: number) =>

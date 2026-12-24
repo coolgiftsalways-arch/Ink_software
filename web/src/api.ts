@@ -95,6 +95,7 @@ export interface PortfolioDetails {
   startingPricePaise: number | null;
   instagram: string;
   hours: string;
+  questions: { question: string; answer: string }[];
 }
 
 export interface Appointment {

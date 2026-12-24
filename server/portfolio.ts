@@ -33,6 +33,7 @@ const EMPTY = {
   instagram: "",
   hours: "",
   showAddress: false,
+  questions: [] as { question: string; answer: string }[],
 };
 
 export async function findStudio(db: Database, slug: unknown) {

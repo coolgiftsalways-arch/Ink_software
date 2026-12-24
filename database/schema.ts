@@ -313,6 +313,8 @@ export const portfolios = pgTable("portfolios", {
   instagram: text().notNull().default(""), // Only the name, without @
   hours: text().notNull().default(""),
   showAddress: boolean("show_address").notNull().default(false),
+  // The artist's own questions and answers for the chat on their page
+  questions: jsonb().$type<{ question: string; answer: string }[]>().notNull().default([]),
 });
 
 export const photos = pgTable(

@@ -132,6 +132,35 @@ function DetailsForm({
       </div>
       <Field label="Instagram" placeholder="@yourname" maxLength={120} value={form.instagram} onChange={(event) => set({ instagram: event.target.value })} />
       <Field label="Opening hours" placeholder="Tuesday to Sunday, 11 am to 8 pm" maxLength={200} value={form.hours} onChange={(event) => set({ hours: event.target.value })} />
+      <fieldset className="choices questions">
+        <legend>Your own questions for the chat</legend>
+        <small>
+          Your page has a chat with quick answers about prices, booking, pain and healing. Add what
+          else clients often ask you, such as deposits or walk-ins.
+        </small>
+        {form.questions.map((item, index) => {
+          const change = (values: Partial<typeof item>) =>
+            set({ questions: form.questions.map((old, at) => (at === index ? { ...old, ...values } : old)) });
+          return (
+            <div key={index}>
+              <Field label={`Question ${index + 1}`} placeholder="Do I pay a deposit?" maxLength={80} required value={item.question} onChange={(event) => change({ question: event.target.value })} />
+              <Field label="Answer">
+                {(props) => (
+                  <textarea {...props} rows={2} maxLength={400} required value={item.answer} onChange={(event) => change({ answer: event.target.value })} />
+                )}
+              </Field>
+              <button type="button" className="link" onClick={() => set({ questions: form.questions.filter((_, at) => at !== index) })}>
+                Remove question {index + 1}
+              </button>
+            </div>
+          );
+        })}
+        {form.questions.length < 6 && (
+          <Button kind="light" onClick={() => set({ questions: [...form.questions, { question: "", answer: "" }] })}>
+            Add a question
+          </Button>
+        )}
+      </fieldset>
       <label className="check">
         <input type="checkbox" checked={form.showAddress} onChange={(event) => set({ showAddress: event.target.checked })} />
         Show my studio address to everybody

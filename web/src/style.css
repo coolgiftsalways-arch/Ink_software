@@ -393,7 +393,6 @@ textarea.input { resize: vertical; }
 
 .mypage { max-width: 860px; }
 .upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
-.tip { margin-bottom: 14px; color: var(--muted); }
 .work-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 18px; }
 .work-edit li { position: relative; display: grid; align-content: start; gap: 7px; min-width: 0; }
 .work-edit img { width: 100%; aspect-ratio: 4 / 5; background: #e4e1d8; border-radius: 12px; object-fit: cover; }
@@ -415,9 +414,13 @@ textarea.input { resize: vertical; }
 .profile-edit > span { display: grid; place-items: center; background: #ebe7dc; color: var(--muted); }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .choices legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
-.choices button { min-height: 42px; padding: 0 14px; background: #fff; border: 1px solid #a9a598; border-radius: 99px; }
-.choices button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+.choices > button:not(.button) { min-height: 42px; padding: 0 14px; background: #fff; border: 1px solid #a9a598; border-radius: 99px; }
+.choices > button[aria-pressed="true"]:not(.button) { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
 .choices button:disabled { opacity: 0.45; cursor: default; }
+
+.questions > * { flex: 1 1 100%; }
+.questions > div { display: grid; gap: 12px; padding: 14px 0 4px; border-top: 1px solid var(--line); }
+.questions > .button { flex: none; }
 
 .like { display: flex; align-items: center; gap: 14px; padding: 10px; background: #ebe7dc; border-radius: 14px; }
 .like img { display: block; width: 72px; height: 72px; border-radius: 9px; object-fit: cover; }
@@ -440,12 +443,16 @@ textarea.input { resize: vertical; }
 
 .artist { --side: max(8px, calc((100vw - 1128px) / 2)); min-height: 100dvh; padding: 8px var(--side) 96px; background: var(--paper); }
 .artist h2 { font-size: 21px; }
-/* On a phone everything is one column, with the facts right after the top. */
+/* On a phone everything is one column: the facts come right after the top, and
+   the chat right before the form. */
 .profile { display: grid; gap: 8px; }
 .profile-main { display: contents; }
 .profile-main > * { order: 2; min-width: 0; }
 .profile-main > .profile-top { order: 0; }
-.profile-side { display: grid; order: 1; gap: 8px; min-width: 0; }
+.profile-side { display: contents; }
+.profile-side > * { order: 1; min-width: 0; }
+.profile-side > .chat { order: 3; }
+.profile-main > .request { order: 4; }
 
 .card.profile-top { padding: 0 0 22px; overflow: hidden; }
 .profile-top > div:not(.banner) { padding: 0 18px; }
@@ -507,24 +514,20 @@ textarea.input { resize: vertical; }
 .profile-side dl { display: grid; gap: 14px; margin-top: 14px; }
 .profile-side dt { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 15px; }
 .profile-side dd { font-weight: 700; overflow-wrap: anywhere; }
-.how { display: none; }
-.steps { display: grid; gap: 16px; margin-top: 16px; counter-reset: step; }
-.steps li { position: relative; padding-left: 42px; counter-increment: step; }
-.steps li::before {
-  content: counter(step);
-  position: absolute;
-  top: 2px;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  background: var(--ink);
-  border-radius: 50%;
-  color: #fff;
-  font-weight: 700;
-}
-.steps strong { display: block; }
+
+.chat { display: flex; flex-direction: column; }
+.chat h2 { display: flex; align-items: center; gap: 9px; }
+.chat-scroll { min-height: 0; max-height: 460px; margin-top: 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.chat-log { display: grid; gap: 8px; }
+.chat-log p { justify-self: start; max-width: 92%; padding: 9px 13px; background: #ebe7dc; border-radius: 4px 14px 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-log .mine { justify-self: end; background: var(--ink); border-radius: 14px 4px 14px 14px; color: #fff; }
+.chat-choices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; padding: 2px; outline: none; }
+.chat-choices > button:not(.button) { min-height: 44px; padding: 6px 14px; background: #fff; border: 1px solid #a9a598; border-radius: 22px; font-size: 15px; font-weight: 600; text-align: left; }
+.chat-choices > button:not(.button):hover { background: #ebe7dc; }
+.chat-choices > .strong:not(.button) { background: var(--peach); border-color: var(--peach); }
+.chat-choices > .plain:not(.button) { background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.chat-choices .button { width: 100%; }
+.chat > small { margin-top: 14px; }
 .request { scroll-margin-top: 8px; }
 .request .form { margin-top: 18px; }
 .sticky-cta {
@@ -635,9 +638,11 @@ textarea.input { resize: vertical; }
   .artist { --side: max(24px, calc((100vw - 1128px) / 2)); padding-top: 24px; padding-bottom: 64px; }
   .profile { grid-template-columns: minmax(0, 1fr) 316px; gap: 22px; align-items: start; }
   .profile-main { display: grid; gap: 14px; }
-  .profile-side { position: sticky; top: 24px; gap: 14px; transition: top 0.25s; }
-  .profile-side--low { top: 92px; } /* Makes room for the bar at the top */
-  .how { display: block; }
+  .profile-side { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 48px); transition: top 0.25s; }
+  .profile-side > * { flex: none; }
+  .profile-side > .chat { flex: 0 1 auto; min-height: 270px; }
+  .chat-scroll { max-height: none; }
+  .profile-side--low { top: 92px; max-height: calc(100dvh - 116px); } /* Makes room for the bar at the top */
   .card.profile-top { padding-bottom: 28px; }
   .profile-top > div:not(.banner) { padding: 0 26px; }
   .banner { height: 210px; }

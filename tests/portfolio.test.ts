@@ -63,6 +63,19 @@ test("wrong details are refused", async () => {
   }
 });
 
+test("the artist's own chat questions appear on the page", async () => {
+  const questions = [{ question: "Do I pay a deposit?", answer: "Yes, 20 percent." }];
+  assert.equal((await asha.send("PUT", "/portfolio", { ...details, questions })).status, 200);
+  assert.deepEqual((await page(asha.slug)).questions, questions);
+  assert.deepEqual((await page(kabir.slug)).questions, []);
+  for (const wrong of [
+    [{ question: "Deposit?", answer: " " }], [questions[0], questions[0]], [{ question: "x".repeat(81), answer: "Yes" }],
+    Array.from({ length: 7 }, (_, index) => ({ question: `Question ${index}`, answer: "Yes" })),
+  ]) {
+    assert.equal((await asha.send("PUT", "/portfolio", { ...details, questions: wrong })).status, 400);
+  }
+});
+
 test("a photo is stored, shown to everybody and cached", async () => {
   const { photos } = await upload();
   const response = await fetch(`${app.base}/book/${asha.slug}/photos/${photos[0].id}/large.jpg`);

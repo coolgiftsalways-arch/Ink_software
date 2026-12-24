@@ -5,25 +5,11 @@ import { useParams } from "react-router";
 import { CircleCheck, Clock, IndianRupee, MapPin, X } from "lucide-react";
 
 import { api, ApiError, rupees, type Photo, type PortfolioDetails } from "../api.ts";
+import { BUDGETS, SIZES } from "../options.ts";
 import { photoUrl } from "../photo.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
+import { Chat, type Plan } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
-
-const SIZES = ["Under 5 cm", "5 to 10 cm", "10 to 20 cm", "Larger than 20 cm", "Not sure yet"];
-const BUDGETS = [
-  "Under ₹3,000",
-  "₹3,000 to ₹5,000",
-  "₹5,000 to ₹10,000",
-  "₹10,000 to ₹20,000",
-  "Above ₹20,000",
-  "Not sure yet",
-];
-
-const STEPS = [
-  ["Send your idea", "Fill in the form on this page. It takes about a minute."],
-  ["Get a price", "I look at your idea and send you a price on WhatsApp."],
-  ["Choose a date", "We agree on a day and time for your tattoo."],
-];
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -81,6 +67,7 @@ export default function Booking() {
   const hero = useRef<HTMLElement>(null);
   const work = useRef<HTMLElement>(null);
   const request = useRef<HTMLElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const path = `/book/${encodeURIComponent(slug ?? "")}`;
 
   useEffect(() => {
@@ -133,15 +120,27 @@ export default function Booking() {
   }
   const goToForm = () => goTo(request.current);
 
+  /* Answers from the chat. Never replaces an idea somebody already wrote. */
+  function fillIn({ style: wanted, placement, size, budget }: Plan) {
+    if (!form.current) return;
+    const field = (name: string) =>
+      form.current!.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+    const idea = field("idea");
+    if (!idea.value.trim() && wanted !== "Not sure yet") idea.value = `${wanted} tattoo: `;
+    if (placement !== "Somewhere else") field("placement").value = placement;
+    field("size").value = size;
+    field("budget").value = budget;
+  }
+
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const values = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
     try {
       await api(path, {
         method: "POST",
-        body: { ...Object.fromEntries(form), adult: form.has("adult") },
+        body: { ...Object.fromEntries(values), adult: values.has("adult") },
       });
       setSent(true);
       request.current?.scrollIntoView();
@@ -305,7 +304,7 @@ export default function Booking() {
             ) : (
               <>
                 <h2>Tell me about your tattoo</h2>
-                <form className="form" onSubmit={send}>
+                <form className="form" ref={form} onSubmit={send}>
                   {like && (
                     <div className="like">
                       <img src={photoUrl(artist.slug, like.id)} alt="" />
@@ -363,14 +362,7 @@ export default function Booking() {
               </dl>
             </section>
           )}
-          <section className="card how">
-            <h2>How it works</h2>
-            <ol className="steps">
-              {STEPS.map(([title, text]) => (
-                <li key={title}><strong>{title}</strong>{text}</li>
-              ))}
-            </ol>
-          </section>
+          <Chat artist={artist} canRequest={!sent} onPlan={fillIn} onGoToForm={goToForm} />
         </aside>
       </div>
 
