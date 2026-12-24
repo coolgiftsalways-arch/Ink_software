@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   date,
   foreignKey,
   index,
@@ -47,6 +48,10 @@ export const messageStatus = pgEnum("message_status", [
   "failed",
   "cancelled",
 ]);
+
+export const photoKind = pgEnum("photo_kind", ["work", "profile"]);
+
+const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
 /* ---------- Accounts ---------- */
 
@@ -144,6 +149,9 @@ export const enquiries = pgTable(
     budget: text().notNull(),
     preferredDate: date("preferred_date"),
     adultConfirmed: boolean("adult_confirmed").notNull(),
+    // "I want something like this": a photo from the artist's page. It can
+    // be gone later, so this is only a hint.
+    photoId: uuid("photo_id"),
     // The day this comes back to the artist, while a quote is unanswered.
     followUpOn: date("follow_up_on"),
     createdAt: createdAt(),
@@ -289,4 +297,59 @@ export const auditLog = pgTable(
     createdAt: createdAt(),
   },
   (table) => [index().on(table.studioId, table.createdAt)],
+);
+
+/* ---------- The artist's public page ---------- */
+
+/* Everything here is public, except the address while showAddress is off. */
+export const portfolios = pgTable("portfolios", {
+  studioId: uuid("studio_id")
+    .primaryKey()
+    .references(() => studios.id, { onDelete: "cascade" }),
+  bio: text().notNull().default(""),
+  startedYear: integer("started_year"),
+  styles: jsonb().$type<string[]>().notNull().default([]),
+  startingPricePaise: integer("starting_price_paise"),
+  instagram: text().notNull().default(""), // Only the name, without @
+  hours: text().notNull().default(""),
+  showAddress: boolean("show_address").notNull().default(false),
+});
+
+export const photos = pgTable(
+  "photos",
+  {
+    id: id(),
+    studioId: uuid("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    kind: photoKind().notNull(),
+    title: text().notNull(),
+    style: text().notNull(),
+    width: integer().notNull(),
+    height: integer().notNull(),
+    position: integer().notNull(), // Lowest first
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique().on(table.studioId, table.id),
+    index().on(table.studioId, table.kind, table.position),
+  ],
+);
+
+/* The pictures themselves, apart from their details, so lists stay fast. */
+export const photoFiles = pgTable(
+  "photo_files",
+  {
+    studioId: uuid("studio_id").notNull(),
+    photoId: uuid("photo_id").notNull(),
+    size: text({ enum: ["small", "large"] }).notNull(),
+    data: bytes().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.photoId, table.size] }),
+    foreignKey({
+      columns: [table.studioId, table.photoId],
+      foreignColumns: [photos.studioId, photos.id],
+    }).onDelete("cascade"),
+  ],
 );

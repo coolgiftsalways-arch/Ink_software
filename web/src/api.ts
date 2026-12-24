@@ -61,6 +61,8 @@ export interface Enquiry extends EnquiryRow {
   size: string;
   preferredDate: string | null;
   clientPhone: string;
+  photoId: string | null; // "I want something like this"
+  photoTitle: string | null;
   followUpOn: string | null;
   startsAt: string | null; // The booking
   endsAt: string | null;
@@ -76,6 +78,23 @@ export interface Quote {
   offeredTime: string;
   message: string;
   createdAt: string;
+}
+
+export interface Photo {
+  id: string;
+  title: string;
+  style: string;
+  width: number;
+  height: number;
+}
+
+export interface PortfolioDetails {
+  bio: string;
+  startedYear: number | null;
+  styles: string[];
+  startingPricePaise: number | null;
+  instagram: string;
+  hours: string;
 }
 
 export interface Appointment {

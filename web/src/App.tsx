@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useOutletContext } from "react-router";
-import { CalendarDays, Inbox, Settings as SettingsIcon, Zap } from "lucide-react";
+import { CalendarDays, Images, Inbox, Settings as SettingsIcon, Zap } from "lucide-react";
 
 import { api, ApiError, LOGGED_OUT, type Studio } from "./api.ts";
 import { Login, ResetPassword, SignUp } from "./pages/Auth.tsx";
@@ -8,6 +8,7 @@ import Automations from "./pages/Automations.tsx";
 import Booking from "./pages/Booking.tsx";
 import Calendar from "./pages/Calendar.tsx";
 import Enquiries, { EnquiryPanel, PickEnquiry } from "./pages/Enquiries.tsx";
+import MyPage from "./pages/MyPage.tsx";
 import Settings from "./pages/Settings.tsx";
 import { Button, Loading, Logo, Notice } from "./ui.tsx";
 
@@ -70,7 +71,10 @@ function StudioApp() {
         <NavLink to="/calendar">
           <CalendarDays size={21} aria-hidden="true" /> Calendar
         </NavLink>
-        <NavLink to="/automations">
+        <NavLink to="/my-page">
+          <Images size={21} aria-hidden="true" /> My page
+        </NavLink>
+        <NavLink className="wide-only" to="/automations">
           <Zap size={21} aria-hidden="true" /> Automations
         </NavLink>
         <NavLink to="/settings">
@@ -108,6 +112,7 @@ export default function App() {
           <Route path=":id" element={<EnquiryPanel />} />
         </Route>
         <Route path="/calendar" element={<Calendar />} />
+        <Route path="/my-page" element={<MyPage />} />
         <Route path="/automations" element={<Automations />} />
         <Route path="/settings" element={<Settings />} />
       </Route>

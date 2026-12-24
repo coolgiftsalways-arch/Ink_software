@@ -1,0 +1,217 @@
+import { and, count, eq, min } from "drizzle-orm";
+import { Router } from "express";
+import { z } from "zod";
+
+import { photoFiles, photos, portfolios } from "../../database/schema.ts";
+import { withStudio, type Database } from "../db.ts";
+import { HttpError, limiter, parse } from "../http.ts";
+import { findStudio, readPortfolio, STYLES } from "../portfolio.ts";
+
+const MAX_PHOTOS = 40;
+const MAX_BYTES = { small: 200_000, large: 750_000 };
+
+const uuid = z.uuid();
+const photoId = (value: unknown) => {
+  const id = uuid.safeParse(value);
+  if (!id.success) throw new HttpError(404, "This photo doesn’t exist.");
+  return id.data;
+};
+
+/* The pictures. Anyone may see them, so this needs no login. */
+export function photoRoutes(db: Database) {
+  const router = Router();
+  router.get("/:slug/photos/:id/:file", limiter(6000, 15), async (req, res) => {
+    const size = { "small.jpg": "small", "large.jpg": "large" }[String(req.params.file)] as
+      | "small"
+      | "large"
+      | undefined;
+    const id = photoId(req.params.id);
+    if (!size) throw new HttpError(404, "This photo doesn’t exist.");
+    const studio = await findStudio(db, req.params.slug);
+    const [file] = await withStudio(db, studio.id, (tx) =>
+      tx
+        .select({ data: photoFiles.data })
+        .from(photoFiles)
+        .where(
+          and(
+            eq(photoFiles.studioId, studio.id),
+            eq(photoFiles.photoId, id),
+            eq(photoFiles.size, size),
+          ),
+        ),
+    );
+    if (!file) throw new HttpError(404, "This photo doesn’t exist.");
+    // A photo never changes, a new one gets a new address.
+    res
+      .set({
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      })
+      .send(Buffer.from(file.data));
+  });
+  return router;
+}
+
+const style = z.enum(["", ...STYLES], "Choose a style from the list.");
+const title = z.string().trim().max(80, "That title is too long.");
+
+const detailsForm = z.object({
+  bio: z.string().trim().max(1200, "Keep your introduction under 1200 characters."),
+  startedYear: z
+    .number("Enter a year, such as 2018.")
+    .int("Enter a year, such as 2018.")
+    .min(1950, "Enter a year, such as 2018.")
+    .refine((year) => year <= new Date().getFullYear(), "That year is in the future.")
+    .nullable(),
+  styles: z
+    .array(z.enum(STYLES, "Choose styles from the list."))
+    .max(8, "Choose up to 8 styles.")
+    .transform((list) => [...new Set(list)]),
+  startingPrice: z
+    .number("Enter the price in rupees.")
+    .int("Enter a price without paise.")
+    .min(1, "Enter the price in rupees.")
+    .max(1_000_000, "That price is too high.")
+    .nullable(),
+  // People paste "@name" or the whole link.
+  instagram: z
+    .string()
+    .trim()
+    .transform((text) =>
+      text.replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, ""),
+    )
+    .refine((name) => /^[a-z0-9._]{0,30}$/i.test(name), "Check your Instagram name."),
+  hours: z.string().trim().max(200, "Keep your opening hours shorter."),
+  showAddress: z.boolean(),
+});
+
+const jpeg = (max: number) =>
+  z.string("Choose a photo.").transform((text, context) => {
+    const data = Buffer.from(text, "base64");
+    if (data.length > max) context.addIssue("That photo is too large.");
+    else if (data.subarray(0, 3).toString("hex") !== "ffd8ff" || data.length < 100) {
+      context.addIssue("That file isn’t a photo we can use. Try a JPG.");
+    }
+    return data;
+  });
+
+const newPhoto = z.object({
+  kind: z.enum(["work", "profile"]),
+  title: title.default(""),
+  style: style.default(""),
+  width: z.number().int().min(1).max(5000),
+  height: z.number().int().min(1).max(5000),
+  small: jpeg(MAX_BYTES.small),
+  large: jpeg(MAX_BYTES.large),
+});
+
+/* The artist's own side. Runs after the login check. */
+export function portfolioRoutes(db: Database) {
+  const router = Router();
+
+  const read = async (tx: Database, studioId: string) => ({
+    ...(await readPortfolio(tx, studioId)),
+    allStyles: STYLES,
+    maxPhotos: MAX_PHOTOS,
+  });
+
+  router.get("/", async (req, res) => {
+    const { studioId } = req.session;
+    res.json(await withStudio(db, studioId, (tx) => read(tx, studioId)));
+  });
+
+  router.put("/", async (req, res) => {
+    const { studioId } = req.session;
+    const { startingPrice, ...form } = parse(detailsForm, req.body);
+    const values = {
+      ...form,
+      startingPricePaise: startingPrice === null ? null : startingPrice * 100,
+    };
+    const portfolio = await withStudio(db, studioId, async (tx) => {
+      await tx
+        .insert(portfolios)
+        .values({ studioId, ...values })
+        .onConflictDoUpdate({ target: portfolios.studioId, set: values });
+      return read(tx, studioId);
+    });
+    res.json(portfolio);
+  });
+
+  router.post("/photos", async (req, res) => {
+    const { studioId } = req.session;
+    const { small, large, ...photo } = parse(newPhoto, req.body);
+    const portfolio = await withStudio(db, studioId, async (tx) => {
+      // The lock makes uploads at the same moment count one by one.
+      await tx.insert(portfolios).values({ studioId }).onConflictDoNothing();
+      await tx
+        .select({ id: portfolios.studioId })
+        .from(portfolios)
+        .where(eq(portfolios.studioId, studioId))
+        .for("update");
+      const sameKind = and(eq(photos.studioId, studioId), eq(photos.kind, photo.kind));
+      if (photo.kind === "profile") await tx.delete(photos).where(sameKind);
+      const [now] = await tx
+        .select({ total: count(), first: min(photos.position) })
+        .from(photos)
+        .where(sameKind);
+      if ((now?.total ?? 0) >= MAX_PHOTOS) {
+        throw new HttpError(400, `You can show ${MAX_PHOTOS} photos. Delete one first.`);
+      }
+      const [added] = await tx
+        .insert(photos)
+        .values({ ...photo, studioId, position: (now?.first ?? 0) - 1 }) // Newest first
+        .returning({ id: photos.id });
+      await tx.insert(photoFiles).values([
+        { studioId, photoId: added!.id, size: "small", data: small },
+        { studioId, photoId: added!.id, size: "large", data: large },
+      ]);
+      return read(tx, studioId);
+    });
+    res.status(201).json(portfolio);
+  });
+
+  router.put("/photos/order", async (req, res) => {
+    const { studioId } = req.session;
+    const { ids } = parse(z.object({ ids: z.array(uuid).max(MAX_PHOTOS) }), req.body);
+    const portfolio = await withStudio(db, studioId, async (tx) => {
+      for (const [position, id] of ids.entries()) {
+        await tx
+          .update(photos)
+          .set({ position })
+          .where(and(eq(photos.studioId, studioId), eq(photos.id, id)));
+      }
+      return read(tx, studioId);
+    });
+    res.json(portfolio);
+  });
+
+  router.patch("/photos/:id", async (req, res) => {
+    const { studioId } = req.session;
+    const id = photoId(req.params.id);
+    const values = parse(z.object({ title, style }), req.body);
+    const portfolio = await withStudio(db, studioId, async (tx) => {
+      const changed = await tx
+        .update(photos)
+        .set(values)
+        .where(and(eq(photos.studioId, studioId), eq(photos.id, id)))
+        .returning({ id: photos.id });
+      if (!changed.length) throw new HttpError(404, "This photo doesn’t exist.");
+      return read(tx, studioId);
+    });
+    res.json(portfolio);
+  });
+
+  router.delete("/photos/:id", async (req, res) => {
+    const { studioId } = req.session;
+    const id = photoId(req.params.id);
+    const portfolio = await withStudio(db, studioId, async (tx) => {
+      await tx
+        .delete(photos)
+        .where(and(eq(photos.studioId, studioId), eq(photos.id, id)));
+      return read(tx, studioId);
+    });
+    res.json(portfolio);
+  });
+
+  return router;
+}

@@ -1,9 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useParams } from "react-router";
-import { CircleCheck, MapPin } from "lucide-react";
+import { CalendarHeart, CircleCheck, Clock, IndianRupee, MapPin, X } from "lucide-react";
 
-import { api, ApiError } from "../api.ts";
+import { api, ApiError, rupees, type Photo, type PortfolioDetails } from "../api.ts";
+import { photoUrl } from "../photo.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
+import { Lightbox } from "./Lightbox.tsx";
 
 const SIZES = ["Under 5 cm", "5 to 10 cm", "10 to 20 cm", "Larger than 20 cm", "Not sure yet"];
 const BUDGETS = [
@@ -30,25 +32,63 @@ function Select({ label, name, options }: { label: string; name: string; options
   );
 }
 
-/* What a client sees when they tap the link in an artist's bio. */
+interface Artist extends PortfolioDetails {
+  name: string;
+  city: string;
+  slug: string;
+  address: string;
+  photos: Photo[];
+  profilePhotoId: string | null;
+}
+
+/* The artist's own website: their work, who they are, and the request form.
+   Clients open it from the link in the artist's bio. */
 export default function Booking() {
   const { slug } = useParams();
-  const [artist, setArtist] = useState<{ name: string; city: string }>();
+  const [artist, setArtist] = useState<Artist>();
   const [missing, setMissing] = useState("");
+  const [style, setStyle] = useState("");
+  const [open, setOpen] = useState<number>();
+  const [like, setLike] = useState<Photo>();
+  const [buttonNeeded, setButtonNeeded] = useState(false);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const scope = useReveal<HTMLDivElement>(`${Boolean(artist)}-${sent}`);
+  const scope = useReveal<HTMLDivElement>(Boolean(artist));
+  const hero = useRef<HTMLElement>(null);
+  const request = useRef<HTMLElement>(null);
   const path = `/book/${encodeURIComponent(slug ?? "")}`;
 
   useEffect(() => {
-    api<{ name: string; city: string }>(path)
+    api<Artist>(path)
       .then((data) => {
         setArtist(data);
-        document.title = `Request a tattoo from ${data.name}`;
+        document.title = `${data.name}, tattoo artist in ${data.city}`;
       })
       .catch((loadError: ApiError) => setMissing(loadError.message));
   }, [path]);
+
+  // The button at the bottom of a phone is only there between the top, which
+  // has the same button, and the form.
+  useEffect(() => {
+    if (!artist || !hero.current || !request.current) return undefined;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (isIntersecting) visible.add(target);
+        else visible.delete(target);
+      }
+      setButtonNeeded(visible.size === 0);
+    });
+    observer.observe(hero.current);
+    observer.observe(request.current);
+    return () => observer.disconnect();
+  }, [artist]);
+
+  function goToForm() {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    request.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+  }
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,7 +101,7 @@ export default function Booking() {
         body: { ...Object.fromEntries(form), adult: form.has("adult") },
       });
       setSent(true);
-      window.scrollTo(0, 0);
+      request.current?.scrollIntoView();
     } catch (sendError) {
       setError((sendError as Error).message);
     } finally {
@@ -74,25 +114,128 @@ export default function Booking() {
   }
   if (!artist) return <Loading />;
 
+  const { name, city, address, photos, bio, startedYear, startingPricePaise, hours } = artist;
+  const usedStyles = [...new Set(photos.map((photo) => photo.style).filter(Boolean))];
+  const shown = style ? photos.filter((photo) => photo.style === style) : photos;
+  const years = startedYear ? new Date().getFullYear() - startedYear : 0;
+  const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}, ${city}`)}`;
+  const facts = [
+    { Icon: IndianRupee, label: "Prices", value: startingPricePaise && `From ${rupees(startingPricePaise)}` },
+    {
+      Icon: CalendarHeart,
+      label: "Experience",
+      value: startedYear && (years > 0 ? `${years} ${years === 1 ? "year" : "years"}, since ${startedYear}` : `Since ${startedYear}`),
+    },
+    { Icon: Clock, label: "Open", value: hours },
+    {
+      Icon: MapPin,
+      label: "Studio",
+      value: address && <a href={map} target="_blank" rel="noopener noreferrer">{address}, {city}</a>,
+    },
+  ].filter((fact) => fact.value);
+
   return (
-    <div className="book" ref={scope}>
-      <header>
-        <p data-reveal>
-          <strong>{artist.name}</strong>
-          <span><MapPin size={16} aria-hidden="true" /> {artist.city}</span>
-        </p>
-        <h1 data-reveal>Tell me about <em>your tattoo</em></h1>
+    <div className="artist" ref={scope}>
+      <header className={`hero ${photos.length ? "" : "hero--plain"}`} ref={hero}>
+        <div>
+          {artist.profilePhotoId && (
+            <img className="face" src={photoUrl(artist.slug, artist.profilePhotoId)} alt={name} data-reveal />
+          )}
+          <h1 data-reveal>{name}</h1>
+          <p className="place" data-reveal>
+            <MapPin size={17} aria-hidden="true" /> Tattoo artist in {city}
+          </p>
+          {artist.styles.length > 0 && (
+            <ul className="styles" data-reveal>
+              {artist.styles.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          )}
+          <div className="actions" data-reveal>
+            <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
+            {artist.instagram && (
+              <a className="button button--ghost" href={`https://www.instagram.com/${artist.instagram}/`} target="_blank" rel="noopener noreferrer">
+                Instagram
+              </a>
+            )}
+          </div>
+        </div>
+        {photos.length > 0 && (
+          <div className={`collage collage--${Math.min(photos.length, 3)}`} aria-hidden="true" data-reveal>
+            {photos.slice(0, 3).map((photo) => (
+              <img key={photo.id} src={photoUrl(artist.slug, photo.id, "large")} alt="" />
+            ))}
+          </div>
+        )}
       </header>
 
-      {sent ? (
-        <main className="card book-sent" data-reveal>
-          <CircleCheck size={46} aria-hidden="true" />
-          <h2>Request sent</h2>
-          <p>{artist.name} will reply to you on WhatsApp with a price and a date.</p>
-        </main>
-      ) : (
-        <main className="card" data-reveal>
+      {photos.length > 0 && (
+        <section className="work">
+          <h2>My work</h2>
+          {usedStyles.length > 1 && (
+            <div className="filters" role="group" aria-label="Style">
+              {["", ...usedStyles].map((item) => (
+                <button key={item} type="button" aria-pressed={style === item} onClick={() => setStyle(item)}>
+                  {item || "All"}
+                </button>
+              ))}
+            </div>
+          )}
+          <ul className="gallery">
+            {shown.map((photo, index) => (
+              <li key={photo.id}>
+                <button type="button" onClick={() => setOpen(index)}>
+                  <img src={photoUrl(artist.slug, photo.id)} alt={photo.title || `Tattoo by ${name}`} loading="lazy" />
+                  {photo.title && <span>{photo.title}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(bio || facts.length > 0) && (
+        <section className={`about ${bio && facts.length ? "" : "about--one"}`}>
+          {bio && (
+            <div>
+              <h2>About me</h2>
+              <p>{bio}</p>
+            </div>
+          )}
+          {facts.length > 0 && (
+            <dl>
+              {facts.map(({ Icon, label, value }) => (
+                <div key={label}>
+                  <dt><Icon size={19} aria-hidden="true" /> {label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
+      )}
+
+      <main className="request" ref={request}>
+        {sent ? (
+          <div className="card book-sent" role="status">
+            <CircleCheck size={46} aria-hidden="true" />
+            <h2>Request sent</h2>
+            <p>{name} will reply to you on WhatsApp with a price and a date.</p>
+          </div>
+        ) : (
+          <>
+            <h2>Tell me about <em>your tattoo</em></h2>
+            <div className="card">
           <form className="form" onSubmit={send}>
+            {like && (
+              <div className="like">
+                <img src={photoUrl(artist.slug, like.id)} alt="" />
+                <p><strong>Something like this</strong>{like.title}</p>
+                <button type="button" className="round" aria-label="Remove this photo" onClick={() => setLike(undefined)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
+                <input type="hidden" name="photoId" value={like.id} />
+              </div>
+            )}
             <Field label="Your tattoo idea">
               {(props) => (
                 <textarea {...props} name="idea" rows={4} maxLength={1500} placeholder="e.g. Black and grey fern" required />
@@ -121,7 +264,30 @@ export default function Booking() {
               Your details are shared only with {artist.name}, so they can reply to you.
             </small>
           </form>
-        </main>
+            </div>
+          </>
+        )}
+      </main>
+
+      {buttonNeeded && !sent && (
+        <div className="sticky-cta">
+          <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
+        </div>
+      )}
+      {open !== undefined && shown[open] && (
+        <Lightbox
+          photos={shown}
+          index={open}
+          slug={artist.slug}
+          onMove={setOpen}
+          onClose={() => setOpen(undefined)}
+          onChoose={(photo) => {
+            setLike(photo);
+            setOpen(undefined);
+            // After the photo has closed and the page can scroll again.
+            setTimeout(goToForm, 50);
+          }}
+        />
       )}
     </div>
   );

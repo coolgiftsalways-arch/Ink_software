@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import express from "express";
@@ -7,6 +8,7 @@ import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
+import { artistHtml } from "./share.ts";
 
 async function start() {
   const config = loadConfig();
@@ -18,7 +20,8 @@ async function start() {
   const queue = await startQueue(pool).catch((error) => {
     throw new Error(`The job queue is not ready (${error.message}). Run: npm run db:setup`);
   });
-  const { app, automations } = createApp(drizzle(pool), config, queue.schedule);
+  const db = drizzle(pool);
+  const { app, automations } = createApp(db, config, queue.schedule);
   await queue.work(automations.send);
 
   if (config.isDev) {
@@ -35,6 +38,15 @@ async function start() {
       express.static(path.join(web, "assets"), { immutable: true, maxAge: "1y" }),
     );
     app.use(express.static(web, { index: false }));
+    const html = await fs.readFile(path.join(web, "index.html"), "utf8");
+    app.get("/book/:slug", async (req, res) => {
+      const origin = `${req.protocol}://${req.get("host")}`;
+      const page = await artistHtml(db, req.params.slug, origin, html).catch((error) => {
+        console.error("Artist page:", error.cause?.message ?? error.message);
+        return html;
+      });
+      res.set("Cache-Control", "no-cache").type("html").send(page);
+    });
     app.get("/{*page}", (_req, res) => {
       res.set("Cache-Control", "no-cache").sendFile(path.join(web, "index.html"));
     });

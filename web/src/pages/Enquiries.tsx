@@ -14,8 +14,10 @@ import {
   type Enquiry,
   type EnquiryRow,
   type Status,
+  type Studio,
 } from "../api.ts";
 import { useStudio } from "../App.tsx";
+import { photoUrl } from "../photo.ts";
 import { Button, Loading, Notice, useReveal } from "../ui.tsx";
 import { AppointmentForm } from "./Appointment.tsx";
 import { AutoMessages, firstName, QuoteForm, WhatsApp } from "./Quote.tsx";
@@ -146,6 +148,9 @@ export default function Enquiries() {
             their request appears here.
           </p>
           <ShareLink slug={studio.slug} />
+          <p className="next">
+            <Link to="/my-page">Add your photos and details</Link> first, so clients see your work.
+          </p>
         </section>
       </div>
     );
@@ -200,7 +205,7 @@ export default function Enquiries() {
         )}
       </section>
       <section className="inbox-panel" aria-label="Enquiry">
-        <Outlet context={{ refresh, studioName: studio.name, testMode }} />
+        <Outlet context={{ refresh, studio, testMode }} />
       </section>
     </div>
   );
@@ -237,9 +242,9 @@ function eventLabel({ events }: Enquiry, index: number) {
 export function EnquiryPanel() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const { refresh, studioName, testMode } = useOutletContext<{
+  const { refresh, studio, testMode } = useOutletContext<{
     refresh: () => Promise<void>;
-    studioName: string;
+    studio: Studio;
     testMode: boolean;
   }>();
   const [enquiry, setEnquiry] = useState<Enquiry>();
@@ -308,6 +313,7 @@ export function EnquiryPanel() {
 
   const { status, clientPhone, quotes } = enquiry;
   const quote = quotes[0];
+  const studioName = studio.name;
   const { startsAt, endsAt } = enquiry;
   const forms = {
     enquiry,
@@ -431,6 +437,14 @@ export function EnquiryPanel() {
           </>
         )}
         <Notice>{error}</Notice>
+        {enquiry.photoId && (
+          <div className="like">
+            <a href={photoUrl(studio.slug, enquiry.photoId, "large")} target="_blank" rel="noopener noreferrer">
+              <img src={photoUrl(studio.slug, enquiry.photoId)} alt={enquiry.photoTitle || "Your work"} />
+            </a>
+            <p><strong>Wants something like this</strong>{enquiry.photoTitle}</p>
+          </div>
+        )}
         <dl>
           {details.map(([label, value]) => (
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

@@ -1,0 +1,342 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, ImagePlus, Trash2, UserRound } from "lucide-react";
+
+import { api, type Photo, type PortfolioDetails } from "../api.ts";
+import { useStudio } from "../App.tsx";
+import { PhotoError, photoUrl, preparePhoto } from "../photo.ts";
+import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
+import { ShareLink } from "./Settings.tsx";
+
+interface Portfolio {
+  details: PortfolioDetails & { showAddress: boolean };
+  photos: Photo[];
+  profilePhotoId: string | null;
+  allStyles: string[];
+  maxPhotos: number;
+}
+
+/* A button that opens the photo picker. */
+function PickPhotos({
+  label,
+  many = false,
+  busy,
+  onPick,
+}: {
+  label: string;
+  many?: boolean;
+  busy: boolean;
+  onPick: (files: File[]) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        multiple={many}
+        hidden
+        aria-label={label}
+        onChange={(event) => {
+          onPick([...(event.target.files ?? [])]);
+          event.target.value = ""; // The same photo can be picked again.
+        }}
+      />
+      <Button kind={many ? "coral" : "light"} busy={busy} onClick={() => input.current?.click()}>
+        <ImagePlus size={18} aria-hidden="true" /> {label}
+      </Button>
+    </>
+  );
+}
+
+function DetailsForm({
+  portfolio,
+  onSaved,
+}: {
+  portfolio: Portfolio;
+  onSaved: (portfolio: Portfolio) => void;
+}) {
+  const { studio } = useStudio();
+  const [form, setForm] = useState(() => {
+    const { startedYear, startingPricePaise, ...rest } = portfolio.details;
+    return {
+      ...rest,
+      startedYear: startedYear ? String(startedYear) : "",
+      startingPrice: startingPricePaise ? String(startingPricePaise / 100) : "",
+    };
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const set = (values: Partial<typeof form>) => {
+    setForm((old) => ({ ...old, ...values }));
+    setSaved(false);
+  };
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const fresh = await api<Portfolio>("/portfolio", {
+        method: "PUT",
+        body: {
+          ...form,
+          startedYear: form.startedYear ? Number(form.startedYear) : null,
+          startingPrice: form.startingPrice ? Number(form.startingPrice) : null,
+        },
+      });
+      onSaved(fresh);
+      set({ instagram: fresh.details.instagram });
+      setSaved(true);
+    } catch (saveError) {
+      setError((saveError as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="form" onSubmit={save}>
+      <Field label="About you">
+        {(props) => (
+          <textarea {...props} rows={5} maxLength={1200} value={form.bio} placeholder="How you started, what you love to tattoo, what a client can expect" onChange={(event) => set({ bio: event.target.value })} />
+        )}
+      </Field>
+      <fieldset className="choices">
+        <legend>Your styles (up to 8)</legend>
+        {portfolio.allStyles.map((style) => {
+          const chosen = form.styles.includes(style);
+          return (
+            <button
+              key={style}
+              type="button"
+              aria-pressed={chosen}
+              disabled={!chosen && form.styles.length >= 8}
+              onClick={() =>
+                set({
+                  styles: chosen
+                    ? form.styles.filter((item) => item !== style)
+                    : [...form.styles, style],
+                })
+              }
+            >
+              {style}
+            </button>
+          );
+        })}
+      </fieldset>
+      <div className="pair">
+        <Field label="Tattooing since" type="number" inputMode="numeric" placeholder="2018" min={1950} max={new Date().getFullYear()} value={form.startedYear} onChange={(event) => set({ startedYear: event.target.value })} />
+        <Field label="Prices start at ₹" type="number" inputMode="numeric" placeholder="3000" min={1} max={1_000_000} value={form.startingPrice} onChange={(event) => set({ startingPrice: event.target.value })} />
+      </div>
+      <Field label="Instagram" placeholder="@yourname" maxLength={120} value={form.instagram} onChange={(event) => set({ instagram: event.target.value })} />
+      <Field label="Opening hours" placeholder="Tuesday to Sunday, 11 am to 8 pm" maxLength={200} value={form.hours} onChange={(event) => set({ hours: event.target.value })} />
+      <label className="check">
+        <input type="checkbox" checked={form.showAddress} onChange={(event) => set({ showAddress: event.target.checked })} />
+        Show my studio address to everybody
+      </label>
+      {form.showAddress && !studio.address && (
+        <p className="tip">Add your address in Settings first.</p>
+      )}
+      <Notice>{error}</Notice>
+      <Notice good>{saved && "Saved. Your page is up to date."}</Notice>
+      <Button type="submit" busy={busy}>Save details</Button>
+    </form>
+  );
+}
+
+function PhotoCard({
+  photo,
+  slug,
+  allStyles,
+  isFirst,
+  isLast,
+  busy,
+  onChange,
+  onMove,
+  onDelete,
+}: {
+  photo: Photo;
+  slug: string;
+  allStyles: string[];
+  isFirst: boolean;
+  isLast: boolean;
+  busy: boolean;
+  onChange: (values: { title: string; style: string }) => void;
+  onMove: (step: number) => void;
+  onDelete: () => void;
+}) {
+  const [title, setTitle] = useState(photo.title);
+  const name = photo.title || "this photo";
+  return (
+    <li>
+      <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo"} loading="lazy" />
+      {isFirst && <span className="cover">Cover</span>}
+      <input
+        className="input"
+        aria-label="Title"
+        placeholder="Title"
+        maxLength={80}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        onBlur={() => title.trim() !== photo.title && onChange({ title, style: photo.style })}
+      />
+      <select
+        className="input"
+        aria-label="Style"
+        value={photo.style}
+        onChange={(event) => onChange({ title, style: event.target.value })}
+      >
+        <option value="">No style</option>
+        {allStyles.map((style) => <option key={style}>{style}</option>)}
+      </select>
+      <div>
+        <button type="button" aria-label={`Move ${name} forward`} disabled={busy || isFirst} onClick={() => onMove(-1)}>
+          <ArrowLeft size={18} aria-hidden="true" />
+        </button>
+        <button type="button" aria-label={`Move ${name} back`} disabled={busy || isLast} onClick={() => onMove(1)}>
+          <ArrowRight size={18} aria-hidden="true" />
+        </button>
+        <button type="button" aria-label={`Delete ${name}`} disabled={busy} onClick={onDelete}>
+          <Trash2 size={18} aria-hidden="true" />
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export default function MyPage() {
+  const { studio } = useStudio();
+  const [portfolio, setPortfolio] = useState<Portfolio>();
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const scope = useReveal<HTMLDivElement>(Boolean(portfolio));
+
+  useEffect(() => {
+    document.title = "My page | Ink Studio";
+    api<Portfolio>("/portfolio")
+      .then(setPortfolio)
+      .catch((loadError: Error) => setError(loadError.message));
+  }, []);
+
+  async function run(label: string, work: () => Promise<Portfolio>) {
+    setBusy(label);
+    setError("");
+    try {
+      setPortfolio(await work());
+    } catch (workError) {
+      setError((workError as Error).message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  /* One by one, so a slow phone or connection can keep up. */
+  async function upload(files: File[], kind: "work" | "profile") {
+    const problems: string[] = [];
+    setError("");
+    for (const [index, file] of files.entries()) {
+      setBusy(files.length > 1 ? `Adding ${index + 1} of ${files.length}` : "Adding your photo");
+      try {
+        const photo = await preparePhoto(file);
+        setPortfolio(
+          await api<Portfolio>("/portfolio/photos", { method: "POST", body: { ...photo, kind } }),
+        );
+      } catch (uploadError) {
+        const { message } = uploadError as Error;
+        if (!(uploadError instanceof PhotoError)) {
+          problems.push(message);
+          break; // No connection, or the page is full. The rest would fail too.
+        }
+        problems.push(`${file.name} ${message}`);
+      }
+    }
+    setBusy("");
+    setError(problems.join(" "));
+  }
+
+  if (!portfolio) return error ? <Notice>{error}</Notice> : <Loading />;
+  const { photos, profilePhotoId, allStyles, maxPhotos } = portfolio;
+
+  function move(index: number, step: number) {
+    const ids = photos.map((photo) => photo.id);
+    [ids[index], ids[index + step]] = [ids[index + step]!, ids[index]!];
+    void run("Moving", () => api("/portfolio/photos/order", { method: "PUT", body: { ids } }));
+  }
+
+  return (
+    <div className="settings mypage" ref={scope}>
+      <h1>My page</h1>
+      <p className="intro">
+        Your own website for clients: your work, your details and the request form, all behind
+        one link.
+      </p>
+      <section className="card" data-reveal>
+        <ShareLink slug={studio.slug} />
+      </section>
+
+      <section className="card" data-reveal>
+        <h2>Your work</h2>
+        <p>
+          The first photo is your cover. Only add tattoos you made, and photos your client
+          agreed to share.
+        </p>
+        <div className="upload">
+          <PickPhotos
+            many
+            label="Add photos"
+            busy={Boolean(busy)}
+            onPick={(files) => void upload(files.slice(0, maxPhotos - photos.length), "work")}
+          />
+          <small role="status">{busy || `${photos.length} of ${maxPhotos} photos`}</small>
+        </div>
+        <Notice>{error}</Notice>
+        {photos.length > 0 && (
+          <ul className="work-edit">
+            {photos.map((photo, index) => (
+              <PhotoCard
+                key={photo.id}
+                photo={photo}
+                slug={studio.slug}
+                allStyles={allStyles}
+                isFirst={index === 0}
+                isLast={index === photos.length - 1}
+                busy={Boolean(busy)}
+                onMove={(step) => move(index, step)}
+                onChange={(values) =>
+                  void run("Saving", () =>
+                    api(`/portfolio/photos/${photo.id}`, { method: "PATCH", body: values }),
+                  )
+                }
+                onDelete={() => {
+                  if (!window.confirm("Delete this photo from your page?")) return;
+                  void run("Deleting", () =>
+                    api(`/portfolio/photos/${photo.id}`, { method: "DELETE" }),
+                  );
+                }}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card" data-reveal>
+        <h2>About you</h2>
+        <div className="profile-edit">
+          {profilePhotoId ? (
+            <img src={photoUrl(studio.slug, profilePhotoId)} alt="You" />
+          ) : (
+            <span><UserRound size={34} aria-hidden="true" /></span>
+          )}
+          <PickPhotos
+            label={profilePhotoId ? "Change your photo" : "Add your photo or logo"}
+            busy={Boolean(busy)}
+            onPick={(files) => void upload(files.slice(0, 1), "profile")}
+          />
+        </div>
+        <DetailsForm portfolio={portfolio} onSaved={setPortfolio} />
+      </section>
+    </div>
+  );
+}

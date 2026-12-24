@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Copy, ExternalLink, Monitor, Smartphone } from "lucide-react";
 
 import { api, timeAgo, type Studio } from "../api.ts";
@@ -152,7 +152,6 @@ function Devices() {
 }
 
 export default function Settings() {
-  const { studio } = useStudio();
   const scope = useReveal<HTMLDivElement>("settings");
   useEffect(() => {
     document.title = "Settings | Ink Studio";
@@ -161,10 +160,10 @@ export default function Settings() {
   return (
     <div className="settings" ref={scope}>
       <h1>Settings</h1>
-      <section className="card" data-reveal>
-        <h2>Your booking link</h2>
-        <p>Put it in your Instagram bio, or send it to clients.</p>
-        <ShareLink slug={studio.slug} />
+      <section className="card phone-only" data-reveal>
+        <h2>Automatic messages</h2>
+        <p>Choose which WhatsApp messages Ink Studio sends for you.</p>
+        <Link className="button button--light" to="/automations">Open automations</Link>
       </section>
       <section className="card" data-reveal>
         <h2>Your studio</h2>

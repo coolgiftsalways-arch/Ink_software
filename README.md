@@ -23,7 +23,7 @@ You need Node.js 22.12 or newer.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Runs the app in test mode |
-| `npm test` | Checks logins, studio separation, quotes, the calendar and messages |
+| `npm test` | Checks logins, studio separation, quotes, the calendar, artist pages and messages |
 | `npm run check` | Finds type mistakes |
 | `npm run build` | Prepares the live version |
 | `npm start` | Runs the live version |
@@ -41,6 +41,18 @@ You need Node.js 22.12 or newer.
 `own_studio` policy like the ones in `database/migrations/0001_security.sql`.
 Run `npx drizzle-kit generate --custom --name <name>` to add them. `npm test`
 fails if a table has no row-level security.
+
+## The artist's page
+
+`/book/<name>` is the artist's public website. They fill it in under **My page**.
+
+- Photos are made smaller in the browser, which also removes the location a phone
+  saves in them. They are stored in the database (`photo_files`), at most 40 per
+  artist and about 0.5 MB each. Supabase's free plan holds 500 MB in total. Before
+  many artists join, move `photo_files` to file storage: only
+  `server/routes/portfolio.ts` reads and writes it.
+- On the live site, `server/share.ts` adds the artist's name and photo to the page
+  for WhatsApp previews and Google. `npm run dev` does not do this.
 
 ## Automatic messages
 

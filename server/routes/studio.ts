@@ -12,6 +12,7 @@ import {
   enquiryStatus,
   messageKind,
   messages,
+  photos,
   quotes,
   studios,
 } from "../../database/schema.ts";
@@ -204,6 +205,8 @@ export function studioRoutes(
         size: enquiries.size,
         budget: enquiries.budget,
         preferredDate: enquiries.preferredDate,
+        photoId: photos.id,
+        photoTitle: photos.title,
         startsAt: appointments.startsAt,
         endsAt: appointments.endsAt,
         followUpOn: enquiries.followUpOn,
@@ -214,6 +217,7 @@ export function studioRoutes(
       })
       .from(enquiries)
       .innerJoin(clients, eq(clients.id, enquiries.clientId))
+      .leftJoin(photos, eq(photos.id, enquiries.photoId))
       .leftJoin(appointments, eq(appointments.enquiryId, enquiries.id))
       .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, id)));
     if (!enquiry) throw new HttpError(404, "This enquiry doesn’t exist.");
