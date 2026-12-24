@@ -1,0 +1,97 @@
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/* Tells the app that the login has ended. */
+export const LOGGED_OUT = "ink:logged-out";
+
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method: options.method ?? "GET",
+      headers: options.body ? { "Content-Type": "application/json" } : undefined,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: options.signal,
+    });
+  } catch (error) {
+    if ((error as Error).name === "AbortError") throw error;
+    throw new ApiError(0, "No connection. Check your internet and try again.");
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new Event(LOGGED_OUT));
+    throw new ApiError(
+      response.status,
+      data?.message ?? "Something went wrong. Please try again.",
+    );
+  }
+  return data as T;
+}
+
+export interface Studio {
+  name: string;
+  city: string;
+  slug: string;
+}
+
+export type Status = "new" | "quoted" | "booked" | "completed" | "declined";
+
+export interface EnquiryRow {
+  id: string;
+  status: Status;
+  idea: string;
+  budget: string;
+  createdAt: string;
+  clientName: string;
+}
+
+export interface Enquiry extends EnquiryRow {
+  placement: string;
+  size: string;
+  preferredDate: string | null;
+  clientPhone: string;
+  events: { id: string; toStatus: Status; createdAt: string }[];
+}
+
+export const STATUS_LABELS: Record<Status, string> = {
+  new: "New",
+  quoted: "Quoted",
+  booked: "Booked",
+  completed: "Completed",
+  declined: "Declined",
+};
+
+/* ---------- Dates ---------- */
+
+export function timeAgo(value: string): string {
+  const minutes = Math.floor((Date.now() - Date.parse(value)) / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} hr ago`;
+  return new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+export const dateTime = (value: string) =>
+  new Date(value).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+/* A plain day such as 2027-01-08, without time zone surprises. */
+export const longDay = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });

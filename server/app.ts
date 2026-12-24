@@ -1,0 +1,86 @@
+import { sql } from "drizzle-orm";
+import express, {
+  type ErrorRequestHandler,
+  type RequestHandler,
+} from "express";
+import helmet, { contentSecurityPolicy } from "helmet";
+
+import type { Config } from "./config.ts";
+import type { Database } from "./db.ts";
+import { HttpError, limiter } from "./http.ts";
+import { authRoutes } from "./routes/auth.ts";
+import { bookingRoutes } from "./routes/booking.ts";
+import { studioRoutes } from "./routes/studio.ts";
+import { createSessions } from "./session.ts";
+
+/* Other websites may not send changes on behalf of someone logged in here. */
+const sameSiteOnly: RequestHandler = (req, _res, next) => {
+  const { origin, host } = req.headers;
+  const safe = ["GET", "HEAD"].includes(req.method);
+  if (!safe && origin && (!URL.canParse(origin) || new URL(origin).host !== host)) {
+    throw new HttpError(403, "This request came from another website.");
+  }
+  next();
+};
+
+export function createApp(db: Database, config: Config) {
+  const app = express();
+  const login = createSessions(db, config);
+
+  // The live site runs behind the host's proxy, which passes on the real IP.
+  if (!config.isDev) app.set("trust proxy", 1);
+  app.use(
+    helmet({
+      // The MSG91 widget loads its own scripts and captcha, so scripts are
+      // not listed here.
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          "default-src": contentSecurityPolicy.dangerouslyDisableDefaultSrc,
+          "frame-ancestors": ["'none'"],
+          "base-uri": ["'self'"],
+          "object-src": ["'none'"],
+          "form-action": ["'self'"],
+        },
+      },
+      strictTransportSecurity: !config.isDev,
+      crossOriginOpenerPolicy: false,
+    }),
+  );
+
+  const api = express.Router();
+  api.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  api.get("/health", async (_req, res) => {
+    await db.execute(sql`SELECT 1`);
+    res.json({ ok: true });
+  });
+  api.use(limiter(1500, 15), sameSiteOnly, express.json({ limit: "50kb" }));
+  api.use("/auth", authRoutes(db, config, login));
+  api.use("/book", bookingRoutes(db));
+  api.use(login.require, studioRoutes(db));
+  api.use(() => {
+    throw new HttpError(404, "Not found.");
+  });
+  app.use("/api", api);
+
+  const onError: ErrorRequestHandler = (error, _req, res, next) => {
+    if (res.headersSent) return next(error);
+    if (error instanceof HttpError) {
+      res.status(error.status).json({ message: error.message });
+      return;
+    }
+    if (error.status >= 400 && error.status < 500) {
+      res.status(error.status).json({ message: "That request isn’t valid." });
+      return;
+    }
+    // The database error can contain client details, so log only its cause.
+    console.error("Server error:", error.cause?.message ?? error.stack);
+    res.status(500).json({ message: "Something went wrong. Please try again." });
+  };
+  app.use("/api", onError);
+
+  return app;
+}
