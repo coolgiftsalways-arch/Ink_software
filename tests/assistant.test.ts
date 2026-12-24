@@ -25,6 +25,7 @@ test("the assistant finds the right answer in normal sentences", () => {
     ["I want to cover my old tattoo", /old tattoo/], ["how much time does it take", /hour or two/], ["how long does a tattoo take", /hour or two/],
     ["how long does it take to heal", /2 to 4 weeks/], ["are the needles clean", /sterile/], ["are you a robot", /automatic/],
     ["how much does the artist charge", /₹4,999/], ["where is the artist", /In Mumbai/], ["how does this work", /Send your idea/],
+    ["can i negotiate?", /Only Asha can decide/], ["any discount on the price", /Only Asha can decide/], ["thoda price kam karo", /Only Asha can decide/],
     ["hello", /^Hi!/], ["who won the cricket match", /Asha will answer you/], ["who is the prime minister", /Asha will answer you/],
     ["can you tattoo my name", /Asha will answer you/], ["who is the tattoo artist", /^Asha/], ["tell me the artist's name", /^Asha/],
   ] as const) {

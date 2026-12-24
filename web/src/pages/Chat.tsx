@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import gsap from "gsap";
-import { MessageCircle, Mic, SendHorizontal, Volume2, VolumeX, X } from "lucide-react";
+import { Mic, SendHorizontal, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 
 import { api } from "../api.ts";
 import { answers, nextStep, PLAN, reply, type AssistantArtist, type Plan } from "../assistant.ts";
@@ -9,20 +9,23 @@ import { useVoice } from "../voice.ts";
 
 const FIRST_QUESTIONS = 4;
 
-/* Clients can speak, type or tap. When they speak, the answer is spoken too,
+/* A round button in the corner that opens the chat. Clients can speak, type or tap. When they speak, the answer is spoken too,
    and during "Help me plan" the microphone opens again for the next answer. */
 export function Chat({
   artist,
   canRequest,
+  raised,
   onPlan,
   onGoToForm,
 }: {
   artist: AssistantArtist & { slug: string; ai: boolean };
   canRequest: boolean;
+  raised: boolean; // Makes room for the bar at the bottom of a phone
   onPlan: (plan: Plan) => void;
   onGoToForm: () => void;
 }) {
   const [messages, setMessages] = useState<{ mine: boolean; text: string }[]>([]);
+  const [open, setOpen] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [asked, setAsked] = useState<string[]>([]);
   const [showAll, setShowAll] = useState(false);
@@ -33,12 +36,30 @@ export function Chat({
   const scroll = useRef<HTMLDivElement>(null);
   const choices = useRef<HTMLDivElement>(null);
   const animated = useRef(0);
+  const panel = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const isOpen = useRef(false);
   const voice = useVoice((text) => void answer(text, true));
 
   const step = nextStep(artist.styles, plan);
   const left = answers(artist).filter(({ question, hidden }) => !hidden && !asked.includes(question));
 
-  // Shows the newest answer from its first line.
+  useEffect(() => {
+    if (!open) return;
+    // On a phone, focusing the text box would open the keyboard right away.
+    const typing = matchMedia("(pointer: fine)").matches;
+    (typing ? panel.current?.querySelector("input") : panel.current)?.focus({ preventScroll: true });
+  }, [open]);
+
+  function show(next: boolean) {
+    isOpen.current = next;
+    setOpen(next);
+    if (next) return;
+    voice.stop();
+    opener.current?.focus({ preventScroll: true });
+  }
+
+  // Shows the newest answer from its first line, also after opening again.
   useEffect(() => {
     const box = scroll.current;
     if (!box || !messages.length) return;
@@ -48,10 +69,11 @@ export function Chat({
     if (document.activeElement === document.body) choices.current?.focus({ preventScroll: true });
     const old = animated.current;
     animated.current = messages.length;
+    if (old === messages.length) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // After a pause to think, the question is already there.
     gsap.from(messages.length - old === 1 && !thinking ? latest! : [question!, latest!], { y: 14, autoAlpha: 0, duration: 0.35, stagger: 0.12, clearProps: "all" });
-  }, [messages]);
+  }, [messages, open]);
 
   /* The AI's answer, or undefined if it can't answer now. */
   async function askAi(text: string) {
@@ -85,6 +107,7 @@ export function Chat({
       setPlanned(true);
     }
     if (spoken) setAloud(true);
+    if (!isOpen.current) return; // Closed while the AI was thinking
     if (spoken || aloud) voice.speak(result.answer, () => spoken && result.plan && voice.listen());
     else voice.stop();
   }
@@ -97,91 +120,115 @@ export function Chat({
   }
 
   return (
-    <section className="card chat">
-      <h2>
-        <MessageCircle size={20} aria-hidden="true" /> Just ask
-        {voice.canSpeak && (
-          <button
-            type="button"
-            aria-label="Read answers aloud"
-            aria-pressed={aloud}
-            onClick={() => {
-              if (aloud) voice.stop();
-              setAloud(!aloud);
-            }}
-          >
-            {aloud ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
-          </button>
-        )}
-      </h2>
-      <div className="chat-scroll" ref={scroll}>
-        <div className="chat-log" role="log" aria-label="Answers">
-          <p>
-            {voice.canListen
-              ? "Hi! Tap the microphone and ask me anything about getting a tattoo. Or choose a question."
-              : "Hi! Ask me anything about getting a tattoo, or choose a question."}
-          </p>
-          {messages.map(({ mine, text }, index) => (
-            <p key={index} className={mine ? "mine" : ""}>{text}</p>
-          ))}
-          {thinking && <p className="chat-thinking" aria-label="Thinking"><i /><i /><i /></p>}
-        </div>
-        <div className="chat-choices" ref={choices} tabIndex={-1} role="group" aria-busy={thinking} aria-label={step ? step.ask : "Questions"}>
-          {step && canRequest ? (
-            <>
-              {step.options.map((option) => (
-                <button key={option} type="button" onClick={() => void answer(option)}>{option}</button>
+    <>
+      <button
+        ref={opener}
+        type="button"
+        className={`chat-open ${raised ? "chat-open--raised" : ""}`}
+        aria-label="Ask a question"
+        aria-expanded={open}
+        title="Ask a question"
+        onClick={() => show(true)}
+      >
+        <Sparkles size={26} aria-hidden="true" />
+      </button>
+      {open && (
+        <section
+          ref={panel}
+          className="card chat"
+          role="dialog"
+          aria-label="Ask a question"
+          tabIndex={-1}
+          onKeyDown={(event) => event.key === "Escape" && show(false)}
+        >
+          <h2>
+            <Sparkles size={20} aria-hidden="true" /> Just ask
+            <span />
+            {voice.canSpeak && (
+              <button
+                type="button"
+                aria-label="Read answers aloud"
+                aria-pressed={aloud}
+                onClick={() => {
+                  if (aloud) voice.stop();
+                  setAloud(!aloud);
+                }}
+              >
+                {aloud ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
+              </button>
+            )}
+            <button type="button" aria-label="Close" onClick={() => show(false)}><X size={22} aria-hidden="true" /></button>
+          </h2>
+          <div className="chat-scroll" ref={scroll}>
+            <div className="chat-log" role="log" aria-label="Answers">
+              <p>
+                {voice.canListen
+                  ? "Hi! Tap the microphone and ask me anything about getting a tattoo. Or choose a question."
+                  : "Hi! Ask me anything about getting a tattoo, or choose a question."}
+              </p>
+              {messages.map(({ mine, text }, index) => (
+                <p key={index} className={mine ? "mine" : ""}>{text}</p>
               ))}
-              <button type="button" className="plain" onClick={() => void answer("Stop")}>Stop</button>
-            </>
-          ) : (
-            <>
-              {canRequest && (planned ? (
-                <Button kind="coral" onClick={onGoToForm}>Go to the form</Button>
+              {thinking && <p className="chat-thinking" aria-label="Thinking"><i /><i /><i /></p>}
+            </div>
+            <div className="chat-choices" ref={choices} tabIndex={-1} role="group" aria-busy={thinking} aria-label={step ? step.ask : "Questions"}>
+              {step && canRequest ? (
+                <>
+                  {step.options.map((option) => (
+                    <button key={option} type="button" onClick={() => void answer(option)}>{option}</button>
+                  ))}
+                  <button type="button" className="plain" onClick={() => void answer("Stop")}>Stop</button>
+                </>
               ) : (
-                <button type="button" className="strong" onClick={() => void answer(PLAN)}>{PLAN}</button>
-              ))}
-              {(showAll ? left : left.slice(0, FIRST_QUESTIONS)).map(({ question }) => (
-                <button key={question} type="button" onClick={() => void answer(question)}>{question}</button>
-              ))}
-              {!showAll && left.length > FIRST_QUESTIONS && (
-                <button type="button" className="plain" onClick={() => setShowAll(true)}>More questions</button>
+                <>
+                  {canRequest && (planned ? (
+                    <Button kind="coral" onClick={() => { show(false); onGoToForm(); }}>Go to the form</Button>
+                  ) : (
+                    <button type="button" className="strong" onClick={() => void answer(PLAN)}>{PLAN}</button>
+                  ))}
+                  {(showAll ? left : left.slice(0, FIRST_QUESTIONS)).map(({ question }) => (
+                    <button key={question} type="button" onClick={() => void answer(question)}>{question}</button>
+                  ))}
+                  {!showAll && left.length > FIRST_QUESTIONS && (
+                    <button type="button" className="plain" onClick={() => setShowAll(true)}>More questions</button>
+                  )}
+                </>
               )}
-            </>
-          )}
-        </div>
-      </div>
+            </div>
+          </div>
 
-      {voice.problem && <p className="chat-problem" role="alert">{voice.problem}</p>}
-      {voice.listening ? (
-        <div className="chat-listening">
-          <i aria-hidden="true"><Mic size={20} /></i>
-          <p role="status">{voice.hearing || "Listening…"}</p>
-          <button type="button" aria-label="Stop listening" onClick={voice.stop}><X size={20} aria-hidden="true" /></button>
-        </div>
-      ) : (
-        <form className="chat-ask" onSubmit={submit}>
-          <input
-            className="input"
-            aria-label="Your question"
-            placeholder={step ? "Your answer" : "Ask a question"}
-            maxLength={300}
-            autoComplete="off"
-            enterKeyHint="send"
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-          />
-          {typed.trim() || !voice.canListen ? (
-            <button type="submit" aria-label="Send" disabled={thinking}><SendHorizontal size={20} aria-hidden="true" /></button>
+          {voice.problem && <p className="chat-problem" role="alert">{voice.problem}</p>}
+          {voice.listening ? (
+            <div className="chat-listening">
+              <i aria-hidden="true"><Mic size={20} /></i>
+              <p role="status">{voice.hearing || "Listening…"}</p>
+              <button type="button" aria-label="Stop listening" onClick={voice.stop}><X size={20} aria-hidden="true" /></button>
+            </div>
           ) : (
-            <button type="button" aria-label="Speak" disabled={thinking} onClick={voice.listen}><Mic size={22} aria-hidden="true" /></button>
+            <form className="chat-ask" onSubmit={submit}>
+              <input
+                className="input"
+                aria-label="Your question"
+                placeholder={step ? "Your answer" : "Ask a question"}
+                maxLength={300}
+                autoComplete="off"
+                enterKeyHint="send"
+                value={typed}
+                onChange={(event) => setTyped(event.target.value)}
+              />
+              {typed.trim() || !voice.canListen ? (
+                <button type="submit" aria-label="Send" disabled={thinking}><SendHorizontal size={20} aria-hidden="true" /></button>
+              ) : (
+                <button type="button" aria-label="Speak" disabled={thinking} onClick={voice.listen}><Mic size={22} aria-hidden="true" /></button>
+              )}
+            </form>
           )}
-        </form>
+          <small>
+            {artist.ai ? "Answers by AI (Claude), which can make mistakes." : "Automatic answers."} {artist.name} answers your request personally.
+            {voice.canListen && " Voice uses your browser’s speech service."}
+          </small>
+        </section>
       )}
-      <small>
-        {artist.ai ? "Answers by AI (Claude), which can make mistakes." : "Automatic answers."} {artist.name} answers your request personally.
-        {voice.canListen && " Voice uses your browser’s speech service."}
-      </small>
-    </section>
+    </>
   );
 }

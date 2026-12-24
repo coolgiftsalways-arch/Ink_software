@@ -37,7 +37,7 @@ export function answers(artist: AssistantArtist): Answer[] {
     ...artist.questions,
     {
       question: "How much does it cost?",
-      words: /\b(price|prices|cost|costs|charge|charges|expensive|cheap|rate|rates|discount|budget|how much|kitna|kitne|paisa|paise)\b/,
+      words: /\b(price|prices|cost|costs|charge|charges|expensive|cheap|rate|rates|budget|how much|kitna|kitne|paisa|paise)\b/,
       answer: `${startingPricePaise ? `Prices start at ${rupees(startingPricePaise)}. ` : ""}The price depends on the size, the detail and the place on your body. Send your idea and ${name} will send you an exact price.`,
     },
     {
@@ -73,6 +73,12 @@ export function answers(artist: AssistantArtist): Answer[] {
         }]
       : []),
     { question: "How old must I be?", words: /\b(how old|age|years old|minor|under 18|1[4-8])\b/,  answer: "18 or older." },
+    {
+      hidden: true,
+      question: "Can I negotiate the price?",
+      words: /\b(negotiat\w*|bargain\w*|discounts?|offers?|cheaper|(lower|reduce|best|last|final) (the |your )?price|price (kam|less)|kam (karo|kar|hoga))\b/,
+      answer: `Only ${name} can decide that. Write your budget in the form, and ask what is possible for it. A smaller or simpler design usually costs less.`,
+    },
     {
       hidden: true,
       question: "Who is the artist?",
@@ -129,7 +135,7 @@ export function answers(artist: AssistantArtist): Answer[] {
 }
 
 // If a sentence fits several answers, the more specific one wins.
-const ORDER = ["hurt", "heal", "prepare", "old must", "safe", "cover-ups", "experienced", "take", "cost", "styles", "studio", "booking", "contact", "your work", "robot", "Who"];
+const ORDER = ["hurt", "heal", "prepare", "old must", "safe", "cover-ups", "experienced", "take", "negotiate", "cost", "styles", "studio", "booking", "contact", "your work", "robot", "Who"];
 
 const COMMON = new Set("a an the i you we my your me it is are do does can will to of in on for and or what how when which with at be have get tattoo tattoos".split(" "));
 

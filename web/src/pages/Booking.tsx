@@ -189,7 +189,7 @@ export default function Booking() {
 
   return (
     <div className="artist" ref={scope}>
-      <div className="profile">
+      <div className={`profile ${facts.length ? "" : "profile--single"}`}>
         <div className="profile-main">
           <header className="card profile-top" ref={hero}>
             <div className={`banner ${photos.length < 3 ? "banner--soft" : ""}`} aria-hidden="true">
@@ -353,8 +353,8 @@ export default function Booking() {
           </main>
         </div>
 
-        <aside className={`profile-side ${buttonNeeded && !sent ? "profile-side--low" : ""}`}>
-          {facts.length > 0 && (
+        {facts.length > 0 && (
+          <aside className={`profile-side ${buttonNeeded && !sent ? "profile-side--low" : ""}`}>
             <section className="card">
               <h2>Good to know</h2>
               <dl>
@@ -366,10 +366,11 @@ export default function Booking() {
                 ))}
               </dl>
             </section>
-          )}
-          <Chat artist={artist} canRequest={!sent} onPlan={fillIn} onGoToForm={goToForm} />
-        </aside>
+          </aside>
+        )}
       </div>
+
+      <Chat artist={artist} canRequest={!sent} raised={buttonNeeded && !sent} onPlan={fillIn} onGoToForm={goToForm} />
 
       {buttonNeeded && !sent && (
         <div className="sticky-cta">

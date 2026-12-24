@@ -51,7 +51,7 @@ fails if a table has no row-level security.
   artist and about 0.5 MB each. Supabase's free plan holds 500 MB in total. Before
   many artists join, move `photo_files` to file storage: only
   `server/routes/portfolio.ts` reads and writes it.
-- Clients can speak, type or tap in the assistant on the page. By itself,
+- The round button in the corner opens the assistant. Clients can speak, type or tap. By itself,
   `web/src/assistant.ts` looks for words it knows and gives a fixed answer. Artists
   can add up to 6 questions. `web/src/voice.ts` listens and speaks with the browser's
   own speech service, so there is no account or cost. It needs https (or localhost).
