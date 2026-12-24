@@ -23,7 +23,7 @@ You need Node.js 22.12 or newer.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Runs the app in test mode |
-| `npm test` | Checks logins, studio separation and the booking form |
+| `npm test` | Checks logins, studio separation, bookings, quotes and messages |
 | `npm run check` | Finds type mistakes |
 | `npm run build` | Prepares the live version |
 | `npm start` | Runs the live version |
@@ -42,6 +42,36 @@ You need Node.js 22.12 or newer.
 Run `npx drizzle-kit generate --custom --name <name>` to add them. `npm test`
 fails if a table has no row-level security.
 
+## Automatic messages
+
+Each message is a row in `messages`. Its job waits in the database (pg-boss,
+schema `pgboss`), so nothing is lost when the server restarts. The code is in
+`server/automations.ts`.
+
+- Sent between 9 am and 8 pm, Indian time. Never sent twice.
+- If we can't tell whether WhatsApp got a message, it is not sent again.
+- At most 100 messages a day per studio.
+- `npm run dev` never messages clients. It only sends to the numbers in
+  `WHATSAPP_TEST_NUMBERS`.
+
+**Connect WhatsApp (Interakt)**
+
+1. Create three templates in Interakt: category *Utility*, language *English*
+   (code `en`). WhatsApp may move the follow-up to *Marketing*, which costs more.
+
+   | Setting in `.env` | Text |
+   | --- | --- |
+   | `TEMPLATE_REQUEST_RECEIVED` | Hi {{1}}, your tattoo request reached {{2}}. They will reply to you on WhatsApp with a price and a date. Reply STOP to stop these messages. |
+   | `TEMPLATE_ARTIST_ALERT` | New tattoo request from {{1}}: {{2}}. Budget: {{3}}. Open Ink Studio to reply. |
+   | `TEMPLATE_QUOTE_FOLLOW_UP` | Hi {{1}}, {{2}} sent you a quote of {{3}} for your tattoo. Would you like to go ahead? Please message them on WhatsApp: {{4}}. Reply STOP to stop these messages. |
+
+2. After approval, put each template's code name after its setting, and the API
+   key after `INTERAKT_API_KEY`.
+3. For STOP: in Interakt, set the webhook address to
+   `https://your-domain/api/webhooks/interakt` with a secret key, and put the same
+   key after `INTERAKT_WEBHOOK_SECRET`. Do this before messaging real clients, then
+   reply STOP from your own phone and check that the next message is not sent.
+
 ## Going live
 
 1. Create a separate Supabase project for real clients, in Mumbai, on a paid plan
@@ -49,7 +79,8 @@ fails if a table has no row-level security.
 2. Run `npm run db:setup` once with that project's address in `.env`. Empty
    `DATABASE_URL` first, so it gets its own login.
 3. On the host, set `DATABASE_URL`, `APP_SECRET`, `MSG91_AUTH_KEY`,
-   `MSG91_WIDGET_ID` and `MSG91_WIDGET_TOKEN`. Do **not** put
-   `DATABASE_ADMIN_URL` there.
+   `MSG91_WIDGET_ID` and `MSG91_WIDGET_TOKEN`, and the Interakt settings. Do
+   **not** put `DATABASE_ADMIN_URL` there. The host must keep the app running all
+   day, or messages go out late.
 4. Build with `npm install && npm run build`. Start with `npm start`.
 5. `https://your-domain/api/health` should show `{"ok":true}`.

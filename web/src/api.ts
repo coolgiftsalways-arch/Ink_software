@@ -51,6 +51,8 @@ export interface EnquiryRow {
   budget: string;
   createdAt: string;
   clientName: string;
+  pricePaise?: number | null;
+  isDue: boolean;
 }
 
 export interface Enquiry extends EnquiryRow {
@@ -58,8 +60,42 @@ export interface Enquiry extends EnquiryRow {
   size: string;
   preferredDate: string | null;
   clientPhone: string;
+  followUpOn: string | null;
   events: { id: string; toStatus: Status; createdAt: string }[];
+  quotes: Quote[]; // Newest first
+  messages: AutoMessage[];
 }
+
+export interface Quote {
+  id: string;
+  amountPaise: number;
+  offeredDate: string | null;
+  offeredTime: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface AutoMessage {
+  id: string;
+  title: string;
+  body: string;
+  status: "scheduled" | "sending" | "sent" | "skipped" | "failed";
+  reason: string;
+  sendAt: string;
+  sentAt: string | null;
+}
+
+export interface Automation {
+  kind: string;
+  title: string;
+  when: string;
+  to: "client" | "artist";
+  preview: string;
+  enabled: boolean;
+  sending: "live" | "test" | "not_set_up";
+}
+
+export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
 
 export const STATUS_LABELS: Record<Status, string> = {
   new: "New",

@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useOutletContext, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, MessageCircle, MousePointerClick, Phone } from "lucide-react";
+import { ArrowLeft, Bell, MousePointerClick, Phone } from "lucide-react";
 
 import {
   api,
   dateTime,
   longDay,
+  rupees,
   STATUS_LABELS,
   timeAgo,
   type Enquiry,
@@ -14,6 +15,7 @@ import {
 } from "../api.ts";
 import { useStudio } from "../App.tsx";
 import { Button, Loading, Notice, useReveal } from "../ui.tsx";
+import { AutoMessages, firstName, QuoteForm, WhatsApp } from "./Quote.tsx";
 import { ShareLink } from "./Settings.tsx";
 
 const REFRESH_MS = 15_000;
@@ -22,6 +24,7 @@ interface Page {
   enquiries: EnquiryRow[];
   hasMore: boolean;
   counts: Partial<Record<Status, number>>;
+  dueCount: number;
 }
 
 function Badge({ status }: { status: Status }) {
@@ -35,7 +38,7 @@ function merge(old: EnquiryRow[], fresh: EnquiryRow[]) {
 }
 
 export default function Enquiries() {
-  const { studio } = useStudio();
+  const { studio, testMode } = useStudio();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const status = params.get("status") ?? "";
@@ -90,9 +93,11 @@ export default function Enquiries() {
   }, [refresh]);
 
   const waiting = page?.counts.new ?? 0;
+  const due = page?.dueCount ?? 0;
   useEffect(() => {
-    document.title = `${waiting ? `(${waiting}) ` : ""}Enquiries | Ink Studio`;
-  }, [waiting]);
+    const todo = waiting + due;
+    document.title = `${todo ? `(${todo}) ` : ""}Enquiries | Ink Studio`;
+  }, [waiting, due]);
 
   async function showMore() {
     const last = page?.enquiries.at(-1);
@@ -119,7 +124,10 @@ export default function Enquiries() {
   const total = Object.values(page?.counts ?? {}).reduce((sum, value) => sum + value, 0);
   const filters: [string, string, number][] = [
     ["", "All", total],
+    ["due", "Follow up", due],
     ["new", "New", waiting],
+    ["quoted", "Quoted", page?.counts.quoted ?? 0],
+    ["booked", "Booked", page?.counts.booked ?? 0],
     ["declined", "Declined", page?.counts.declined ?? 0],
   ];
 
@@ -158,7 +166,7 @@ export default function Enquiries() {
         <Notice>{error}</Notice>
         {!ready && !error && <Loading />}
         {ready && page.enquiries.length === 0 && (
-          <p className="empty">No enquiries here.</p>
+          <p className="empty">{status === "due" ? "Nobody to follow up today." : "No enquiries here."}</p>
         )}
         {ready && (
           <ul>
@@ -171,7 +179,11 @@ export default function Enquiries() {
                   </span>
                   <span className="row-idea">{row.idea}</span>
                   <span className="row-meta">
-                    <span>{row.budget}</span>
+                    {row.isDue ? (
+                      <span className="due"><Bell size={14} aria-hidden="true" /> Follow up</span>
+                    ) : (
+                      <span>{row.pricePaise ? rupees(row.pricePaise) : row.budget}</span>
+                    )}
                     <time dateTime={row.createdAt}>{timeAgo(row.createdAt)}</time>
                   </span>
                 </NavLink>
@@ -184,7 +196,7 @@ export default function Enquiries() {
         )}
       </section>
       <section className="inbox-panel" aria-label="Enquiry">
-        <Outlet context={{ refresh, studioName: studio.name }} />
+        <Outlet context={{ refresh, studioName: studio.name, testMode }} />
       </section>
     </div>
   );
@@ -201,51 +213,81 @@ export function PickEnquiry() {
 
 const EVENT_LABELS: Record<Status, string> = {
   new: "Moved back to New",
-  quoted: "Quote sent",
+  quoted: "Quote made",
   booked: "Booked",
   completed: "Completed",
   declined: "Declined",
 };
 
+/* A step to Quoted is a new quote, or a booking or decline taken back. */
+function eventLabel({ events }: Enquiry, index: number) {
+  const before = events[index - 1]?.toStatus;
+  const { toStatus } = events[index]!;
+  return toStatus === "quoted" && (before === "booked" || before === "declined")
+    ? "Moved back to Quoted"
+    : EVENT_LABELS[toStatus];
+}
+
 export function EnquiryPanel() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const { refresh, studioName } = useOutletContext<{
+  const { refresh, studioName, testMode } = useOutletContext<{
     refresh: () => Promise<void>;
     studioName: string;
+    testMode: boolean;
   }>();
   const [enquiry, setEnquiry] = useState<Enquiry>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [isQuoting, setIsQuoting] = useState(false);
+  const changes = useRef(0);
 
+  // Reads it again now and then, so message times stay correct.
   useEffect(() => {
     const controller = new AbortController();
     setEnquiry(undefined);
     setError("");
-    api<{ enquiry: Enquiry }>(`/enquiries/${id}`, { signal: controller.signal })
-      .then((data) => setEnquiry(data.enquiry))
-      .catch((loadError: Error) => {
-        if (loadError.name !== "AbortError") setError(loadError.message);
-      });
-    return () => controller.abort();
+    setIsQuoting(false);
+    const load = async (isFirst: boolean) => {
+      if (!isFirst && document.visibilityState !== "visible") return;
+      const before = changes.current;
+      try {
+        const data = await api<{ enquiry: Enquiry }>(`/enquiries/${id}`, {
+          signal: controller.signal,
+        });
+        if (before === changes.current) setEnquiry(data.enquiry);
+      } catch (loadError) {
+        if (isFirst && (loadError as Error).name !== "AbortError") {
+          setError((loadError as Error).message);
+        }
+      }
+    };
+    void load(true);
+    const timer = setInterval(() => void load(false), REFRESH_MS);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
   }, [id]);
 
-  async function change(status: "new" | "declined") {
+  function show(fresh: Enquiry) {
+    changes.current += 1;
+    if (fresh.id === id) setEnquiry(fresh);
+    void refresh();
+  }
+
+  async function run(path: string, method: string, body?: unknown) {
     setBusy(true);
     setError("");
     try {
-      const data = await api<{ enquiry: Enquiry }>(`/enquiries/${id}`, {
-        method: "PATCH",
-        body: { status },
-      });
-      setEnquiry(data.enquiry);
-      await refresh();
+      show((await api<{ enquiry: Enquiry }>(`/enquiries/${id}${path}`, { method, body })).enquiry);
     } catch (changeError) {
       setError((changeError as Error).message);
     } finally {
       setBusy(false);
     }
   }
+  const change = (status: Status) => run("", "PATCH", { status });
 
   const back = (
     <Link className="back" to={{ pathname: "/enquiries", search: params.toString() }}>
@@ -254,8 +296,10 @@ export function EnquiryPanel() {
   );
   if (!enquiry) return <>{back}{error ? <Notice>{error}</Notice> : <Loading />}</>;
 
-  const firstName = enquiry.clientName.split(/\s+/)[0];
-  const greeting = `Hi ${firstName}, this is ${studioName}. Thanks for your tattoo request!`;
+  const { status, clientPhone, quotes } = enquiry;
+  const quote = quotes[0];
+  const hello = `Hi ${firstName(enquiry)}, this is ${studioName}.`;
+  const planned = enquiry.messages.find((message) => message.status === "scheduled" && Date.parse(message.sendAt) > Date.now());
   const details = [
     ["Idea", enquiry.idea],
     ["Placement", enquiry.placement],
@@ -273,39 +317,111 @@ export function EnquiryPanel() {
           <h2>{enquiry.clientName}</h2>
           <Badge status={enquiry.status} />
         </header>
-        <div className="actions">
-          <a
-            className="button button--dark"
-            href={`https://wa.me/${enquiry.clientPhone}?text=${encodeURIComponent(greeting)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle size={18} aria-hidden="true" /> WhatsApp
-          </a>
-          <a className="button button--light" href={`tel:+${enquiry.clientPhone}`}>
-            <Phone size={18} aria-hidden="true" /> Call
-          </a>
-        </div>
+        {isQuoting ? (
+          <QuoteForm
+            enquiry={enquiry}
+            studioName={studioName}
+            testMode={testMode}
+            onCancel={() => setIsQuoting(false)}
+            onSaved={(fresh) => {
+              setIsQuoting(false);
+              show(fresh);
+            }}
+          />
+        ) : (
+          <>
+            {quote && status !== "new" && (
+              <section className="quote">
+                <p>
+                  <strong>{rupees(quote.amountPaise)}</strong>
+                  {[quote.offeredDate && longDay(quote.offeredDate), quote.offeredTime]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
+                {status === "quoted" && (
+                  <small>
+                    {enquiry.isDue
+                      ? "No booking yet. It’s time to follow up."
+                      : planned
+                        ? `Automatic follow-up: ${dateTime(planned.sendAt)}`
+                        : enquiry.followUpOn
+                          ? `You’ll be reminded on ${longDay(enquiry.followUpOn)}`
+                          : "No follow-up planned"}
+                  </small>
+                )}
+                {status === "quoted" && (
+                  <div className="actions">
+                    {enquiry.isDue ? (
+                      <>
+                        <WhatsApp
+                          kind="coral"
+                          phone={clientPhone}
+                          text={`${hello} Did you get a chance to look at my quote of ${rupees(quote.amountPaise)}? Would you like to book it?`}
+                          label="Follow up on WhatsApp"
+                        />
+                        <Button kind="light" busy={busy} onClick={() => run("/followed-up", "POST")}>
+                          I’ve messaged them
+                        </Button>
+                      </>
+                    ) : (
+                      <WhatsApp kind="coral" phone={clientPhone} text={quote.message} label="Send quote on WhatsApp" />
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+            <div className="actions">
+              {status === "new" && (
+                <Button kind="coral" onClick={() => setIsQuoting(true)}>Make a quote</Button>
+              )}
+              {status === "quoted" && (
+                <>
+                  <Button busy={busy} onClick={() => change("booked")}>Mark as booked</Button>
+                  <Button kind="light" onClick={() => setIsQuoting(true)}>Change quote</Button>
+                </>
+              )}
+              {status !== "quoted" && (
+                <WhatsApp
+                  kind={status === "booked" ? "dark" : "light"}
+                  phone={clientPhone}
+                  text={status === "new" ? `${hello} Thanks for your tattoo request!` : hello}
+                  label="WhatsApp"
+                />
+              )}
+              <a className="button button--light" href={`tel:+${clientPhone}`}>
+                <Phone size={18} aria-hidden="true" /> Call
+              </a>
+            </div>
+          </>
+        )}
+        <Notice>{error}</Notice>
         <dl>
           {details.map(([label, value]) => (
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
-        <h3>History</h3>
-        <ol className="history">
-          {enquiry.events.map((event, index) => (
-            <li key={event.id}>
-              {index === 0 ? "Request sent from your booking link" : EVENT_LABELS[event.toStatus]}
-              <time dateTime={event.createdAt}>{dateTime(event.createdAt)}</time>
-            </li>
-          ))}
-        </ol>
-        <Notice>{error}</Notice>
-        {enquiry.status === "new" && (
+        <AutoMessages messages={enquiry.messages} />
+        <section>
+          <h3>History</h3>
+          <ol className="history">
+            {enquiry.events.map((event, index) => (
+              <li key={event.id}>
+                {index === 0 ? "Request sent from your booking link" : eventLabel(enquiry, index)}
+                <time dateTime={event.createdAt}>{dateTime(event.createdAt)}</time>
+              </li>
+            ))}
+          </ol>
+        </section>
+        {!isQuoting && (status === "new" || status === "quoted") && (
           <Button kind="light" busy={busy} onClick={() => change("declined")}>Decline</Button>
         )}
-        {enquiry.status === "declined" && (
-          <Button kind="light" busy={busy} onClick={() => change("new")}>Move back to New</Button>
+        {status === "booked" && (
+          <Button kind="light" busy={busy} onClick={() => change("quoted")}>Not booked after all</Button>
+        )}
+        {status === "declined" && (
+          <Button kind="light" busy={busy} onClick={() => change(quote ? "quoted" : "new")}>
+            {quote ? "Move back to Quoted" : "Move back to New"}
+          </Button>
         )}
       </article>
     </>

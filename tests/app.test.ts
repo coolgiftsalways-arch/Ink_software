@@ -241,5 +241,5 @@ test("declining and restoring an enquiry is recorded", async () => {
     data.enquiry.events.map((event: any) => event.toStatus),
     ["new", "declined", "new"],
   );
-  assert.equal((await asha.send("PATCH", path, { status: "booked" })).status, 400);
+  assert.equal((await asha.send("PATCH", path, { status: "booked" })).status, 409);
 });

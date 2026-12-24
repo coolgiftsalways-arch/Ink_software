@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 
+import { setUpQueue } from "../server/queue.ts";
 import { createPool } from "./connect.ts";
 
 const ENV_FILE = ".env";
@@ -60,7 +61,7 @@ async function setup() {
     throw new Error("DATABASE_ADMIN_URL is not a valid address. Copy it again from Supabase.");
   }
 
-  const pool = createPool(adminUrl, 1);
+  const pool = createPool(adminUrl, 2);
   try {
     const { rowCount } = await pool.query(
       "SELECT 1 FROM pg_roles WHERE rolname = 'ink_app'",
@@ -79,6 +80,7 @@ async function setup() {
       console.log("✅ Limited database user ready. DATABASE_URL saved in .env");
     }
     await migrate(drizzle(pool), { migrationsFolder: "database/migrations" });
+    await setUpQueue(pool);
     console.log("✅ Tables are up to date");
   } finally {
     await pool.end();

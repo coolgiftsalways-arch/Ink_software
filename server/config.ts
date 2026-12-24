@@ -1,5 +1,7 @@
 import fs from "node:fs";
 
+import { indianMobile } from "./phone.ts";
+
 if (fs.existsSync(".env")) process.loadEnvFile(".env");
 
 const read = (name: string) => process.env[name]?.trim() ?? "";
@@ -11,6 +13,16 @@ export interface Config {
   isDev: boolean;
   appSecret: string;
   msg91: { authKey: string; widgetId: string; widgetToken: string };
+  interakt: {
+    apiKey: string;
+    webhookSecret: string;
+    templates: {
+      request_received: string;
+      artist_alert: string;
+      quote_follow_up: string;
+    };
+    testNumbers: string[]; // "npm run dev" only sends to these.
+  };
 }
 
 export function loadConfig(): Config & { databaseUrl: string; port: number } {
@@ -31,6 +43,16 @@ export function loadConfig(): Config & { databaseUrl: string; port: number } {
       authKey: read("MSG91_AUTH_KEY"),
       widgetId: read("MSG91_WIDGET_ID"),
       widgetToken: read("MSG91_WIDGET_TOKEN"),
+    },
+    interakt: {
+      apiKey: read("INTERAKT_API_KEY"),
+      webhookSecret: read("INTERAKT_WEBHOOK_SECRET"),
+      templates: {
+        request_received: read("TEMPLATE_REQUEST_RECEIVED"),
+        artist_alert: read("TEMPLATE_ARTIST_ALERT"),
+        quote_follow_up: read("TEMPLATE_QUOTE_FOLLOW_UP"),
+      },
+      testNumbers: read("WHATSAPP_TEST_NUMBERS").split(",").map(indianMobile).filter(Boolean),
     },
   };
 }

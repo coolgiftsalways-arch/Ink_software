@@ -5,12 +5,15 @@ import express, {
 } from "express";
 import helmet, { contentSecurityPolicy } from "helmet";
 
+import { createAutomations } from "./automations.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db.ts";
 import { HttpError, limiter } from "./http.ts";
+import type { Schedule } from "./queue.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { bookingRoutes } from "./routes/booking.ts";
 import { studioRoutes } from "./routes/studio.ts";
+import { webhookRoutes } from "./routes/webhook.ts";
 import { createSessions } from "./session.ts";
 
 /* Other websites may not send changes on behalf of someone logged in here. */
@@ -23,8 +26,9 @@ const sameSiteOnly: RequestHandler = (req, _res, next) => {
   next();
 };
 
-export function createApp(db: Database, config: Config) {
+export function createApp(db: Database, config: Config, schedule: Schedule) {
   const app = express();
+  const automations = createAutomations(db, config, schedule);
   const login = createSessions(db, config);
 
   // The live site runs behind the host's proxy, which passes on the real IP.
@@ -57,10 +61,11 @@ export function createApp(db: Database, config: Config) {
     await db.execute(sql`SELECT 1`);
     res.json({ ok: true });
   });
+  api.use("/webhooks", webhookRoutes(db, config));
   api.use(limiter(1500, 15), sameSiteOnly, express.json({ limit: "50kb" }));
   api.use("/auth", authRoutes(db, config, login));
-  api.use("/book", bookingRoutes(db));
-  api.use(login.require, studioRoutes(db));
+  api.use("/book", bookingRoutes(db, automations));
+  api.use(login.require, studioRoutes(db, config, automations));
   api.use(() => {
     throw new HttpError(404, "Not found.");
   });
@@ -82,5 +87,5 @@ export function createApp(db: Database, config: Config) {
   };
   app.use("/api", onError);
 
-  return app;
+  return { app, automations };
 }

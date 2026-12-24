@@ -1,8 +1,12 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   foreignKey,
   index,
+  integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -24,6 +28,22 @@ export const enquiryStatus = pgEnum("enquiry_status", [
   "booked",
   "completed",
   "declined",
+]);
+
+/* What the app can send by itself. */
+export const messageKind = pgEnum("message_kind", [
+  "request_received",
+  "artist_alert",
+  "quote_follow_up",
+]);
+
+export const messageStatus = pgEnum("message_status", [
+  "scheduled",
+  "sending",
+  "sent",
+  "skipped",
+  "failed",
+  "cancelled",
 ]);
 
 /* ---------- Accounts ---------- */
@@ -121,6 +141,8 @@ export const enquiries = pgTable(
     budget: text().notNull(),
     preferredDate: date("preferred_date"),
     adultConfirmed: boolean("adult_confirmed").notNull(),
+    // The day this comes back to the artist, while a quote is unanswered.
+    followUpOn: date("follow_up_on"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -133,6 +155,79 @@ export const enquiries = pgTable(
     }).onDelete("cascade"),
   ],
 );
+
+/* Every price the artist sent. A new price is a new row. */
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: id(),
+    studioId: uuid("studio_id").notNull(),
+    enquiryId: uuid("enquiry_id").notNull(),
+    userId: uuid("user_id").references(() => users.id),
+    amountPaise: integer("amount_paise").notNull(),
+    offeredDate: date("offered_date"),
+    offeredTime: text("offered_time").notNull(),
+    message: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index().on(table.studioId, table.enquiryId, table.createdAt),
+    check("quotes_amount_positive", sql`${table.amountPaise} > 0`),
+    foreignKey({
+      columns: [table.studioId, table.enquiryId],
+      foreignColumns: [enquiries.studioId, enquiries.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/* Automatic messages: planned, sent, or not sent and why. */
+export const messages = pgTable(
+  "messages",
+  {
+    id: id(),
+    studioId: uuid("studio_id").notNull(),
+    enquiryId: uuid("enquiry_id").notNull(),
+    kind: messageKind().notNull(),
+    // One message per key, so nothing can be planned twice.
+    onceKey: text("once_key").notNull(),
+    values: jsonb().$type<string[]>().notNull(),
+    body: text().notNull(),
+    status: messageStatus().notNull().default("scheduled"),
+    reason: text().notNull().default(""),
+    sendAt: timestamp("send_at", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique().on(table.studioId, table.onceKey),
+    index().on(table.studioId, table.enquiryId),
+    index().on(table.studioId, table.createdAt),
+    foreignKey({
+      columns: [table.studioId, table.enquiryId],
+      foreignColumns: [enquiries.studioId, enquiries.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/* A missing row means the message is on. */
+export const automationSettings = pgTable(
+  "automation_settings",
+  {
+    studioId: uuid("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    kind: messageKind().notNull(),
+    enabled: boolean().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.studioId, table.kind] })],
+);
+
+/* Numbers that replied STOP. All studios send from one WhatsApp number, so
+   this counts for all of them. The app can only ask about one number. */
+export const messageStops = pgTable("message_stops", {
+  phone: text().primaryKey(),
+  createdAt: createdAt(),
+});
 
 /* What happened to an enquiry, in order. Rows are never changed. */
 export const enquiryEvents = pgTable(

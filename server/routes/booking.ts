@@ -8,15 +8,14 @@ import {
   enquiryEvents,
   studios,
 } from "../../database/schema.ts";
+import type { Automations } from "../automations.ts";
 import { withStudio, type Database } from "../db.ts";
 import { HttpError, limiter, parse } from "../http.ts";
 import { clientPhone } from "../phone.ts";
+import { indiaDay } from "../time.ts";
 
 const DAY_MS = 86_400_000;
 const MAX_PER_DAY = 5;
-
-const today = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format();
 
 const answer = (message: string, max = 60) =>
   z.string(message).trim().min(1, message).max(max, "That answer is too long.");
@@ -29,7 +28,7 @@ const request = z.object({
   preferredDate: z
     .union([z.literal(""), z.iso.date("Choose a valid date.")])
     .default("")
-    .refine((day) => !day || day >= today(), "Choose a date from today onwards."),
+    .refine((day) => !day || day >= indiaDay(), "Choose a date from today onwards."),
   name: answer("Enter your name.", 80),
   phone: z
     .unknown()
@@ -39,7 +38,7 @@ const request = z.object({
 });
 
 /* Public pages. Nothing here may return client data. */
-export function bookingRoutes(db: Database) {
+export function bookingRoutes(db: Database, automations: Automations) {
   const router = Router();
 
   async function findStudio(slug: unknown) {
@@ -77,7 +76,7 @@ export function bookingRoutes(db: Database) {
         .onConflictDoNothing({ target: [clients.studioId, clients.phone] });
       // The lock makes two requests at the same moment count one by one.
       const [client] = await tx
-        .select({ id: clients.id })
+        .select({ id: clients.id, name: clients.name })
         .from(clients)
         .where(eq(clients.phone, phone))
         .for("update");
@@ -114,6 +113,15 @@ export function bookingRoutes(db: Database) {
         studioId: studio.id,
         enquiryId: enquiry!.id,
         toStatus: "new",
+      });
+      await automations.onRequest(tx, {
+        studioId: studio.id,
+        studioName: studio.name,
+        enquiryId: enquiry!.id,
+        clientId: client.id,
+        clientName: client.name,
+        idea: details.idea,
+        budget: details.budget,
       });
     });
     res.status(201).json({ ok: true });

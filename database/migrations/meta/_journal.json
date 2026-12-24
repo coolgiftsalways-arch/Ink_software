@@ -15,6 +15,20 @@
       "when": 1798100728301,
       "tag": "0001_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798103125141,
+      "tag": "0002_quotes_and_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798103125675,
+      "tag": "0003_quotes_and_messages_security",
+      "breakpoints": true
     }
   ]
 }

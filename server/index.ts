@@ -6,6 +6,7 @@ import { createPool } from "../database/connect.ts";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { TEST_CODE } from "./otp.ts";
+import { startQueue } from "./queue.ts";
 
 async function start() {
   const config = loadConfig();
@@ -14,7 +15,11 @@ async function start() {
   pool.on("error", (error) => console.error("Database:", error.message));
   await pool.query("SELECT 1");
 
-  const app = createApp(drizzle(pool), config);
+  const queue = await startQueue(pool).catch((error) => {
+    throw new Error(`The job queue is not ready (${error.message}). Run: npm run db:setup`);
+  });
+  const { app, automations } = createApp(drizzle(pool), config, queue.schedule);
+  await queue.work(automations.send);
 
   if (config.isDev) {
     const { createServer } = await import("vite");
@@ -35,10 +40,21 @@ async function start() {
     });
   }
 
-  app.listen(config.port, () => {
+  const server = app.listen(config.port, () => {
     console.log(`✅ Ink Studio: http://localhost:${config.port}`);
     if (config.isDev) console.log(`   Test mode: the OTP is always ${TEST_CODE}`);
   });
+
+  // Finish the message being sent before the host restarts the app.
+  const stop = async () => {
+    server.close();
+    server.closeIdleConnections();
+    await queue.stop().catch(() => {});
+    await pool.end();
+    process.exit(0);
+  };
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
 }
 
 start().catch((error) => {

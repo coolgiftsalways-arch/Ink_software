@@ -4,6 +4,11 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
 import { createApp } from "../server/app.ts";
+import { createAutomations } from "../server/automations.ts";
+import type { Config } from "../server/config.ts";
+import type { MessageJob, Schedule } from "../server/queue.ts";
+
+export const WEBHOOK_SECRET = "webhook-secret";
 
 /* The real app on a real, empty Postgres that lives in memory. */
 export async function startApp() {
@@ -13,11 +18,22 @@ export async function startApp() {
   await migrate(db, { migrationsFolder: "database/migrations" });
   await pglite.exec("SET ROLE ink_app"); // Same limits as on the live site.
 
-  const app = createApp(db, {
+  const config: Config = {
     isDev: true,
     appSecret: "test-secret",
     msg91: { authKey: "", widgetId: "", widgetToken: "" },
-  });
+    interakt: {
+      apiKey: "test-key",
+      webhookSecret: WEBHOOK_SECRET,
+      templates: { request_received: "received", artist_alert: "alert", quote_follow_up: "follow" },
+      testNumbers: [],
+    },
+  };
+  // The queue's jobs, so a test decides when each one runs.
+  const jobs: { job: MessageJob; at: Date }[] = [];
+  const schedule: Schedule = async (_tx, job, at) => void jobs.push({ job, at });
+
+  const { app, automations } = createApp(db, config, schedule);
   const server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -61,6 +77,10 @@ export async function startApp() {
   }
 
   return {
+    base,
+    jobs,
+    automations,
+    liveAutomations: createAutomations(db, { ...config, isDev: false }, schedule),
     pglite,
     browser,
     signUp,

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useOutletContext } from "react-router";
-import { Inbox, Settings as SettingsIcon } from "lucide-react";
+import { Inbox, Settings as SettingsIcon, Zap } from "lucide-react";
 
 import { api, ApiError, LOGGED_OUT, type Studio } from "./api.ts";
 import { Login, ResetPassword, SignUp } from "./pages/Auth.tsx";
+import Automations from "./pages/Automations.tsx";
 import Booking from "./pages/Booking.tsx";
 import Enquiries, { EnquiryPanel, PickEnquiry } from "./pages/Enquiries.tsx";
 import Settings from "./pages/Settings.tsx";
@@ -12,6 +13,7 @@ import { Button, Loading, Logo, Notice } from "./ui.tsx";
 interface StudioContext {
   studio: Studio;
   setStudio: (studio: Studio) => void;
+  testMode: boolean;
 }
 
 export const useStudio = () => useOutletContext<StudioContext>();
@@ -19,13 +21,17 @@ export const useStudio = () => useOutletContext<StudioContext>();
 /* Everything behind the login. */
 function StudioApp() {
   const [studio, setStudio] = useState<Studio>();
+  const [testMode, setTestMode] = useState(false);
   const [loggedOut, setLoggedOut] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
     setError("");
-    api<{ studio: Studio }>("/me")
-      .then((data) => setStudio(data.studio))
+    api<{ studio: Studio; testMode: boolean }>("/me")
+      .then((data) => {
+        setTestMode(data.testMode);
+        setStudio(data.studio);
+      })
       .catch((loadError: ApiError) => {
         if (loadError.status !== 401) setError(loadError.message);
       });
@@ -60,13 +66,16 @@ function StudioApp() {
         <NavLink to="/enquiries">
           <Inbox size={21} aria-hidden="true" /> Enquiries
         </NavLink>
+        <NavLink to="/automations">
+          <Zap size={21} aria-hidden="true" /> Automations
+        </NavLink>
         <NavLink to="/settings">
           <SettingsIcon size={21} aria-hidden="true" /> Settings
         </NavLink>
         <p>{studio.name}</p>
       </nav>
       <main className="main">
-        <Outlet context={{ studio, setStudio } satisfies StudioContext} />
+        <Outlet context={{ studio, setStudio, testMode } satisfies StudioContext} />
       </main>
     </div>
   );
@@ -94,6 +103,7 @@ export default function App() {
           <Route index element={<PickEnquiry />} />
           <Route path=":id" element={<EnquiryPanel />} />
         </Route>
+        <Route path="/automations" element={<Automations />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<NotFound />} />
