@@ -25,7 +25,7 @@ import { HttpError, parse } from "../http.ts";
 import { indiaDay, indiaTime } from "../time.ts";
 import { roomToken } from "../secrets.ts";
 import { studioDetails } from "./auth.ts";
-import { designState, unreadPosts } from "./room.ts";
+import { depositAmount, depositState, designState, unreadPosts } from "./room.ts";
 
 const PAGE_SIZE = 30;
 
@@ -39,6 +39,8 @@ const studioFields = {
   city: studios.city,
   address: studios.address,
   slug: studios.slug,
+  upiId: studios.upiId,
+  depositPaise: studios.depositPaise,
 };
 
 /* Which step may follow which. Quotes and bookings have their own routes. */
@@ -123,6 +125,31 @@ export function studioRoutes(
       return tx
         .update(studios)
         .set(details)
+        .where(eq(studios.id, studioId))
+        .returning(studioFields);
+    });
+    res.json({ studio });
+  });
+
+  /* Without a UPI ID there are no deposits. Without an amount, the artist asks
+     for each one by hand. */
+  router.put("/studio/deposit", async (req, res) => {
+    const { studioId, userId } = req.session;
+    const { upiId, amount } = parse(
+      z.object({
+        upiId: z
+          .string()
+          .trim()
+          .regex(/^([\w.-]{2,100}@[a-z][a-z0-9]{1,40})?$/i, "That UPI ID doesn’t look right. It looks like name@okaxis."),
+        amount: depositAmount.nullable(),
+      }),
+      req.body,
+    );
+    const [studio] = await withStudio(db, studioId, async (tx) => {
+      await tx.insert(auditLog).values({ studioId, userId, action: "changed_deposit" });
+      return tx
+        .update(studios)
+        .set({ upiId, depositPaise: (amount ?? 0) * 100 })
         .where(eq(studios.id, studioId))
         .returning(studioFields);
     });
@@ -354,6 +381,7 @@ export function studioRoutes(
       ...enquiry,
       room: roomToken(studioId, id, config.appSecret),
       design: await designState(tx, studioId, id),
+      deposit: await depositState(tx, studioId, id),
       events,
       quotes: sentQuotes,
       messages: automatic.map((message) => ({

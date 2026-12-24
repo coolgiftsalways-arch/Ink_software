@@ -123,7 +123,10 @@ export function Stage({
         <div className="sure">
           <p>
             <strong>Agree on version {version}{facts && `: ${facts}`}?</strong>
-            {room.studioName} gets your yes, and you choose a date together. You don’t pay anything now.
+            {room.studioName} gets your yes, and you choose a date together.{" "}
+            {room.depositPaise > 0 && !room.deposit
+              ? `Next, you pay a deposit of ${rupees(Math.min(room.depositPaise, design.pricePaise ?? room.depositPaise))} to keep your date.`
+              : "You don’t pay anything now."}
           </p>
           <div className="actions">
             <Button kind="coral" busy={busy} onClick={() => void run(() => act("/approve", "POST", { design: post.number }))}>Yes, I agree</Button>

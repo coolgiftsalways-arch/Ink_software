@@ -779,6 +779,13 @@ textarea.input { resize: vertical; }
 .stage-empty small { max-width: 50ch; }
 .agreed { display: flex; align-items: center; gap: 11px; padding: 13px 15px; background: var(--mint); border-radius: 12px; font-weight: 600; }
 .agreed svg { flex: none; color: var(--green); }
+.deposit { display: grid; gap: 12px; margin-bottom: 16px; padding: 16px; background: #ebe7dc; border-radius: 14px; }
+.deposit--check { background: var(--peach); }
+.deposit h2 { font-size: 21px; }
+.deposit .qr { width: min(100%, 230px); justify-self: center; border-radius: 12px; }
+.upi-id { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+.deposit-done { margin-bottom: 16px; }
+.deposit-ask { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; }
 .sure { padding: 15px; background: #ebe7dc; border-radius: 14px; }
 .sure p strong { display: block; }
 .hint { padding: 26px 18px; border: 2px dashed #bdb8ab; border-radius: 14px; text-align: center; }
@@ -857,6 +864,7 @@ textarea.input { resize: vertical; }
 @media (min-width: 900px) {
   .nav .unread { position: static; margin-left: auto; }
   .conversation .talk { height: calc(100dvh - 160px); }
+  .conversation .deposit + .talk { height: calc(100dvh - 350px); }
 }
 @media (min-width: 1000px) {
   .room { grid-template-columns: minmax(0, 1.25fr) minmax(330px, 1fr); align-items: start; }

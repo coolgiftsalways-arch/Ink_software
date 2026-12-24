@@ -4,6 +4,7 @@ import { ArrowLeft, Brush, MessagesSquare } from "lucide-react";
 
 import { api, timeAgo } from "../api.ts";
 import { useStudio } from "../App.tsx";
+import { Deposit } from "../room/Deposit.tsx";
 import { Talk } from "../room/Talk.tsx";
 import { lastWords, type LastPost } from "../room/types.ts";
 import { Button, Loading, Notice, useReveal } from "../ui.tsx";
@@ -124,6 +125,7 @@ function Conversation({ id }: { id: string }) {
         </div>
       </header>
       <Notice>{error}</Notice>
+      {room.deposit?.state === "paid" && <Deposit room={room} act={act} enquiryId={id} />}
       <Talk room={room} url={(photo) => `/api${path}/photos/${photo}`} act={act} addPhoto={addPhoto} />
     </div>
   );

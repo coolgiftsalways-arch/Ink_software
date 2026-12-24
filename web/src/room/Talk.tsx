@@ -78,6 +78,11 @@ export function Talk({
       );
     }
     if (post.kind === "approved") return <strong>I love it! Agreed on {versionOf(post.about)}.</strong>;
+    if (post.kind === "deposit") return <strong>Deposit: {rupees(post.amountPaise!)}</strong>;
+    if (post.kind === "paid") return <><strong>I’ve paid the deposit.</strong>{post.text && `Reference: ${post.text}`}</>;
+    if (post.kind === "received") return <strong>The deposit has arrived. Thank you!</strong>;
+    if (post.kind === "missing") return "I can’t find your payment yet. Please check it in your UPI app.";
+    if (post.kind === "waived") return "You don’t need to pay a deposit.";
     const picture = post.design;
     const design = room.photos.find(({ id }) => id === picture?.photoId);
     return (
@@ -105,7 +110,7 @@ export function Talk({
         </li>
         {posts.map((post) => (
           <li key={post.number} className={post.author === side ? "mine" : ""}>
-            <div className={post.kind === "approved" ? "yes" : ""}>{content(post)}</div>
+            <div className={post.kind === "approved" || post.kind === "received" ? "yes" : ""}>{content(post)}</div>
             <small>
               <span className="sr">{post.author === side ? "You" : other}, </span>
               {dateTime(post.createdAt)}

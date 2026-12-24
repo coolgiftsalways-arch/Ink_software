@@ -80,6 +80,45 @@ function StudioForm() {
   );
 }
 
+function DepositForm() {
+  const { studio, setStudio } = useStudio();
+  const [upiId, setUpiId] = useState(studio.upiId);
+  const [amount, setAmount] = useState(studio.depositPaise ? String(studio.depositPaise / 100) : "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setSaved(false);
+    try {
+      const data = await api<{ studio: Studio }>("/studio/deposit", {
+        method: "PUT",
+        body: { upiId, amount: amount ? Number(amount) : null },
+      });
+      setStudio(data.studio);
+      setSaved(true);
+    } catch (saveError) {
+      setError((saveError as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="form" onSubmit={save}>
+      <p>Clients pay straight into your UPI account. Ink Studio never touches the money and takes no fee.</p>
+      <Field label="Your UPI ID" hint="Copy it from your UPI app, and check every letter. Empty means no deposits." placeholder="name@okaxis" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={140} value={upiId} onChange={(event) => setUpiId(event.target.value)} />
+      <Field label="Deposit in ₹ (optional)" hint="Asked by itself when a client approves your design. Empty: you ask in the Design Room." type="number" inputMode="numeric" min={1} max={100000} step={1} value={amount} onChange={(event) => setAmount(event.target.value)} />
+      <Notice>{error}</Notice>
+      <Notice good>{saved && "Saved"}</Notice>
+      <Button type="submit" busy={busy}>Save deposit</Button>
+    </form>
+  );
+}
+
 function Devices() {
   const navigate = useNavigate();
   const [devices, setDevices] = useState<Device[]>();
@@ -171,6 +210,10 @@ export default function Settings() {
       <section className="card" data-reveal>
         <h2>Your studio</h2>
         <StudioForm />
+      </section>
+      <section className="card" data-reveal>
+        <h2>Deposit by UPI</h2>
+        <DepositForm />
       </section>
       <section className="card" data-reveal>
         <h2>Where you’re logged in</h2>

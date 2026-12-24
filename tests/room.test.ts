@@ -109,6 +109,61 @@ test("a client sees all their chats, and artists don't see each other", async ()
   assert.equal((await read()).data.needsDigits, true);
 });
 
+test("the deposit: asked after a yes, paid by the client, confirmed by the artist", async () => {
+  const setUp = (upiId: string, amount: number | null) => asha.send("PUT", "/studio/deposit", { upiId, amount });
+  for (const wrong of ["asha", "asha@", "a b@okaxis", "asha@ok&am=1", "https://x@y"]) {
+    assert.equal((await setUp(wrong, 500)).status, 400, wrong);
+  }
+  const { client, link, desk, id } = await newRoom({ phone: "9000000031" });
+  assert.equal((await asha.send("POST", `${desk}/deposit`, { amount: 500 })).status, 400, "no UPI ID yet");
+  const saved = await setUp("asha.ink@okaxis", 500);
+  assert.equal(saved.data.studio.depositPaise, 50_000);
+  assert.equal((await kabir.send("GET", "/me")).data.studio.upiId, "");
+  assert.equal((await client("GET", link)).data.upiId, "", "nothing to pay yet");
+
+  const design = await sendDesign(desk);
+  const agreed = (await client("POST", `${link}/approve`, { design })).data;
+  assert.deepEqual(agreed.posts.slice(-2).map((post: any) => [post.author, post.kind]), [["client", "approved"], ["artist", "deposit"]]);
+  assert.equal(agreed.deposit.amountPaise, 50_000);
+  assert.equal(agreed.upiId, "asha.ink@okaxis");
+  const deposit = agreed.deposit.number;
+
+  // The client can't confirm it, and other artists can't touch it.
+  assert.equal((await client("POST", `${link}/deposit/answer`, { deposit, answer: "received" })).status, 404);
+  assert.equal((await client("POST", `${link}/deposit`, { amount: 1 })).status, 404);
+  assert.equal((await kabir.send("POST", `${desk}/deposit/answer`, { deposit, answer: "received" })).status, 404);
+  assert.equal((await asha.send("POST", `${desk}/deposit`, { amount: 900 })).status, 409, "already asked");
+  assert.equal((await asha.send("POST", `${desk}/deposit/answer`, { deposit, answer: "missing" })).status, 409);
+
+  const pay = () => client("POST", `${link}/deposit/paid`, { deposit, note: "412345678901" });
+  const paid = (await pay()).data;
+  assert.equal(paid.deposit.state, "paid");
+  assert.equal((await pay()).data.posts.length, paid.posts.length, "a second tap adds nothing");
+  assert.equal((await asha.send("GET", `/enquiries/${id}`)).data.enquiry.deposit.note, "412345678901");
+
+  const missing = (await asha.send("POST", `${desk}/deposit/answer`, { deposit, answer: "missing" })).data;
+  assert.equal(missing.deposit.state, "asked");
+  assert.equal(missing.deposit.isMissing, true);
+  await pay();
+  const done = (await asha.send("POST", `${desk}/deposit/answer`, { deposit, answer: "received" })).data;
+  assert.equal(done.deposit.state, "received");
+  assert.equal((await asha.send("POST", `${desk}/deposit/answer`, { deposit, answer: "waived" })).status, 409);
+
+  // A new version after paying doesn't ask again.
+  const second = await sendDesign(desk);
+  assert.equal((await client("POST", `${link}/approve`, { design: second })).data.deposit.state, "received");
+
+  // Never more than the price, and it can be dropped and asked again.
+  const small = await newRoom({ phone: "9000000032" });
+  const cheap = await sendDesign(small.desk, { price: 300 });
+  const asked = (await small.client("POST", `${small.link}/approve`, { design: cheap })).data.deposit;
+  assert.equal(asked.amountPaise, 30_000);
+  await asha.send("POST", `${small.desk}/deposit/answer`, { deposit: asked.number, answer: "waived" });
+  assert.equal((await small.client("GET", small.link)).data.upiId, "");
+  assert.equal((await asha.send("POST", `${small.desk}/deposit`, { amount: 100 })).data.deposit.amountPaise, 10_000);
+  await setUp("", null);
+});
+
 test("nobody else gets in", async () => {
   const { client, link, desk } = await newRoom({ phone: "9000000002" });
   const added = await client("POST", `${link}/photos`, photo("body"));

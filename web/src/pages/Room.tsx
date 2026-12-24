@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 
-import { api, type Enquiry } from "../api.ts";
+import { api, rupees, type Enquiry } from "../api.ts";
 import { PhotoError, prepareRoomPhoto } from "../photo.ts";
 import { Compose, type Act, type AddPhoto } from "../room/Compose.tsx";
+import { Deposit } from "../room/Deposit.tsx";
 import { saveRoom } from "../room/saved.ts";
 import { Stage } from "../room/Stage.tsx";
 import { Talk } from "../room/Talk.tsx";
@@ -83,7 +84,7 @@ export function useRoom(path: string) {
   return { room, error, load, act, addPhoto };
 }
 
-function RoomView({ room, path, act, addPhoto }: { room: RoomData; path: string; act: Act; addPhoto: AddPhoto }) {
+function RoomView({ room, path, act, addPhoto, enquiryId }: { room: RoomData; path: string; act: Act; addPhoto: AddPhoto; enquiryId?: string }) {
   const [isComposing, setComposing] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const url = (id: string) => `/api${path}/photos/${id}`;
@@ -94,6 +95,7 @@ function RoomView({ room, path, act, addPhoto }: { room: RoomData; path: string;
   return (
     <div className="room" ref={top}>
       <div className="card room-stage">
+        {!isComposing && <Deposit room={room} act={act} enquiryId={enquiryId} />}
         {isComposing
           ? <Compose room={room} url={url} act={act} addPhoto={addPhoto} onDone={() => compose(false)} />
           : <Stage room={room} url={url} act={act} addPhoto={addPhoto} onCompose={() => compose(true)} />}
@@ -114,7 +116,9 @@ export function TellThem({ room, id, label }: { room: RoomData; id: string; labe
   if (!link) return null;
   const { name, phone } = room.client!;
   const newest = room.posts.findLast((post) => post.author === "artist")?.kind;
-  const news = room.posts.some((post) => post.kind === "design")
+  const news = room.deposit?.state === "asked"
+    ? `To keep your date, please pay the deposit of ${rupees(room.deposit.amountPaise)}. You can do it here`
+    : room.posts.some((post) => post.kind === "design")
     ? "There’s something new about your design. Have a look and tell me what you think"
     : newest === "text"
       ? "I sent you a message about your tattoo. Read it and answer here"
@@ -150,7 +154,7 @@ export function ArtistRoom() {
           <Button kind="light" onClick={() => void act("/unlock", "POST")}>Unlock</Button>
         </div>
       )}
-      <RoomView room={room} path={path} act={act} addPhoto={addPhoto} />
+      <RoomView room={room} path={path} act={act} addPhoto={addPhoto} enquiryId={id} />
     </>
   );
 }

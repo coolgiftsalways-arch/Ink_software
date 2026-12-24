@@ -41,6 +41,16 @@ export interface Studio {
   city: string;
   address: string;
   slug: string;
+  upiId: string;
+  depositPaise: number;
+}
+
+export interface DepositState {
+  number: number; // The post that asked for it
+  amountPaise: number;
+  state: "asked" | "paid" | "received" | "waived"; // "paid": the client says so
+  isMissing: boolean;
+  note: string;
 }
 
 export type Status = "new" | "quoted" | "booked" | "completed" | "declined";
@@ -60,6 +70,7 @@ export interface EnquiryRow {
 export interface Enquiry extends EnquiryRow {
   room: string; // The end of the client's private link
   design: "design" | "approved" | "change" | null;
+  deposit: DepositState | null;
   placement: string;
   size: string;
   preferredDate: string | null;

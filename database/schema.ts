@@ -61,6 +61,8 @@ export const studios = pgTable("studios", {
   city: text().notNull(),
   address: text().notNull().default(""), // Sent to clients with a booking
   slug: text().notNull().unique(), // The booking link: /book/<slug>
+  upiId: text("upi_id").notNull().default(""), // Where deposits go
+  depositPaise: integer("deposit_paise").notNull().default(0), // Asked by itself after a yes. 0: by hand
   createdAt: createdAt(),
 });
 
@@ -403,11 +405,16 @@ export const roomPosts = pgTable(
     enquiryId: uuid("enquiry_id").notNull(),
     number: integer().notNull(),
     author: text({ enum: ["artist", "client"] }).notNull(),
-    kind: text({ enum: ["text", "photo", "design", "approved", "change"] }).notNull(),
+    // The last five are about the deposit: asked, "I've paid", and what the
+    // artist answered.
+    kind: text({
+      enum: ["text", "photo", "design", "approved", "change", "deposit", "paid", "received", "missing", "waived"],
+    }).notNull(),
     text: text().notNull().default(""),
     photoId: uuid("photo_id"), // Can be deleted later
     design: jsonb().$type<RoomDesign>(),
-    about: integer(), // The design that was approved, or should change
+    about: integer(), // The design or deposit that this answers
+    amountPaise: integer("amount_paise"), // Of a deposit
     createdAt: createdAt(),
   },
   (table) => [

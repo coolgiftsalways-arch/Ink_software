@@ -88,6 +88,16 @@ the page is `web/src/pages/Room.tsx` with its parts in `web/src/room/`.
   them on WhatsApp**.
 - Mention the body photos in your privacy policy.
 
+### The deposit
+
+The artist adds a UPI ID in **Settings**. After a client approves a design, the room
+shows a UPI code with the amount in it. The artist can also ask by hand.
+
+- The money goes from the client's UPI app straight to the artist. The app never touches
+  it and **can't see whether it arrived**: the artist checks it and taps **Yes, it arrived**.
+- Every step is a post in the room (`room_posts`), so none can be changed later.
+- The page is `web/src/room/Deposit.tsx`, the server part is in `server/routes/room.ts`.
+
 ## Real AI for the assistant
 
 With `ANTHROPIC_API_KEY` in `.env`, Claude answers what clients type or say.

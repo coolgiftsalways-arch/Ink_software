@@ -62,7 +62,13 @@ const newDesign = placement.extend({
   text: message,
 });
 
-const designNumber = z.number().int().min(1);
+const postNumber = z.number().int().min(1);
+
+export const depositAmount = z
+  .number("Enter the deposit in rupees.")
+  .int("Enter a deposit without paise.")
+  .min(1, "Enter the deposit in rupees.")
+  .max(100_000, "That deposit is too high.");
 
 const gone = () => new HttpError(404, "This Design Room doesn’t exist.");
 const newer = () => new HttpError(409, "There is a newer version. Please look at that one.");
@@ -89,6 +95,38 @@ export async function designState(tx: Database, studioId: string, enquiryId: str
   return last?.kind ?? null;
 }
 
+/* The newest deposit and what happened to it. */
+export async function depositState(tx: Database, studioId: string, enquiryId: string) {
+  const posts = await tx
+    .select({
+      number: roomPosts.number,
+      kind: roomPosts.kind,
+      note: roomPosts.text,
+      about: roomPosts.about,
+      amountPaise: roomPosts.amountPaise,
+    })
+    .from(roomPosts)
+    .where(
+      and(
+        eq(roomPosts.studioId, studioId),
+        eq(roomPosts.enquiryId, enquiryId),
+        inArray(roomPosts.kind, ["deposit", "paid", "received", "missing", "waived"]),
+      ),
+    )
+    .orderBy(desc(roomPosts.number));
+  const asked = posts.find((post) => post.kind === "deposit");
+  if (!asked) return null;
+  const last = posts.find((post) => post.about === asked.number);
+  const kind = last?.kind;
+  return {
+    number: asked.number,
+    amountPaise: asked.amountPaise!,
+    state: kind === "paid" || kind === "received" || kind === "waived" ? kind : ("asked" as const),
+    isMissing: kind === "missing",
+    note: kind === "paid" ? last!.note : "",
+  };
+}
+
 /* Posts of the client that the artist has not seen. For use inside a query
    on enquiries. */
 export const unreadPosts = sql<number>`(
@@ -111,6 +149,8 @@ async function readRoom(tx: Database, place: Place) {
       clientPhone: clients.phone,
       studioName: studios.name,
       slug: studios.slug,
+      upiId: studios.upiId,
+      depositPaise: studios.depositPaise,
     })
     .from(enquiries)
     .innerJoin(clients, eq(clients.id, enquiries.clientId))
@@ -126,6 +166,7 @@ async function readRoom(tx: Database, place: Place) {
       photoId: roomPosts.photoId,
       design: roomPosts.design,
       about: roomPosts.about,
+      amountPaise: roomPosts.amountPaise,
       createdAt: roomPosts.createdAt,
     })
     .from(roomPosts)
@@ -154,12 +195,17 @@ async function readRoom(tx: Database, place: Place) {
       .where(and(inRoom(rooms, place), sql`${mine} < ${newest}`));
   }
 
-  const { clientName, clientPhone, ...rest } = request;
+  const { clientName, clientPhone, upiId, depositPaise, ...rest } = request;
+  const deposit = await depositState(tx, studioId, enquiryId);
   return {
     side,
     ...rest,
     posts,
     photos,
+    deposit,
+    // Clients see where to pay only when there is something to pay.
+    upiId: side === "artist" || deposit?.state === "asked" ? upiId : "",
+    depositPaise: upiId ? depositPaise : 0,
     seen: (side === "artist" ? room?.clientRead : room?.artistRead) ?? 0,
     // A stranger can ask for a tattoo with somebody else's number, so the
     // client's side never shows the name we already had for it.
@@ -199,13 +245,14 @@ async function addPost(
   tx: Database,
   place: Place,
   posts: number,
-  post: Pick<typeof roomPosts.$inferInsert, "kind" | "text" | "photoId" | "design" | "about">,
+  post: Pick<typeof roomPosts.$inferInsert, "kind" | "text" | "photoId" | "design" | "about" | "amountPaise">,
 ) {
   if (posts >= MAX_POSTS) throw new HttpError(409, "This room is full. Please go on in WhatsApp.");
   const { studioId, enquiryId, side } = place;
   const number = posts + 1;
   await tx.insert(roomPosts).values({ studioId, enquiryId, number, author: side, ...post });
   await tx.update(rooms).set({ posts: number }).where(inRoom(rooms, place));
+  return number;
 }
 
 /* The client can only answer the newest design. */
@@ -341,6 +388,38 @@ function roomActions(db: Database, automations: Automations, side: Side) {
       }),
     );
 
+    router.post(
+      "/deposit",
+      change(async (tx, place, req) => {
+        const { amount } = parse(z.object({ amount: depositAmount }), req.body);
+        const { status, posts } = await lockRoom(tx, place);
+        if (status === "declined" || status === "completed") throw new HttpError(409, "This request is closed.");
+        const [studio] = await tx.select({ upiId: studios.upiId }).from(studios).where(eq(studios.id, place.studioId));
+        if (!studio?.upiId) throw new HttpError(400, "Add your UPI ID in Settings first.");
+        const now = await depositState(tx, place.studioId, place.enquiryId);
+        if (now && now.state !== "waived") throw new HttpError(409, "You already asked for a deposit.");
+        await addPost(tx, place, posts, { kind: "deposit", amountPaise: amount * 100 });
+      }),
+    );
+
+    /* Only the artist can see whether the money arrived. */
+    router.post(
+      "/deposit/answer",
+      change(async (tx, place, req) => {
+        const { deposit: number, answer } = parse(
+          z.object({ deposit: postNumber, answer: z.enum(["received", "missing", "waived"]) }),
+          req.body,
+        );
+        const { posts } = await lockRoom(tx, place);
+        const now = await depositState(tx, place.studioId, place.enquiryId);
+        const isOpen = now?.number === number && (now.state === "paid" || (now.state === "asked" && answer !== "missing"));
+        if (!isOpen || (now.state === "paid" && answer === "waived")) {
+          throw new HttpError(409, "The deposit changed. Look at it again.");
+        }
+        await addPost(tx, place, posts, { kind: answer, about: number });
+      }),
+    );
+
     /* Somebody typed the 4 digits wrong too often. */
     router.post(
       "/unlock",
@@ -352,13 +431,25 @@ function roomActions(db: Database, automations: Automations, side: Side) {
   router.post(
     "/approve",
     change(async (tx, place, req) => {
-      const { design: number } = parse(z.object({ design: designNumber }), req.body);
+      const { design: number } = parse(z.object({ design: postNumber }), req.body);
       const { status, clientId, posts } = await lockRoom(tx, place);
       const { pricePaise } = await newestDesign(tx, place, number);
       const { studioId, enquiryId } = place;
       if ((await designState(tx, studioId, enquiryId)) === "approved") return; // A second tap
-      await addPost(tx, place, posts, { kind: "approved", about: number });
+      const last = await addPost(tx, place, posts, { kind: "approved", about: number });
       if (status !== "new" && status !== "quoted") return;
+
+      // Asks for the deposit by itself, if the artist wants that. Only once.
+      const [studio] = await tx
+        .select({ upiId: studios.upiId, depositPaise: studios.depositPaise })
+        .from(studios)
+        .where(eq(studios.id, studioId));
+      if (studio?.upiId && studio.depositPaise && !(await depositState(tx, studioId, enquiryId))) {
+        await addPost(tx, { ...place, side: "artist" }, last, {
+          kind: "deposit",
+          amountPaise: Math.min(studio.depositPaise, pricePaise ?? studio.depositPaise),
+        });
+      }
       if (!pricePaise && status === "new") return;
 
       // The price is agreed too, so the artist can book a date right away.
@@ -388,10 +479,25 @@ function roomActions(db: Database, automations: Automations, side: Side) {
   );
 
   router.post(
+    "/deposit/paid",
+    change(async (tx, place, req) => {
+      const { deposit: number, note } = parse(
+        z.object({ deposit: postNumber, note: z.string().trim().max(40, "That number is too long.") }),
+        req.body,
+      );
+      const { posts } = await lockRoom(tx, place);
+      const now = await depositState(tx, place.studioId, place.enquiryId);
+      if (now?.number !== number) throw new HttpError(409, "The deposit changed. Look at it again.");
+      if (now.state !== "asked") return; // A second tap
+      await addPost(tx, place, posts, { kind: "paid", about: number, text: note });
+    }),
+  );
+
+  router.post(
     "/change",
     change(async (tx, place, req) => {
       const { design: number, text, moved } = parse(
-        z.object({ design: designNumber, text: message, moved: placement.nullable() }),
+        z.object({ design: postNumber, text: message, moved: placement.nullable() }),
         req.body,
       );
       if (!text && !moved) throw new HttpError(400, "Say what should change.");

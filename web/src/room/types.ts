@@ -1,3 +1,5 @@
+import type { DepositState } from "../api.ts";
+
 export interface Placement {
   x: number; // The middle of the design, as a share of the photo
   y: number;
@@ -17,11 +19,12 @@ export type Side = "artist" | "client";
 export interface Post {
   number: number;
   author: Side;
-  kind: "text" | "photo" | "design" | "approved" | "change";
+  kind: "text" | "photo" | "design" | "approved" | "change" | "deposit" | "paid" | "received" | "missing" | "waived";
   text: string;
   photoId: string | null;
   design: Design | null;
   about: number | null;
+  amountPaise: number | null;
   createdAt: string;
 }
 
@@ -45,6 +48,9 @@ export interface RoomData {
   status: "new" | "quoted" | "booked" | "completed" | "declined";
   posts: Post[];
   photos: RoomPhoto[];
+  deposit: DepositState | null;
+  upiId: string;
+  depositPaise: number; // Asked by itself after a yes
   seen: number; // The last post the other side saw
   client: { name: string; phone: string; isLockedOut: boolean } | null;
   added?: string;
@@ -61,6 +67,11 @@ export function lastWords(last: LastPost | null, me: Side): string {
     design: last.text ? `Design: ${last.text}` : "Design",
     approved: "Approved the design",
     change: last.text ? `Please change: ${last.text}` : "Moved the design",
+    deposit: "Asked for the deposit",
+    paid: "Paid the deposit",
+    received: "Deposit received",
+    missing: "The deposit hasn’t arrived yet",
+    waived: "No deposit needed",
   }[last.kind];
   return last.author === me ? `You: ${words}` : words;
 }

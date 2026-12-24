@@ -440,6 +440,12 @@ const ROOM_LABELS = {
   approved: "The client approved the design.",
 };
 
+const DEPOSIT_LABELS = {
+  asked: "Waiting for the deposit",
+  paid: "They say they paid. Check the deposit",
+  received: "Deposit received",
+};
+
 /* The same step can mean different things, depending on where it came from. */
 function eventLabel({ events }: Enquiry, index: number) {
   const before = events[index - 1]?.toStatus;
@@ -658,6 +664,9 @@ export function EnquiryPanel() {
               {enquiry.unread > 0 && <> <span className="unread">{enquiry.unread} new</span></>}
               <br />
               {ROOM_LABELS[enquiry.design ?? "none"]}
+              {enquiry.deposit && enquiry.deposit.state !== "waived" && (
+                <> {DEPOSIT_LABELS[enquiry.deposit.state]} ({rupees(enquiry.deposit.amountPaise)})</>
+              )}
             </p>
             <div className="actions">
               <Link className="button" to={`/rooms/${enquiry.id}`}><Brush size={18} aria-hidden="true" /> Open the room</Link>
