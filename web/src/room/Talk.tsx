@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ImagePlus, SendHorizontal, Trash2 } from "lucide-react";
+
+import { dateTime, rupees } from "../api.ts";
+import { Notice } from "../ui.tsx";
+import type { Act, AddPhoto } from "./Compose.tsx";
+import { OnSkin } from "./OnSkin.tsx";
+import type { Post, RoomData } from "./types.ts";
+
+/* The chat next to the design. */
+export function Talk({
+  room,
+  url,
+  act,
+  addPhoto,
+}: {
+  room: RoomData;
+  url: (id: string) => string;
+  act: Act;
+  addPhoto: AddPhoto;
+}) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const list = useRef<HTMLOListElement>(null);
+  const { posts, side } = room;
+  const isClosed = room.status === "declined" && side === "client";
+  const other = side === "client" ? room.studioName : room.client!.name;
+  const versions = posts.filter((post) => post.kind === "design").map((post) => post.number);
+  const versionOf = (number: number | null) => `version ${versions.indexOf(number ?? 0) + 1}`;
+  const lastMine = posts.findLast((post) => post.author === side)?.number;
+
+  // New messages come into view inside the list, never by moving the page.
+  useEffect(() => {
+    const box = list.current;
+    box?.scrollTo({ top: box.scrollHeight });
+  }, [posts.length]);
+
+  async function run(work: () => Promise<unknown>) {
+    setBusy(true);
+    setError("");
+    try {
+      await work();
+      return true;
+    } catch (failure) {
+      setError((failure as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    if (!text.trim() || busy) return;
+    if (await run(() => act("/messages", "POST", { text }))) setText("");
+  }
+
+  function content(post: Post) {
+    if (post.kind === "photo") {
+      const photo = room.photos.find(({ id }) => id === post.photoId);
+      if (!photo) return <em className="gone">Photo deleted</em>;
+      return (
+        <>
+          <img src={url(photo.id)} alt={photo.kind === "body" ? "Where the tattoo goes" : "Photo"} width={photo.width} height={photo.height} />
+          {(side === "artist" || photo.author === "client") && (
+            <button
+              type="button"
+              className="talk-delete"
+              aria-label="Delete this photo"
+              title="Delete this photo"
+              onClick={() => window.confirm("Delete this photo for both of you?") && void run(() => act(`/photos/${photo.id}`, "DELETE"))}
+            >
+              <Trash2 size={17} aria-hidden="true" />
+            </button>
+          )}
+        </>
+      );
+    }
+    if (post.kind === "approved") return <strong>I love it! Agreed on {versionOf(post.about)}.</strong>;
+    const picture = post.design;
+    const design = room.photos.find(({ id }) => id === picture?.photoId);
+    return (
+      <>
+        {post.kind === "design" && (
+          <strong>
+            Design, {versionOf(post.number)}
+            {picture?.pricePaise ? `, ${rupees(picture.pricePaise)}` : ""}
+          </strong>
+        )}
+        {post.kind === "change" && <strong>Please change {versionOf(post.about)}</strong>}
+        {picture && design && (
+          <OnSkin url={url} body={room.photos.find(({ id }) => id === picture.bodyId)} design={design} at={picture} />
+        )}
+        {post.text}
+      </>
+    );
+  }
+
+  return (
+    <section className="talk" aria-label="Chat">
+      <ol ref={list} tabIndex={0} aria-label="Messages">
+        <li className="talk-start">
+          Your private room. Only {side === "client" ? `you and ${room.studioName}` : `you and ${other}`} can see it.
+        </li>
+        {posts.map((post) => (
+          <li key={post.number} className={post.author === side ? "mine" : ""}>
+            <div className={post.kind === "approved" ? "yes" : ""}>{content(post)}</div>
+            <small>
+              <span className="sr">{post.author === side ? "You" : other}, </span>
+              {dateTime(post.createdAt)}
+              {post.number === lastMine && room.seen >= post.number && ", seen"}
+            </small>
+          </li>
+        ))}
+      </ol>
+      <Notice>{error}</Notice>
+      {isClosed ? (
+        <p className="talk-closed">This request is closed.</p>
+      ) : (
+        <form onSubmit={send}>
+          <label className="round" title="Add a photo">
+            <ImagePlus size={21} aria-hidden="true" />
+            <span className="sr">Add a photo</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="sr"
+              disabled={busy}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void run(() => addPhoto(file, "other"));
+              }}
+            />
+          </label>
+          <input className="input" aria-label="Message" placeholder={`Message ${other}`} maxLength={1500} value={text} onChange={(event) => setText(event.target.value)} />
+          <button className="round talk-send" aria-label="Send" disabled={busy || !text.trim()}>
+            <SendHorizontal size={20} aria-hidden="true" />
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}

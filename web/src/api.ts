@@ -54,9 +54,12 @@ export interface EnquiryRow {
   clientName: string;
   pricePaise?: number | null;
   isDue: boolean;
+  unread: number; // New posts in the Design Room
 }
 
 export interface Enquiry extends EnquiryRow {
+  room: string; // The end of the client's private link
+  design: "design" | "approved" | "change" | null;
   placement: string;
   size: string;
   preferredDate: string | null;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useOutletContext, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Bell, MousePointerClick, Phone } from "lucide-react";
+import { ArrowLeft, Bell, Brush, MousePointerClick, Phone } from "lucide-react";
 
 import {
   api,
@@ -30,6 +30,7 @@ interface Page {
   hasMore: boolean;
   counts: Partial<Record<Status, number>>;
   dueCount: number;
+  unreadCount: number;
 }
 
 function Badge({ status }: { status: Status }) {
@@ -99,10 +100,11 @@ export default function Enquiries() {
 
   const waiting = page?.counts.new ?? 0;
   const due = page?.dueCount ?? 0;
+  const unread = page?.unreadCount ?? 0;
   useEffect(() => {
-    const todo = waiting + due;
+    const todo = waiting + due + unread;
     document.title = `${todo ? `(${todo}) ` : ""}Enquiries | Ink Studio`;
-  }, [waiting, due]);
+  }, [waiting, due, unread]);
 
   async function showMore() {
     const last = page?.enquiries.at(-1);
@@ -130,6 +132,7 @@ export default function Enquiries() {
   const filters: [string, string, number][] = [
     ["", "All", total],
     ["due", "Follow up", due],
+    ["unread", "Messages", unread],
     ["new", "New", waiting],
     ["quoted", "Quoted", page?.counts.quoted ?? 0],
     ["booked", "Booked", page?.counts.booked ?? 0],
@@ -175,7 +178,7 @@ export default function Enquiries() {
         <Notice>{error}</Notice>
         {!ready && !error && <Loading />}
         {ready && page.enquiries.length === 0 && (
-          <p className="empty">{status === "due" ? "Nobody to follow up today." : "No enquiries here."}</p>
+          <p className="empty">{status === "due" ? "Nobody to follow up today." : status === "unread" ? "No new messages." : "No enquiries here."}</p>
         )}
         {ready && (
           <ul>
@@ -184,6 +187,7 @@ export default function Enquiries() {
                 <NavLink to={{ pathname: `/enquiries/${row.id}`, search: params.toString() }}>
                   <span className="row-top">
                     <strong>{row.clientName}</strong>
+                    {row.unread > 0 && <span className="unread">{row.unread} new</span>}
                     <Badge status={row.status} />
                   </span>
                   <span className="row-idea">{row.idea}</span>
@@ -226,6 +230,13 @@ const EVENT_LABELS: Record<Status, string> = {
   booked: "Booked",
   completed: "Completed",
   declined: "Declined",
+};
+
+const ROOM_LABELS = {
+  none: "Chat with the client and show the design on their own skin.",
+  design: "Your design is waiting for their answer.",
+  change: "The client wants a change.",
+  approved: "The client approved the design.",
 };
 
 /* The same step can mean different things, depending on where it came from. */
@@ -368,7 +379,9 @@ export function EnquiryPanel() {
                 </p>
                 {status === "quoted" && (
                   <small>
-                    {enquiry.isDue
+                    {enquiry.design === "approved"
+                      ? "They approved the design. Choose the date together."
+                      : enquiry.isDue
                       ? "No booking yet. It’s time to follow up."
                       : planned
                         ? `Automatic follow-up: ${dateTime(planned.sendAt)}`
@@ -379,7 +392,7 @@ export function EnquiryPanel() {
                 )}
                 {status === "quoted" && (
                   <div className="actions">
-                    {enquiry.isDue ? (
+                    {enquiry.isDue && enquiry.design !== "approved" ? (
                       <>
                         <WhatsApp
                           kind="coral"
@@ -392,7 +405,7 @@ export function EnquiryPanel() {
                         </Button>
                       </>
                     ) : (
-                      <WhatsApp kind="coral" phone={clientPhone} text={quote.message} label="Send quote on WhatsApp" />
+                      <WhatsApp kind="coral" phone={clientPhone} text={quote.message} label={enquiry.design === "approved" ? "Ask for the day on WhatsApp" : "Send quote on WhatsApp"} />
                     )}
                   </div>
                 )}
@@ -437,6 +450,17 @@ export function EnquiryPanel() {
           </>
         )}
         <Notice>{error}</Notice>
+        {!form && (
+          <section className="room-link">
+            <p>
+              <strong>Design Room</strong>
+              {enquiry.unread > 0 && <> <span className="unread">{enquiry.unread} new</span></>}
+              <br />
+              {ROOM_LABELS[enquiry.design ?? "none"]}
+            </p>
+            <Link className="button" to={`/rooms/${enquiry.id}`}><Brush size={18} aria-hidden="true" /> Open the room</Link>
+          </section>
+        )}
         {enquiry.photoId && (
           <div className="like">
             <a href={photoUrl(studio.slug, enquiry.photoId, "large")} target="_blank" rel="noopener noreferrer">

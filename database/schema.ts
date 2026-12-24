@@ -356,6 +356,92 @@ export const photoFiles = pgTable(
   ],
 );
 
+/* ---------- The Design Room ----------
+   A private place for one client and their artist, next to one enquiry. */
+
+export const rooms = pgTable(
+  "rooms",
+  {
+    studioId: uuid("studio_id").notNull(),
+    enquiryId: uuid("enquiry_id").notNull(),
+    posts: integer().notNull().default(0), // Also the number of the newest post
+    artistRead: integer("artist_read").notNull().default(0), // The last post they saw
+    clientRead: integer("client_read").notNull().default(0),
+    wrongTries: integer("wrong_tries").notNull().default(0), // At the 4 digits
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.studioId, table.enquiryId] }),
+    foreignKey({
+      columns: [table.studioId, table.enquiryId],
+      foreignColumns: [enquiries.studioId, enquiries.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/* Where a design lies on a photo. Everything is a share of the photo's size,
+   so it looks the same on every screen. */
+export interface Placement {
+  x: number; // The middle of the design
+  y: number;
+  width: number;
+  angle: number; // In degrees
+}
+
+export interface RoomDesign extends Placement {
+  photoId: string;
+  bodyId: string | null; // Empty: the design by itself
+  size: string;
+  pricePaise: number | null;
+}
+
+/* What was said, shown and agreed, in order. Rows are never changed. */
+export const roomPosts = pgTable(
+  "room_posts",
+  {
+    studioId: uuid("studio_id").notNull(),
+    enquiryId: uuid("enquiry_id").notNull(),
+    number: integer().notNull(),
+    author: text({ enum: ["artist", "client"] }).notNull(),
+    kind: text({ enum: ["text", "photo", "design", "approved", "change"] }).notNull(),
+    text: text().notNull().default(""),
+    photoId: uuid("photo_id"), // Can be deleted later
+    design: jsonb().$type<RoomDesign>(),
+    about: integer(), // The design that was approved, or should change
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.studioId, table.enquiryId, table.number] }),
+    foreignKey({
+      columns: [table.studioId, table.enquiryId],
+      foreignColumns: [rooms.studioId, rooms.enquiryId],
+    }).onDelete("cascade"),
+  ],
+);
+
+/* Private pictures. "body" is where the tattoo goes. */
+export const roomPhotos = pgTable(
+  "room_photos",
+  {
+    id: id(),
+    studioId: uuid("studio_id").notNull(),
+    enquiryId: uuid("enquiry_id").notNull(),
+    author: text({ enum: ["artist", "client"] }).notNull(),
+    kind: text({ enum: ["body", "design", "other"] }).notNull(),
+    width: integer().notNull(),
+    height: integer().notNull(),
+    data: bytes().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index().on(table.studioId, table.enquiryId),
+    foreignKey({
+      columns: [table.studioId, table.enquiryId],
+      foreignColumns: [rooms.studioId, rooms.enquiryId],
+    }).onDelete("cascade"),
+  ],
+);
+
 /* Questions the AI answered for each artist on one day, to limit the cost. */
 export const aiUsage = pgTable(
   "ai_usage",

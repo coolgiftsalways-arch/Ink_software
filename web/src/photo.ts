@@ -36,3 +36,58 @@ export async function preparePhoto(file: File) {
 
 export const photoUrl = (slug: string, id: string, size: "small" | "large" = "small") =>
   `/api/book/${slug}/photos/${id}/${size}.jpg`;
+
+/* Makes the paper around a drawing pure white. In the Design Room white
+   disappears, so only the ink stays on the skin. */
+export function cleanPaper({ data, width, height }: Pick<ImageData, "data" | "width" | "height">) {
+  const edge: [number, number, number][] = [];
+  const step = Math.max(1, Math.floor(Math.min(width, height) / 100));
+  const look = (x: number, y: number) => {
+    const at = (y * width + x) * 4;
+    edge.push([data[at]!, data[at + 1]!, data[at + 2]!]);
+  };
+  for (let x = 0; x < width; x += step) { look(x, 0); look(x, height - 1); }
+  for (let y = 0; y < height; y += step) { look(0, y); look(width - 1, y); }
+  // A bit darker than most of the paper, so shadows on it go too.
+  const paper = [0, 1, 2].map((color) => {
+    const sorted = edge.map((pixel) => pixel[color]!).sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length * 0.25)]! * 0.94;
+  });
+  if (Math.min(...paper) < 90) return false; // Not on light paper
+  for (let at = 0; at < data.length; at += 4) {
+    for (let color = 0; color < 3; color += 1) {
+      data[at + color] = Math.min(255, (data[at + color]! * 255) / paper[color]!);
+    }
+  }
+  return true;
+}
+
+/* One size is enough for the Design Room. */
+export async function prepareRoomPhoto(file: File, isDesign: boolean) {
+  const photo = await createImageBitmap(file).catch(() => {
+    throw new PhotoError("can’t be opened here. Save it as a JPG and try again.");
+  });
+  let source: ImageBitmap | undefined;
+  try {
+    let onPaper = true;
+    if (isDesign) {
+      const scale = Math.min(1, 1400 / Math.max(photo.width, photo.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(photo.width * scale));
+      canvas.height = Math.max(1, Math.round(photo.height * scale));
+      const context = canvas.getContext("2d", { willReadFrequently: true })!;
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(photo, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      onPaper = cleanPaper(pixels);
+      context.putImageData(pixels, 0, 0);
+      source = await createImageBitmap(canvas);
+    }
+    const { text, width, height } = await shrink(source ?? photo, 1400, 450_000);
+    return { data: text, width, height, onPaper };
+  } finally {
+    photo.close();
+    source?.close();
+  }
+}

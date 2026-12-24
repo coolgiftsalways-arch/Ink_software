@@ -21,12 +21,14 @@ import type { Config } from "../config.ts";
 import { withStudio, type Database } from "../db.ts";
 import { HttpError, parse } from "../http.ts";
 import { indiaDay, indiaTime } from "../time.ts";
+import { roomToken } from "../secrets.ts";
 import { studioDetails } from "./auth.ts";
+import { designState, unreadPosts } from "./room.ts";
 
 const PAGE_SIZE = 30;
 
 const listQuery = z.object({
-  status: z.enum([...enquiryStatus.enumValues, "due"]).optional(),
+  status: z.enum([...enquiryStatus.enumValues, "due", "unread"]).optional(),
   before: z.iso.datetime().optional(),
 });
 
@@ -159,6 +161,7 @@ export function studioRoutes(
           budget: enquiries.budget,
           pricePaise: latestPrice,
           isDue: sql<boolean>`coalesce(${isDue(studioId)}, false)`,
+          unread: unreadPosts,
           createdAt: enquiries.createdAt,
           clientName: clients.name,
         })
@@ -167,7 +170,9 @@ export function studioRoutes(
         .where(
           and(
             eq(enquiries.studioId, studioId),
-            status === "due" ? isDue(studioId) : status && eq(enquiries.status, status),
+            status === "due" ? isDue(studioId)
+            : status === "unread" ? sql`${unreadPosts} > 0`
+            : status && eq(enquiries.status, status),
             before ? lt(enquiries.createdAt, new Date(before)) : undefined,
           ),
         )
@@ -182,7 +187,11 @@ export function studioRoutes(
         .select({ total: count() })
         .from(enquiries)
         .where(isDue(studioId));
-      return { rows, totals, due: due?.total ?? 0 };
+      const [unread] = await tx
+        .select({ total: count() })
+        .from(enquiries)
+        .where(and(eq(enquiries.studioId, studioId), sql`${unreadPosts} > 0`));
+      return { rows, totals, due: due?.total ?? 0, unread: unread?.total ?? 0 };
     });
 
     res.json({
@@ -192,6 +201,7 @@ export function studioRoutes(
         result.totals.map((row) => [row.status, row.total]),
       ),
       dueCount: result.due,
+      unreadCount: result.unread,
     });
   });
 
@@ -214,6 +224,7 @@ export function studioRoutes(
         createdAt: enquiries.createdAt,
         clientName: clients.name,
         clientPhone: clients.phone,
+        unread: unreadPosts,
       })
       .from(enquiries)
       .innerJoin(clients, eq(clients.id, enquiries.clientId))
@@ -268,6 +279,8 @@ export function studioRoutes(
       .orderBy(asc(messages.createdAt), asc(messages.kind));
     return {
       ...enquiry,
+      room: roomToken(studioId, id, config.appSecret),
+      design: await designState(tx, studioId, id),
       events,
       quotes: sentQuotes,
       messages: automatic.map((message) => ({

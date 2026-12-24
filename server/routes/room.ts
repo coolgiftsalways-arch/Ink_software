@@ -1,0 +1,509 @@
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import express, { Router, type Request, type Response } from "express";
+import { z } from "zod";
+
+import {
+  clients,
+  enquiries,
+  enquiryEvents,
+  quotes,
+  roomPhotos,
+  roomPosts,
+  rooms,
+  studios,
+} from "../../database/schema.ts";
+import type { Automations } from "../automations.ts";
+import type { Config } from "../config.ts";
+import { withStudio, type Database } from "../db.ts";
+import { HttpError, limiter, parse } from "../http.ts";
+import { hashToken, isRoomPass, readRoomToken, ROOM_PASS_MS, roomPass } from "../secrets.ts";
+import { indiaDay } from "../time.ts";
+import { jpeg } from "./portfolio.ts";
+
+const MAX_TRIES = 5;
+const MAX_POSTS = 1000;
+const MAX_PHOTOS = { client: 10, artist: 30 };
+const MAX_BYTES = 500_000;
+
+type Side = "artist" | "client";
+interface Place {
+  side: Side;
+  studioId: string;
+  enquiryId: string;
+}
+
+const message = z.string().trim().max(1500, "That message is too long.");
+const share = (min: number, max: number) => z.number("Place the design on the photo.").min(min).max(max);
+const placement = z.object({
+  x: share(0, 1),
+  y: share(0, 1),
+  width: share(0.03, 2),
+  angle: share(-180, 180),
+});
+
+const newPhoto = z.object({
+  kind: z.enum(["body", "design", "other"]),
+  width: z.number().int().min(1).max(3000),
+  height: z.number().int().min(1).max(3000),
+  data: jpeg(MAX_BYTES),
+});
+
+const newDesign = placement.extend({
+  photoId: z.uuid("Choose the design."),
+  bodyId: z.uuid().nullable(),
+  size: z.string().trim().max(40, "Keep the size shorter."),
+  price: z
+    .number("Enter the price in rupees.")
+    .int("Enter a price without paise.")
+    .min(1, "Enter the price in rupees.")
+    .max(1_000_000, "That price is too high.")
+    .nullable(),
+  text: message,
+});
+
+const designNumber = z.number().int().min(1);
+
+const gone = () => new HttpError(404, "This Design Room doesn’t exist.");
+const newer = () => new HttpError(409, "There is a newer version. Please look at that one.");
+
+const inRoom = (
+  table: typeof rooms | typeof roomPosts | typeof roomPhotos,
+  { studioId, enquiryId }: Place,
+) => and(eq(table.studioId, studioId), eq(table.enquiryId, enquiryId));
+
+/* The latest step about the design: sent, approved or to be changed. */
+export async function designState(tx: Database, studioId: string, enquiryId: string) {
+  const [last] = await tx
+    .select({ kind: roomPosts.kind })
+    .from(roomPosts)
+    .where(
+      and(
+        eq(roomPosts.studioId, studioId),
+        eq(roomPosts.enquiryId, enquiryId),
+        inArray(roomPosts.kind, ["design", "approved", "change"]),
+      ),
+    )
+    .orderBy(desc(roomPosts.number))
+    .limit(1);
+  return last?.kind ?? null;
+}
+
+/* Posts of the client that the artist has not seen. For use inside a query
+   on enquiries. */
+export const unreadPosts = sql<number>`(
+  SELECT count(*)::int FROM room_posts p
+  JOIN rooms r ON r.studio_id = p.studio_id AND r.enquiry_id = p.enquiry_id
+  WHERE p.studio_id = ${enquiries.studioId} AND p.enquiry_id = ${enquiries.id}
+    AND p.author = 'client' AND p.number > r.artist_read
+)`;
+
+async function readRoom(tx: Database, place: Place) {
+  const { side, studioId, enquiryId } = place;
+  const [request] = await tx
+    .select({
+      idea: enquiries.idea,
+      placement: enquiries.placement,
+      size: enquiries.size,
+      budget: enquiries.budget,
+      status: enquiries.status,
+      clientName: clients.name,
+      clientPhone: clients.phone,
+      studioName: studios.name,
+      slug: studios.slug,
+    })
+    .from(enquiries)
+    .innerJoin(clients, eq(clients.id, enquiries.clientId))
+    .innerJoin(studios, eq(studios.id, enquiries.studioId))
+    .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, enquiryId)));
+  if (!request) throw gone();
+  const posts = await tx
+    .select({
+      number: roomPosts.number,
+      author: roomPosts.author,
+      kind: roomPosts.kind,
+      text: roomPosts.text,
+      photoId: roomPosts.photoId,
+      design: roomPosts.design,
+      about: roomPosts.about,
+      createdAt: roomPosts.createdAt,
+    })
+    .from(roomPosts)
+    .where(inRoom(roomPosts, place))
+    .orderBy(asc(roomPosts.number));
+  const photos = await tx
+    .select({
+      id: roomPhotos.id,
+      author: roomPhotos.author,
+      kind: roomPhotos.kind,
+      width: roomPhotos.width,
+      height: roomPhotos.height,
+    })
+    .from(roomPhotos)
+    .where(inRoom(roomPhotos, place))
+    .orderBy(asc(roomPhotos.createdAt));
+
+  // What is shown now counts as seen.
+  const newest = posts.at(-1)?.number ?? 0;
+  const mine = side === "artist" ? rooms.artistRead : rooms.clientRead;
+  const [room] = await tx.select().from(rooms).where(inRoom(rooms, place));
+  if ((side === "artist" ? room?.artistRead : room?.clientRead) !== newest && newest) {
+    await tx
+      .update(rooms)
+      .set(side === "artist" ? { artistRead: newest } : { clientRead: newest })
+      .where(and(inRoom(rooms, place), sql`${mine} < ${newest}`));
+  }
+
+  const { clientName, clientPhone, ...rest } = request;
+  return {
+    side,
+    ...rest,
+    posts,
+    photos,
+    seen: (side === "artist" ? room?.clientRead : room?.artistRead) ?? 0,
+    // A stranger can ask for a tattoo with somebody else's number, so the
+    // client's side never shows the name we already had for it.
+    client:
+      side === "artist"
+        ? { name: clientName, phone: clientPhone, isLockedOut: (room?.wrongTries ?? 0) >= MAX_TRIES }
+        : null,
+  };
+}
+
+type Room = Awaited<ReturnType<typeof readRoom>>;
+
+/* With the version, a page that asks again gets a tiny answer. */
+const withVersion = (room: Room) => ({
+  ...room,
+  version: hashToken(JSON.stringify(room)).slice(0, 16),
+});
+
+/* Makes the room if needed. The lock lets changes happen one by one. */
+async function lockRoom(tx: Database, place: Place) {
+  const { studioId, enquiryId, side } = place;
+  const [enquiry] = await tx
+    .select({ status: enquiries.status, clientId: enquiries.clientId })
+    .from(enquiries)
+    .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, enquiryId)))
+    .for("update");
+  if (!enquiry) throw gone();
+  if (side === "client" && enquiry.status === "declined") {
+    throw new HttpError(409, "This request is closed.");
+  }
+  await tx.insert(rooms).values({ studioId, enquiryId }).onConflictDoNothing();
+  const [room] = await tx.select().from(rooms).where(inRoom(rooms, place)).for("update");
+  return { ...enquiry, posts: room!.posts };
+}
+
+async function addPost(
+  tx: Database,
+  place: Place,
+  posts: number,
+  post: Pick<typeof roomPosts.$inferInsert, "kind" | "text" | "photoId" | "design" | "about">,
+) {
+  if (posts >= MAX_POSTS) throw new HttpError(409, "This room is full. Please go on in WhatsApp.");
+  const { studioId, enquiryId, side } = place;
+  const number = posts + 1;
+  await tx.insert(roomPosts).values({ studioId, enquiryId, number, author: side, ...post });
+  await tx.update(rooms).set({ posts: number }).where(inRoom(rooms, place));
+}
+
+/* The client can only answer the newest design. */
+async function newestDesign(tx: Database, place: Place, number: number) {
+  const [design] = await tx
+    .select({ number: roomPosts.number, design: roomPosts.design })
+    .from(roomPosts)
+    .where(and(inRoom(roomPosts, place), eq(roomPosts.kind, "design")))
+    .orderBy(desc(roomPosts.number))
+    .limit(1);
+  if (!design?.design || design.number !== number) throw newer();
+  return design.design;
+}
+
+/* Everything the client and the artist can do. `res.locals.place` says who
+   is asking and for which room. It is set after checking the login or link. */
+function roomActions(db: Database, automations: Automations, side: Side) {
+  const router = Router({ mergeParams: true });
+  const placeOf = (res: Response) => res.locals.place as Place;
+
+  /* Does the work, then answers with the whole room. */
+  const change =
+    (work: (tx: Database, place: Place, req: Request) => Promise<unknown>) =>
+    async (req: Request, res: Response) => {
+      const place = placeOf(res);
+      const room = await withStudio(db, place.studioId, async (tx) => {
+        const added = await work(tx, place, req);
+        return { ...withVersion(await readRoom(tx, place)), added };
+      });
+      res.json(room);
+    };
+
+  router.get("/", async (req, res) => {
+    const place = placeOf(res);
+    const room = withVersion(await withStudio(db, place.studioId, (tx) => readRoom(tx, place)));
+    res.json(req.query.version === room.version ? { version: room.version } : room);
+  });
+
+  router.get("/photos/:id", async (req, res) => {
+    const place = placeOf(res);
+    const id = z.uuid().safeParse(req.params.id);
+    const [photo] = id.success
+      ? await withStudio(db, place.studioId, (tx) =>
+          tx
+            .select({ data: roomPhotos.data })
+            .from(roomPhotos)
+            .where(and(inRoom(roomPhotos, place), eq(roomPhotos.id, id.data))),
+        )
+      : [];
+    if (!photo) throw new HttpError(404, "This photo doesn’t exist.");
+    res.set("Cache-Control", "private, max-age=3600").type("jpeg").send(Buffer.from(photo.data));
+  });
+
+  router.post(
+    "/messages",
+    change(async (tx, place, req) => {
+      const { text } = parse(z.object({ text: message.min(1, "Write a message.") }), req.body);
+      const { posts } = await lockRoom(tx, place);
+      await addPost(tx, place, posts, { kind: "text", text });
+    }),
+  );
+
+  router.post(
+    "/photos",
+    change(async (tx, place, req) => {
+      const { data, ...photo } = parse(newPhoto, req.body);
+      if (photo.kind === "design" && side !== "artist") throw new HttpError(403, "Only the artist adds designs.");
+      const { posts } = await lockRoom(tx, place);
+      const [now] = await tx
+        .select({ total: count() })
+        .from(roomPhotos)
+        .where(and(inRoom(roomPhotos, place), eq(roomPhotos.author, side)));
+      if ((now?.total ?? 0) >= MAX_PHOTOS[side]) {
+        throw new HttpError(400, `You can add ${MAX_PHOTOS[side]} photos. Delete one first.`);
+      }
+      const { studioId, enquiryId } = place;
+      const [added] = await tx
+        .insert(roomPhotos)
+        .values({ ...photo, data, studioId, enquiryId, author: side })
+        .returning({ id: roomPhotos.id });
+      // A design appears in the chat once the artist has placed it.
+      if (photo.kind !== "design") {
+        await addPost(tx, place, posts, { kind: "photo", photoId: added!.id });
+      }
+      return added!.id;
+    }),
+  );
+
+  /* The artist can delete every photo, a client their own. Designs stay:
+     they are what both agreed on. */
+  router.delete(
+    "/photos/:id",
+    change(async (tx, place, req) => {
+      const id = z.uuid().safeParse(req.params.id);
+      const removed = id.success
+        ? await tx
+            .delete(roomPhotos)
+            .where(
+              and(
+                inRoom(roomPhotos, place),
+                eq(roomPhotos.id, id.data),
+                inArray(roomPhotos.kind, ["body", "other"]),
+                side === "client" ? eq(roomPhotos.author, "client") : undefined,
+              ),
+            )
+            .returning({ id: roomPhotos.id })
+        : [];
+      if (!removed.length) throw new HttpError(404, "This photo can’t be deleted.");
+    }),
+  );
+
+  if (side === "artist") {
+    router.post(
+      "/designs",
+      change(async (tx, place, req) => {
+        const { price, text, ...design } = parse(newDesign, req.body);
+        const { posts } = await lockRoom(tx, place);
+        const photos = await tx
+          .select({ id: roomPhotos.id, kind: roomPhotos.kind })
+          .from(roomPhotos)
+          .where(inRoom(roomPhotos, place));
+        const isThere = (id: string, isDesign: boolean) =>
+          photos.some((photo) => photo.id === id && (photo.kind === "design") === isDesign);
+        if (!isThere(design.photoId, true)) throw new HttpError(400, "Choose the design.");
+        if (design.bodyId && !isThere(design.bodyId, false)) {
+          throw new HttpError(409, "That photo was deleted. Choose another one.");
+        }
+        await addPost(tx, place, posts, {
+          kind: "design",
+          text,
+          design: { ...design, pricePaise: price === null ? null : price * 100 },
+        });
+      }),
+    );
+
+    /* Somebody typed the 4 digits wrong too often. */
+    router.post(
+      "/unlock",
+      change((tx, place) => tx.update(rooms).set({ wrongTries: 0 }).where(inRoom(rooms, place))),
+    );
+    return router;
+  }
+
+  router.post(
+    "/approve",
+    change(async (tx, place, req) => {
+      const { design: number } = parse(z.object({ design: designNumber }), req.body);
+      const { status, clientId, posts } = await lockRoom(tx, place);
+      const { pricePaise } = await newestDesign(tx, place, number);
+      const { studioId, enquiryId } = place;
+      if ((await designState(tx, studioId, enquiryId)) === "approved") return; // A second tap
+      await addPost(tx, place, posts, { kind: "approved", about: number });
+      if (status !== "new" && status !== "quoted") return;
+      if (!pricePaise && status === "new") return;
+
+      // The price is agreed too, so the artist can book a date right away.
+      if (pricePaise) {
+        const [names] = await tx
+          .select({ client: clients.name, studio: studios.name })
+          .from(clients)
+          .innerJoin(studios, eq(studios.id, clients.studioId))
+          .where(and(eq(clients.studioId, studioId), eq(clients.id, clientId)));
+        await tx.insert(quotes).values({
+          studioId,
+          enquiryId,
+          amountPaise: pricePaise,
+          offeredTime: "",
+          message: `Hi ${names!.client.split(/\s+/)[0]}, this is ${names!.studio}. You approved your design for ₹${(pricePaise / 100).toLocaleString("en-IN")}. Which day suits you?`,
+        });
+      }
+      if (status === "new") {
+        await tx.insert(enquiryEvents).values({ studioId, enquiryId, fromStatus: status, toStatus: "quoted" });
+      }
+      await tx
+        .update(enquiries)
+        .set({ status: "quoted", followUpOn: indiaDay() }) // The artist's turn, today
+        .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, enquiryId)));
+      await automations.cancelPlanned(tx, studioId, enquiryId);
+    }),
+  );
+
+  router.post(
+    "/change",
+    change(async (tx, place, req) => {
+      const { design: number, text, moved } = parse(
+        z.object({ design: designNumber, text: message, moved: placement.nullable() }),
+        req.body,
+      );
+      if (!text && !moved) throw new HttpError(400, "Say what should change.");
+      const { posts } = await lockRoom(tx, place);
+      const design = await newestDesign(tx, place, number);
+      await addPost(tx, place, posts, {
+        kind: "change",
+        text,
+        about: number,
+        design: moved && { ...design, ...moved },
+      });
+    }),
+  );
+  return router;
+}
+
+const photoJson = express.json({ limit: "900kb" });
+
+/* The artist's side. Runs after the login check. */
+export function artistRoomRoutes(db: Database, automations: Automations) {
+  const router = Router();
+  router.use(
+    "/:id",
+    (req, res, next) => {
+      const id = z.uuid().safeParse(req.params.id);
+      if (!id.success) throw gone();
+      res.locals.place = { side: "artist", studioId: req.session.studioId, enquiryId: id.data } satisfies Place;
+      next();
+    },
+    photoJson,
+    roomActions(db, automations, "artist"),
+  );
+  return router;
+}
+
+/* The pass only goes to this one room, and page scripts can't read it. */
+export const givePass = (res: Response, token: string, config: Config) =>
+  res.cookie("ink_room", roomPass(token, config.appSecret), {
+    httpOnly: true,
+    secure: !config.isDev,
+    sameSite: "lax",
+    path: `/api/room/${token}`,
+    maxAge: ROOM_PASS_MS,
+  });
+
+/* The client's side, behind a private link. */
+export function clientRoomRoutes(db: Database, config: Config, automations: Automations) {
+  const router = Router();
+
+  router.use("/:token", (req, res, next) => {
+    const { token } = req.params;
+    const room = readRoomToken(token, config.appSecret);
+    if (!room) throw gone();
+    res.locals.place = { side: "client", ...room } satisfies Place;
+    const pass = req.headers.cookie
+      ?.split(/;\s*/)
+      .find((part) => part.startsWith("ink_room="))
+      ?.slice("ink_room=".length);
+    res.locals.isOpen = isRoomPass(pass ?? "", token, config.appSecret);
+    next();
+  });
+  // Per room and not per address: many phones in India share one address.
+  router.use("/:token", limiter(900, 15, { keyGenerator: (req) => String(req.params.token) }));
+
+  /* A forwarded link alone is not enough: it also takes the client's number. */
+  router.post("/:token/open", express.json({ limit: "1kb" }), async (req, res) => {
+    const place = res.locals.place as Place;
+    const { digits } = parse(
+      z.object({ digits: z.string().regex(/^\d{4}$/, "Enter the last 4 digits.") }),
+      req.body,
+    );
+    // The count must be saved, so errors come after the transaction.
+    const result = await withStudio(db, place.studioId, async (tx) => {
+      const [client] = await tx
+        .select({ phone: clients.phone })
+        .from(enquiries)
+        .innerJoin(clients, eq(clients.id, enquiries.clientId))
+        .where(and(eq(enquiries.studioId, place.studioId), eq(enquiries.id, place.enquiryId)));
+      if (!client) return "gone";
+      await tx.insert(rooms).values({ studioId: place.studioId, enquiryId: place.enquiryId }).onConflictDoNothing();
+      const [room] = await tx
+        .select({ wrongTries: rooms.wrongTries })
+        .from(rooms)
+        .where(inRoom(rooms, place))
+        .for("update");
+      if (room!.wrongTries >= MAX_TRIES) return "locked";
+      const isRight = client.phone.endsWith(digits);
+      await tx
+        .update(rooms)
+        .set({ wrongTries: isRight ? 0 : room!.wrongTries + 1 })
+        .where(inRoom(rooms, place));
+      return isRight ? "open" : room!.wrongTries + 1 >= MAX_TRIES ? "locked" : "wrong";
+    });
+    if (result === "gone") throw gone();
+    if (result === "locked") {
+      throw new HttpError(429, "Too many wrong tries. Ask your artist to unlock the room.");
+    }
+    if (result === "wrong") throw new HttpError(400, "Those aren’t the last 4 digits of the number in your request.");
+    givePass(res, String(req.params.token), config);
+    res.json({ ok: true });
+  });
+
+  router.use("/:token", async (req, res, next) => {
+    if (res.locals.isOpen) return next();
+    if (req.method !== "GET" || req.path !== "/") throw new HttpError(403, "Open the room first.");
+    const { studioId } = res.locals.place as Place;
+    const [studio] = await db.select({ studioName: studios.name }).from(studios).where(eq(studios.id, studioId));
+    if (!studio) throw gone();
+    res.json({ needsDigits: true, ...studio });
+  });
+  router.use("/:token", photoJson, roomActions(db, automations, "client"));
+  router.use(() => {
+    throw new HttpError(404, "Not found.");
+  });
+  return router;
+}

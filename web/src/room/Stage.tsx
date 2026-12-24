@@ -1,0 +1,175 @@
+import { useState } from "react";
+import { CircleCheck, Heart, Pencil } from "lucide-react";
+
+import { rupees } from "../api.ts";
+import { Button, Notice } from "../ui.tsx";
+import type { Act, AddPhoto } from "./Compose.tsx";
+import { PickPhoto } from "./Compose.tsx";
+import { OnSkin, PlacementSliders } from "./OnSkin.tsx";
+import { currentDesign, type Placement, type RoomData } from "./types.ts";
+
+const WISHES = ["Make it smaller", "Make it bigger", "Fewer details", "More details", "Thinner lines"];
+
+/* The newest design, large, and the answer to it. */
+export function Stage({
+  room,
+  url,
+  act,
+  addPhoto,
+  onCompose,
+}: {
+  room: RoomData;
+  url: (id: string) => string;
+  act: Act;
+  addPhoto: AddPhoto;
+  onCompose: () => void;
+}) {
+  const [mode, setMode] = useState<"look" | "sure" | "change">("look");
+  const [isBare, setBare] = useState(false);
+  const [moved, setMoved] = useState<Placement>();
+  const [wish, setWish] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const now = currentDesign(room.posts);
+  const isClient = room.side === "client";
+  const isClosed = room.status === "declined";
+
+  async function run(work: () => Promise<unknown>) {
+    setBusy(true);
+    setError("");
+    try {
+      await work();
+      setMode("look");
+      setMoved(undefined);
+      setWish("");
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const hasBody = room.photos.some((photo) => photo.kind === "body");
+  if (!now) {
+    return (
+      <section className="stage-empty">
+        {isClient ? (
+          <>
+            <h2>{hasBody ? "Your photo is in" : "See the tattoo on you first"}</h2>
+            <p>
+              {hasBody
+                ? `${room.studioName} can now place your design on it. You’ll see it here.`
+                : `Add a photo of the spot (${room.placement.toLowerCase()}). ${room.studioName} places your design on it, so you see how it looks before you decide.`}
+            </p>
+            {!isClosed && (
+              <PickPhoto label={hasBody ? "Add another photo" : "Add a photo of the spot"} kind={hasBody ? "light" : "coral"} busy={busy} onPick={(file) => void run(() => addPhoto(file, "body"))} />
+            )}
+            <small>Show only the spot for the tattoo. Only you and {room.studioName} can see it, and you can delete it.</small>
+          </>
+        ) : (
+          <>
+            <h2>{hasBody ? "Their photo is here" : "No body photo yet"}</h2>
+            <p>
+              {hasBody
+                ? "Place your design on it, so they see how it looks on them."
+                : "Send the client the link and ask for a photo of the spot. You can also add one yourself, or send only a design."}
+            </p>
+            <Button kind={hasBody ? "coral" : "dark"} onClick={onCompose}>Place a design</Button>
+          </>
+        )}
+        <Notice>{error}</Notice>
+      </section>
+    );
+  }
+
+  const { design, state, version, post } = now;
+  const photo = room.photos.find(({ id }) => id === design.photoId);
+  const body = room.photos.find(({ id }) => id === design.bodyId);
+  const facts = [design.size, design.pricePaise && rupees(design.pricePaise)].filter(Boolean).join(", ");
+  const shown = (mode === "change" && moved) || design;
+
+  return (
+    <section className="stage">
+      <header>
+        <h2>Version {version}</h2>
+        {state === "approved" && <span className="badge badge--booked">Agreed</span>}
+        {state === "change" && <span className="badge badge--new">Change asked</span>}
+        {state === "waiting" && <span className="badge badge--quoted">{isClient ? "Your answer?" : "Waiting for the client"}</span>}
+        {facts && <strong>{facts}</strong>}
+      </header>
+      {photo && <OnSkin url={url} body={body} design={photo} at={shown} isBare={isBare} onMove={mode === "change" && body ? setMoved : undefined} />}
+      {body && mode !== "change" && (
+        <button type="button" className="link" aria-pressed={isBare} onClick={() => setBare(!isBare)}>
+          {isBare ? "Show with the tattoo" : "Show without the tattoo"}
+        </button>
+      )}
+
+      {state === "approved" && (
+        <p className="agreed">
+          <CircleCheck size={22} aria-hidden="true" />
+          {isClient
+            ? `You approved this design. ${room.studioName} will contact you about the date.`
+            : "The client approved this design. Choose the date with them."}
+        </p>
+      )}
+
+      {isClient && !isClosed && mode === "look" && (
+        <div className="actions">
+          {state !== "approved" && <Button kind="coral" onClick={() => setMode("sure")}><Heart size={18} aria-hidden="true" /> I love it</Button>}
+          <Button kind="light" onClick={() => setMode("change")}><Pencil size={18} aria-hidden="true" /> Change something</Button>
+        </div>
+      )}
+      {mode === "sure" && (
+        <div className="sure">
+          <p>
+            <strong>Agree on version {version}{facts && `: ${facts}`}?</strong>
+            {room.studioName} gets your yes, and you choose a date together. You don’t pay anything now.
+          </p>
+          <div className="actions">
+            <Button kind="coral" busy={busy} onClick={() => void run(() => act("/approve", "POST", { design: post.number }))}>Yes, I agree</Button>
+            <Button kind="light" onClick={() => setMode("look")}>Not yet</Button>
+          </div>
+        </div>
+      )}
+      {mode === "change" && (
+        <div className="sure">
+          {body && (
+            <>
+              <p><strong>Move it yourself</strong>Drag the design to where you want it.</p>
+              <PlacementSliders at={shown} onMove={setMoved} />
+            </>
+          )}
+          <div className="choices" role="group" aria-label="Quick wishes">
+            {WISHES.map((text) => (
+              <button key={text} type="button" aria-pressed={wish === text} onClick={() => setWish(wish === text ? "" : text)}>{text}</button>
+            ))}
+          </div>
+          <textarea className="input" rows={2} maxLength={1500} aria-label="What should change?" placeholder="Or say it in your own words" value={wish} onChange={(event) => setWish(event.target.value)} />
+          <div className="actions">
+            <Button
+              kind="coral"
+              busy={busy}
+              disabled={!wish.trim() && !moved}
+              onClick={() =>
+                void run(() =>
+                  act("/change", "POST", {
+                    design: post.number,
+                    text: wish,
+                    moved: moved ? { x: moved.x, y: moved.y, width: moved.width, angle: moved.angle } : null,
+                  }),
+                )
+              }
+            >
+              Send to the artist
+            </Button>
+            <Button kind="light" onClick={() => { setMode("look"); setMoved(undefined); }}>Cancel</Button>
+          </div>
+        </div>
+      )}
+      {!isClient && (
+        <Button kind={state === "change" ? "coral" : "light"} onClick={onCompose}>Make a new version</Button>
+      )}
+      <Notice>{error}</Notice>
+    </section>
+  );
+}

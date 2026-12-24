@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+
+import { readRoomToken, roomToken } from "../server/secrets.ts";
+import { cleanPaper } from "../web/src/photo.ts";
+import { startApp, tattooRequest } from "./helpers.ts";
+
+let app: Awaited<ReturnType<typeof startApp>>;
+let asha: Awaited<ReturnType<typeof app.signUp>>;
+let kabir: Awaited<ReturnType<typeof app.signUp>>;
+type Send = ReturnType<typeof app.browser>;
+
+const jpeg = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(300, 7)]).toString("base64");
+const photo = (kind: string) => ({ kind, width: 800, height: 1000, data: jpeg });
+const place = { x: 0.5, y: 0.4, width: 0.3, angle: 12 };
+
+before(async () => {
+  app = await startApp();
+  asha = await app.signUp("9876543210", "Black Lotus Tattoo");
+  kabir = await app.signUp("9123456789", "Kabir Ink");
+});
+after(() => app.stop());
+
+/* A new request, with the client's browser and the artist's paths. */
+async function newRoom(change = {}) {
+  const client: Send = app.browser();
+  const { data } = await client("POST", `/book/${asha.slug}`, { ...tattooRequest, ...change });
+  const list = await asha.send("GET", "/enquiries");
+  const id: string = list.data.enquiries[0].id;
+  return { client, id, link: `/room/${data.room}`, desk: `/rooms/${id}` };
+}
+
+async function sendDesign(desk: string, change = {}) {
+  const added = await asha.send("POST", `${desk}/photos`, photo("design"));
+  const sent = await asha.send("POST", `${desk}/designs`, {
+    ...place, photoId: added.data.added, bodyId: null, size: "8 cm", price: 8000, text: "First idea", ...change,
+  });
+  assert.equal(sent.status, 200, sent.data.message);
+  return sent.data.posts.at(-1).number as number;
+}
+
+test("client and artist can chat, and see what is new", async () => {
+  const { client, id, link, desk } = await newRoom({ phone: "9000000001" });
+  const said = await client("POST", `${link}/messages`, { text: "Hello!" });
+  assert.equal(said.status, 200);
+  assert.equal(said.data.client, null, "the client's side never shows a saved name or number");
+  assert.ok(!JSON.stringify(said.data).includes("9000000001"));
+
+  assert.equal((await asha.send("GET", `/enquiries/${id}`)).data.enquiry.unread, 1);
+  const unread = await asha.send("GET", "/enquiries?status=unread");
+  assert.deepEqual(unread.data.enquiries.map((row: any) => row.id), [id]);
+  assert.equal(unread.data.unreadCount, 1);
+
+  const seen = await asha.send("GET", desk);
+  assert.equal(seen.data.posts[0].text, "Hello!");
+  assert.equal(seen.data.client.name, "Riya Sharma");
+  assert.equal((await asha.send("GET", "/enquiries?status=unread")).data.unreadCount, 0);
+  assert.equal((await client("GET", link)).data.seen, 1);
+
+  // Nothing new: a tiny answer.
+  const now = (await client("GET", link)).data;
+  assert.deepEqual((await client("GET", `${link}?version=${now.version}`)).data, { version: now.version });
+  assert.equal((await client("POST", `${link}/messages`, { text: "  " })).status, 400);
+});
+
+test("nobody else gets in", async () => {
+  const { client, link, desk } = await newRoom({ phone: "9000000002" });
+  const added = await client("POST", `${link}/photos`, photo("body"));
+  const picture = `/photos/${added.data.added}`;
+  const get = (path: string, cookie = "") => fetch(app.base + path, { headers: { cookie } });
+
+  // The link without the digits shows only whose room it is.
+  const stranger = app.browser();
+  assert.deepEqual((await stranger("GET", link)).data, { needsDigits: true, studioName: "Black Lotus Tattoo" });
+  assert.equal((await get(link + picture)).status, 403);
+  assert.equal((await stranger("POST", `${link}/messages`, { text: "x" })).status, 403);
+  assert.equal((await get(link + picture, "ink_room=9999999999999.made-up")).status, 403);
+
+  // A pass for one room does not open another, and links can't be made up.
+  const other = await newRoom({ phone: "9000000003" });
+  assert.equal((await other.client("GET", link)).data.needsDigits, true);
+  assert.equal((await other.client("GET", other.link + picture)).status, 404);
+  const last = link.at(-1) === "A" ? "Q" : "A";
+  assert.equal((await stranger("GET", link.slice(0, -1) + last)).status, 404);
+  assert.equal((await stranger("GET", `/room/${"A".repeat(64)}`)).status, 404);
+
+  // Other artists, and people without a login.
+  for (const path of ["", picture]) assert.equal((await kabir.send("GET", desk + path)).status, 404);
+  assert.equal((await kabir.send("POST", `${desk}/messages`, { text: "x" })).status, 404);
+  assert.equal((await kabir.send("POST", `${desk}/unlock`)).status, 404);
+  assert.equal((await get(desk)).status, 401);
+
+  // The people it belongs to.
+  const { setCookie } = await other.client("POST", `/book/${asha.slug}`, { ...tattooRequest, phone: "9000000002" });
+  assert.match(setCookie, /HttpOnly/);
+  assert.match(setCookie, /Path=\/api\/room\//);
+  const response = await fetch(app.base + desk + picture, { headers: { cookie: await login() } });
+  assert.equal(response.headers.get("content-type"), "image/jpeg");
+  assert.match(response.headers.get("cache-control")!, /private/);
+});
+
+async function login() {
+  const { setCookie } = await app.browser()("POST", "/auth/login", { phone: "9876543210", password: "correct-horse" });
+  return setCookie.split(";")[0]!;
+}
+
+test("the 4 digits open the room, and can't be guessed", async () => {
+  const { link, desk } = await newRoom({ phone: "9000004321" });
+  const phone = app.browser();
+  assert.equal((await phone("POST", `${link}/open`, { digits: "1111" })).status, 400);
+  assert.equal((await phone("POST", `${link}/open`, { digits: "4321" })).status, 200);
+  assert.equal((await phone("GET", link)).data.side, "client");
+
+  const thief = app.browser();
+  const tries = await Promise.all(["0001", "0002", "0003", "0004", "0005"].map((digits) => thief("POST", `${link}/open`, { digits })));
+  assert.equal(tries.filter(({ status }) => status === 429).length, 1);
+  assert.equal((await thief("POST", `${link}/open`, { digits: "4321" })).status, 429, "locked, even with the right digits");
+  assert.equal((await phone("GET", link)).data.side, "client", "the real client stays in");
+
+  assert.equal((await asha.send("GET", desk)).data.client.isLockedOut, true);
+  assert.equal((await asha.send("POST", `${desk}/unlock`)).data.client.isLockedOut, false);
+  assert.equal((await thief("POST", `${link}/open`, { digits: "4321" })).status, 200);
+});
+
+test("from a photo to an agreed design and price", async () => {
+  const { client, id, link, desk } = await newRoom({ phone: "9000000005" });
+  const body = (await client("POST", `${link}/photos`, photo("body"))).data.added;
+  assert.equal((await client("POST", `${link}/photos`, photo("design"))).status, 403);
+  assert.equal((await client("POST", `${link}/designs`, {})).status, 404);
+
+  const first = await sendDesign(desk, { bodyId: body });
+  const moved = { ...place, x: 0.7 };
+  const change = await client("POST", `${link}/change`, { design: first, text: "", moved });
+  assert.equal(change.data.posts.at(-1).design.x, 0.7);
+  assert.equal(change.data.posts.at(-1).design.pricePaise, 800000);
+  assert.equal((await client("POST", `${link}/change`, { design: first, text: "", moved: null })).status, 400);
+
+  const second = await sendDesign(desk, { bodyId: body, price: 9500 });
+  assert.equal((await client("POST", `${link}/approve`, { design: first })).status, 409, "an old version");
+  await Promise.all([1, 2].map(() => client("POST", `${link}/approve`, { design: second })));
+  const { posts } = (await client("GET", link)).data;
+  assert.equal(posts.filter((post: any) => post.kind === "approved").length, 1, "two taps are one yes");
+
+  const { enquiry } = (await asha.send("GET", `/enquiries/${id}`)).data;
+  assert.equal(enquiry.design, "approved");
+  assert.equal(enquiry.status, "quoted");
+  assert.equal(enquiry.isDue, true);
+  assert.equal(enquiry.quotes.length, 1);
+  assert.equal(enquiry.quotes[0].amountPaise, 950000);
+  assert.match(enquiry.quotes[0].message, /Hi Riya, this is Black Lotus Tattoo\. You approved your design for ₹9,500/);
+
+  // What was agreed can't be changed in the database.
+  await app.pglite.query("SELECT set_config('app.studio_id', (SELECT id::text FROM studios WHERE slug = $1), false)", [asha.slug]);
+  await assert.rejects(app.pglite.query("UPDATE room_posts SET text = 'x'"), /permission denied/);
+  await assert.rejects(app.pglite.query("DELETE FROM room_posts"), /permission denied/);
+  await app.pglite.query("SELECT set_config('app.studio_id', '', false)");
+});
+
+test("photos can be deleted, and there is a limit", async () => {
+  const { client, link, desk } = await newRoom({ phone: "9000000006" });
+  const body = (await client("POST", `${link}/photos`, photo("body"))).data.added;
+  const fromArtist = (await asha.send("POST", `${desk}/photos`, photo("other"))).data.added;
+  assert.equal((await client("DELETE", `${link}/photos/${fromArtist}`)).status, 404);
+  const deleted = await client("DELETE", `${link}/photos/${body}`);
+  assert.ok(!deleted.data.photos.some(({ id }: any) => id === body));
+  assert.equal((await asha.send("GET", `${desk}/photos/${body}`)).status, 404);
+  assert.equal((await sendDesignTo(desk, body)).status, 409, "a deleted photo can't be used");
+
+  const many = await Promise.all(Array.from({ length: 11 }, () => client("POST", `${link}/photos`, photo("other"))));
+  assert.equal(many.filter(({ status }) => status === 200).length, 10);
+  const text = Buffer.from("<svg onload=alert(1)>".repeat(20)).toString("base64");
+  assert.equal((await asha.send("POST", `${desk}/photos`, { ...photo("other"), data: text })).status, 400);
+});
+
+async function sendDesignTo(desk: string, bodyId: string) {
+  const added = await asha.send("POST", `${desk}/photos`, photo("design"));
+  return asha.send("POST", `${desk}/designs`, { ...place, photoId: added.data.added, bodyId, size: "", price: null, text: "" });
+}
+
+test("a declined request closes the room for the client", async () => {
+  const { client, id, link } = await newRoom({ phone: "9000000007" });
+  await asha.send("PATCH", `/enquiries/${id}`, { status: "declined" });
+  assert.equal((await client("POST", `${link}/messages`, { text: "Why?" })).status, 409);
+  assert.equal((await client("GET", link)).data.status, "declined");
+});
+
+test("a link only works with our secret", () => {
+  const ids = ["6f2b8a70-0d7e-4a58-9a35-2f3d1f1f7c11", "0b9f3f52-5c1a-4c39-8f0e-9a7c55aa0d22"] as const;
+  const token = roomToken(...ids, "one");
+  assert.deepEqual(readRoomToken(token, "one"), { studioId: ids[0], enquiryId: ids[1] });
+  assert.equal(readRoomToken(token, "two"), undefined);
+  assert.equal(readRoomToken(`${token}=`, "one"), undefined);
+});
+
+test("paper turns white and the drawing stays", () => {
+  const paint = (paper: number, ink: number) => {
+    const data = new Uint8ClampedArray(20 * 20 * 4).fill(paper);
+    data.fill(ink, (10 * 20 + 10) * 4, (10 * 20 + 11) * 4);
+    return { data, width: 20, height: 20 };
+  };
+  const sheet = paint(205, 30);
+  assert.equal(cleanPaper(sheet), true);
+  assert.equal(sheet.data[0], 255);
+  assert.ok(sheet.data[(10 * 20 + 10) * 4]! < 50);
+  assert.equal(cleanPaper(paint(20, 200)), false, "a dark background stays as it is");
+});

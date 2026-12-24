@@ -78,6 +78,20 @@
       "when": 1798109504788,
       "tag": "0010_ai_usage_security",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798113521623,
+      "tag": "0011_design_room",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798113522226,
+      "tag": "0012_design_room_security",
+      "breakpoints": true
     }
   ]
 }

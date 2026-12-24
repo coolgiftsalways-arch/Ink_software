@@ -23,7 +23,7 @@ You need Node.js 22.12 or newer.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Runs the app in test mode |
-| `npm test` | Checks logins, studio separation, quotes, the calendar, artist pages and messages |
+| `npm test` | Checks logins, studio separation, quotes, the calendar, artist pages, Design Rooms and messages |
 | `npm run check` | Finds type mistakes |
 | `npm run build` | Prepares the live version |
 | `npm start` | Runs the live version |
@@ -59,6 +59,28 @@ fails if a table has no row-level security.
   own speech service, so there is no account or cost. It needs https (or localhost).
 - On the live site, `server/share.ts` adds the artist's name and photo to the page
   for WhatsApp previews and Google. `npm run dev` does not do this.
+
+## The Design Room
+
+Every request has a private room, where the client and the artist chat and see the
+design on a photo of the client's own skin. The server part is `server/routes/room.ts`,
+the page is `web/src/pages/Room.tsx` with its parts in `web/src/room/`.
+
+- The client opens it with a private link (`/room/...`), without an account. On a new
+  phone they also type the last 4 digits of their number. After 5 wrong tries the room
+  locks until the artist unlocks it.
+- Links are signed with `APP_SECRET`. **Changing `APP_SECRET` breaks all links already
+  sent.**
+- Photos are private: only the two of them can open one. The artist can delete every
+  photo except designs, and clients can delete their own. At most 10 photos from the client and 30 from the artist
+  in each room, about 0.4 MB each, stored in the database (`room_photos`).
+- Messages and approvals (`room_posts`) can't be changed or deleted by the app.
+- When a client approves a design with a price, the enquiry moves to **Quoted** and
+  comes up under **Follow up**, ready to book a date.
+- Placing a design is done in the browser (`web/src/room/OnSkin.tsx`). It costs nothing.
+- Clients are not told automatically about new messages yet. The artist taps **Tell
+  them on WhatsApp**.
+- Mention the body photos in your privacy policy.
 
 ## Real AI for the assistant
 

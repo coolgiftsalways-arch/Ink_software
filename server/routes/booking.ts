@@ -9,11 +9,14 @@ import {
 } from "../../database/schema.ts";
 import type { Ai } from "../ai.ts";
 import type { Automations } from "../automations.ts";
+import type { Config } from "../config.ts";
 import { withStudio, type Database } from "../db.ts";
 import { HttpError, limiter, parse } from "../http.ts";
 import { clientPhone } from "../phone.ts";
 import { findStudio, findWork, publicPage } from "../portfolio.ts";
+import { roomToken } from "../secrets.ts";
 import { indiaDay } from "../time.ts";
+import { givePass } from "./room.ts";
 
 const DAY_MS = 86_400_000;
 const MAX_PER_DAY = 5;
@@ -51,7 +54,7 @@ const conversation = z.object({
 });
 
 /* Public pages. Nothing here may return client data. */
-export function bookingRoutes(db: Database, automations: Automations, ai: Ai) {
+export function bookingRoutes(db: Database, config: Config, automations: Automations, ai: Ai) {
   const router = Router();
 
   router.get("/:slug", async (req, res) => {
@@ -84,7 +87,7 @@ export function bookingRoutes(db: Database, automations: Automations, ai: Ai) {
       req.body,
     );
 
-    await withStudio(db, studio.id, async (tx) => {
+    const enquiryId = await withStudio(db, studio.id, async (tx) => {
       // A known number keeps its saved name: strangers can't rename clients.
       await tx
         .insert(clients)
@@ -140,8 +143,12 @@ export function bookingRoutes(db: Database, automations: Automations, ai: Ai) {
         idea: details.idea,
         budget: details.budget,
       });
+      return enquiry!.id;
     });
-    res.status(201).json({ ok: true });
+    // This browser sent the request, so it can go straight into its room.
+    const room = roomToken(studio.id, enquiryId, config.appSecret);
+    givePass(res, room, config);
+    res.status(201).json({ ok: true, room });
   });
 
   return router;

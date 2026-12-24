@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { CircleCheck, Clock, IndianRupee, MapPin, Sparkles, X } from "lucide-react";
 
 import { clientPhone } from "../../../server/phone.ts";
@@ -64,6 +64,7 @@ export default function Booking() {
   const [like, setLike] = useState<Photo>();
   const [buttonNeeded, setButtonNeeded] = useState(false);
   const [sent, setSent] = useState(false);
+  const [room, setRoom] = useState(""); // The end of the private link
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const scope = useReveal<HTMLDivElement>(Boolean(artist));
@@ -158,10 +159,11 @@ export default function Booking() {
     setBusy(true);
     setError("");
     try {
-      await api(path, {
+      const { room } = await api<{ room?: string }>(path, {
         method: "POST",
         body: { ...Object.fromEntries(values), adult: values.has("adult") },
       });
+      setRoom(room ?? "");
       setSent(true);
       request.current?.scrollIntoView();
       return "";
@@ -328,6 +330,12 @@ export default function Booking() {
                 <CircleCheck size={46} aria-hidden="true" />
                 <h2>Request sent</h2>
                 <p>{name} will reply to you on WhatsApp with a price and a date.</p>
+                {room && (
+                  <>
+                    <p><strong>Want to see it on you first?</strong> Add a photo of the spot, and chat with {name} about the design.</p>
+                    <Link className="button button--coral" to={`/room/${room}`}>Open your Design Room</Link>
+                  </>
+                )}
               </div>
             ) : (
               <>

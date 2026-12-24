@@ -14,6 +14,7 @@ import type { Schedule } from "./queue.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { bookingRoutes } from "./routes/booking.ts";
 import { photoRoutes, portfolioRoutes } from "./routes/portfolio.ts";
+import { artistRoomRoutes, clientRoomRoutes } from "./routes/room.ts";
 import { studioRoutes } from "./routes/studio.ts";
 import { webhookRoutes } from "./routes/webhook.ts";
 import { createSessions } from "./session.ts";
@@ -66,12 +67,14 @@ export function createApp(db: Database, config: Config, schedule: Schedule) {
   });
   api.use("/webhooks", webhookRoutes(db, config));
   api.use("/book", photoRoutes(db)); // Before the limit: a page has many photos.
+  api.use("/room", sameSiteOnly, clientRoomRoutes(db, config, automations)); // Has its own limit
   api.use(limiter(1500, 15), sameSiteOnly);
   // Only somebody with a login may send something as large as a photo.
   api.post("/portfolio/photos", login.require, express.json({ limit: "1400kb" }));
+  api.use("/rooms", login.require, artistRoomRoutes(db, automations));
   api.use(express.json({ limit: "50kb" }));
   api.use("/auth", authRoutes(db, config, login));
-  api.use("/book", bookingRoutes(db, automations, ai));
+  api.use("/book", bookingRoutes(db, config, automations, ai));
   api.use("/portfolio", login.require, portfolioRoutes(db));
   api.use(login.require, studioRoutes(db, config, automations));
   api.use(() => {

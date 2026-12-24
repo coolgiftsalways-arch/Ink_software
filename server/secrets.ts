@@ -44,6 +44,51 @@ export const newToken = () => randomBytes(32).toString("base64url");
 export const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
+/* ---------- The Design Room ---------- */
+
+const signRoom = (purpose: string, payload: string | Buffer, secret: string) =>
+  createHmac("sha256", secret).update(`${purpose}:`).update(payload).digest();
+
+const same = (one: Buffer, other: Buffer) =>
+  one.length === other.length && timingSafeEqual(one, other);
+
+const uuidBytes = (id: string) => Buffer.from(id.replaceAll("-", ""), "hex");
+const uuidText = (bytes: Buffer) =>
+  bytes.toString("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+
+/* The end of a private link: which room it is, and proof that we made it. */
+export function roomToken(studioId: string, enquiryId: string, secret: string): string {
+  const room = Buffer.concat([uuidBytes(studioId), uuidBytes(enquiryId)]);
+  return Buffer.concat([room, signRoom("room-link", room, secret).subarray(0, 16)]).toString("base64url");
+}
+
+export function readRoomToken(token: string, secret: string) {
+  const bytes = Buffer.from(token, "base64url");
+  const room = bytes.subarray(0, 32);
+  if (
+    bytes.length !== 48 ||
+    bytes.toString("base64url") !== token ||
+    !same(bytes.subarray(32), signRoom("room-link", room, secret).subarray(0, 16))
+  ) {
+    return undefined;
+  }
+  return { studioId: uuidText(room.subarray(0, 16)), enquiryId: uuidText(room.subarray(16)) };
+}
+
+export const ROOM_PASS_MS = 90 * 86_400_000;
+
+/* "This browser may open this room." Kept in a cookie. */
+export function roomPass(token: string, secret: string): string {
+  const expires = Date.now() + ROOM_PASS_MS;
+  return `${expires}.${signRoom("room-pass", `${token}.${expires}`, secret).toString("base64url")}`;
+}
+
+export function isRoomPass(pass: string, token: string, secret: string): boolean {
+  const [expires = "", signature = ""] = pass.split(".");
+  const expected = signRoom("room-pass", `${token}.${expires}`, secret);
+  return same(Buffer.from(signature, "base64url"), expected) && Number(expires) > Date.now();
+}
+
 /* ---------- Phone ticket: "this browser just proved this number" ---------- */
 
 const TICKET_MS = 20 * 60_000;

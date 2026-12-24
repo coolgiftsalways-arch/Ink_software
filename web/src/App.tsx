@@ -9,6 +9,7 @@ import Booking from "./pages/Booking.tsx";
 import Calendar from "./pages/Calendar.tsx";
 import Enquiries, { EnquiryPanel, PickEnquiry } from "./pages/Enquiries.tsx";
 import MyPage from "./pages/MyPage.tsx";
+import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
 import Settings from "./pages/Settings.tsx";
 import { Button, Loading, Logo, Notice } from "./ui.tsx";
 
@@ -102,6 +103,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/book/:slug" element={<Booking />} />
+      <Route path="/room/:token" element={<ClientRoom />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/reset-password" element={<ResetPassword />} />
@@ -111,6 +113,7 @@ export default function App() {
           <Route index element={<PickEnquiry />} />
           <Route path=":id" element={<EnquiryPanel />} />
         </Route>
+        <Route path="/rooms/:id" element={<ArtistRoom />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/my-page" element={<MyPage />} />
         <Route path="/automations" element={<Automations />} />

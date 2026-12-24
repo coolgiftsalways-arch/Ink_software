@@ -751,3 +751,99 @@ textarea.input { resize: vertical; }
   * { transition: none !important; }
   .card.chat, .chat-invite, .chat-listening i::after, .chat-thinking i { animation: none; }
 }
+
+/* ---------- Design Room ---------- */
+
+.back.back--room { display: inline-flex; }
+.room-page { max-width: 1180px; margin: 0 auto; padding: 20px 14px 14px; }
+.room-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.main .room-head h1, .room-head h1 { margin: 0 0 4px; }
+.room-head p { color: var(--muted); overflow-wrap: anywhere; }
+.room-locked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.room-door { display: grid; justify-items: center; align-content: start; gap: 26px; min-height: 100dvh; padding: 12vh 18px 30px; background: var(--ink); }
+.room-door > .logo { color: #fff; }
+.room-door form { width: 100%; max-width: 420px; }
+.room-door .input { font-size: 26px; font-weight: 700; letter-spacing: 0.4em; text-align: center; }
+
+.room { display: grid; gap: 14px; scroll-margin-top: 14px; }
+.room-stage { min-width: 0; padding: 16px; }
+.stage, .compose, .stage-empty, .sure { display: grid; gap: 14px; min-width: 0; }
+.stage > header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.stage > header strong { margin-left: auto; }
+.stage > .link { justify-self: center; padding: 2px 0; }
+.stage-empty { justify-items: center; padding: 30px 6px; text-align: center; }
+.stage-empty h2 { font-size: 24px; }
+.stage-empty p { max-width: 44ch; }
+.stage-empty small { max-width: 50ch; }
+.agreed { display: flex; align-items: center; gap: 11px; padding: 13px 15px; background: var(--mint); border-radius: 12px; font-weight: 600; }
+.agreed svg { flex: none; color: var(--green); }
+.sure { padding: 15px; background: #ebe7dc; border-radius: 14px; }
+.sure p strong { display: block; }
+.hint { padding: 26px 18px; border: 2px dashed #bdb8ab; border-radius: 14px; text-align: center; }
+
+.skin {
+  position: relative;
+  isolation: isolate; /* The design blends with the photo, not with the page */
+  width: min(100%, calc(62vh * var(--shape, 1)));
+  margin: 0 auto;
+  overflow: hidden;
+  background: #e4e1d8;
+  border-radius: 14px;
+}
+.skin > img:first-child { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.skin--paper { width: auto; background: #fff; border: 1px solid var(--line); }
+.skin--paper > img:first-child { width: auto; max-width: 100%; height: auto; max-height: 50vh; margin: 0 auto; }
+.skin .skin-design { position: absolute; height: auto; mix-blend-mode: multiply; opacity: 0.93; pointer-events: none; user-select: none; }
+.skin--move { cursor: grab; touch-action: none; }
+.skin--move:active { cursor: grabbing; }
+.skin--move .skin-design { outline: 2px dashed rgb(242 99 77 / 0.8); outline-offset: 3px; }
+.sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sliders label { display: grid; font-weight: 700; }
+.sliders input { width: 100%; height: 34px; accent-color: var(--coral); }
+.pick-photo { cursor: pointer; }
+.pick-photo:focus-within, .talk .round:focus-within { outline: 3px solid var(--coral); outline-offset: 2px; }
+.pick-photo[aria-disabled="true"] { opacity: 0.6; }
+.thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 3px; }
+.thumbs button { flex: none; padding: 0; background: none; border: 0; border-radius: 10px; }
+.thumbs button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+.thumbs img { display: block; width: 62px; height: 62px; border-radius: 10px; object-fit: cover; }
+
+.talk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 72dvh;
+  min-height: 380px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.talk ol { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px 14px; overflow-y: auto; overscroll-behavior: contain; }
+.talk li { display: grid; justify-items: start; gap: 3px; max-width: 84%; }
+.talk li.mine { align-self: flex-end; justify-items: end; }
+.talk li > div { position: relative; display: grid; gap: 8px; max-width: 100%; padding: 10px 14px; background: #ebe7dc; border-radius: 4px 16px 16px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.talk li.mine > div { background: var(--ink); border-radius: 16px 4px 16px 16px; color: #fff; }
+.talk li > div.yes { background: var(--mint); color: var(--ink); }
+.talk li > small { font-size: 12.5px; }
+.talk li > div > img { display: block; width: auto; max-width: 100%; height: auto; max-height: 260px; border-radius: 9px; }
+.talk .skin { width: min(230px, calc(260px * var(--shape, 1))); max-width: 100%; border-radius: 9px; }
+.talk .skin--paper { width: auto; }
+.talk .gone { opacity: 0.75; }
+.talk .talk-start { align-self: center; max-width: 40ch; color: var(--muted); font-size: 14px; text-align: center; }
+.talk-delete { position: absolute; top: 14px; right: 18px; display: grid; place-items: center; width: 38px; height: 38px; background: rgb(18 22 29 / 0.72); border: 0; border-radius: 50%; color: #fff; }
+.talk > .notice { margin: 0 12px 10px; }
+.talk form { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.talk form .input { flex: 1; min-width: 0; }
+.talk .round { background: #ebe7dc; cursor: pointer; }
+.talk .talk-send { background: var(--coral); }
+.talk-closed { padding: 16px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
+.room-link { display: grid; gap: 12px; padding: 16px; background: var(--ink); border-radius: 14px; color: #fff; }
+.room-link .button { justify-self: start; background: var(--peach); color: var(--ink); }
+.unread { padding: 1px 9px; background: var(--coral); border-radius: 99px; color: var(--ink); font-size: 13px; font-weight: 700; }
+
+@media (min-width: 1000px) {
+  .room { grid-template-columns: minmax(0, 1.25fr) minmax(330px, 1fr); align-items: start; }
+  .room-stage { padding: 20px; }
+  .talk { position: sticky; top: 14px; height: calc(100dvh - 130px); }
+}

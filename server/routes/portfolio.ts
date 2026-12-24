@@ -98,7 +98,7 @@ const detailsForm = z.object({
     .default([]),
 });
 
-const jpeg = (max: number) =>
+export const jpeg = (max: number) =>
   z.string("Choose a photo.").transform((text, context) => {
     const data = Buffer.from(text, "base64");
     if (data.length > max) context.addIssue("That photo is too large.");
