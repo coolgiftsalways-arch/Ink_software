@@ -75,6 +75,7 @@ export function bookingRoutes(db: Database, automations: Automations, ai: Ai) {
 
     // People never see this field. Bots fill it in, and think it worked.
     if (req.body?.website) {
+      console.warn("A request was ignored as spam: the hidden field was filled in.");
       res.status(201).json({ ok: true });
       return;
     }

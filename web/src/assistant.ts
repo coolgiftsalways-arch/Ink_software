@@ -18,7 +18,25 @@ export type Plan = Record<"idea" | "placement" | "size" | "budget" | "preferredD
 export const PLAN = "Fill in the form with me";
 export const NOT_SURE = "Not sure yet";
 const ANY_DAY = "Any day";
-const DONE = "Done, the form is filled in. Nothing is sent yet: check your details, then tap “Send request”.";
+const CONFIRM = "Is everything right? Tap “Send request” or say yes. It isn’t sent yet.";
+
+/* Shows everything once more. Only the question is read aloud. */
+function finish(plan: Plan): Reply {
+  const idea = plan.idea === NOT_SURE && plan.style && plan.style !== NOT_SURE ? `${plan.style}, not sure about the design yet` : plan.idea;
+  const lines = [
+    `Idea: ${idea}`,
+    `Place: ${plan.placement}`,
+    `Size: ${plan.size}`,
+    `Budget: ${plan.budget}`,
+    `Day: ${plan.preferredDate ? longDay(plan.preferredDate) : ANY_DAY}`,
+    `Name: ${plan.name}`,
+    `WhatsApp: ${plan.phone}`,
+  ];
+  return { answer: `Here is your request:\n${lines.join("\n")}\n\n${CONFIRM}`, aloud: CONFIRM, done: plan };
+}
+
+export const isYes = (text: string) => /^(?=.)(yes|yeah|yep|ok|okay|sure|haan|ha|ji)?( ?(please|send|send it|send (the |my )?request|bhej do))*$/.test(simplify(text));
+export const isNo = (text: string) => /^(no|nope|nahi|wait|not yet)\b/.test(simplify(text));
 
 const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
@@ -330,6 +348,7 @@ function isAdult(text: string) {
 
 export interface Reply {
   answer: string;
+  aloud?: string; // A shorter version for reading aloud
   plan?: Partial<Plan>; // Still planning
   done?: Plan; // All answers are there
   question?: string; // The known question this answered
@@ -345,7 +364,7 @@ export function reply(artist: AssistantArtist, text: string, plan: Partial<Plan>
   if (step) {
     const { key } = step;
     if (/^(stop|cancel|never mind|nevermind|exit|quit|bas)\b/.test(said)) {
-      return { answer: "No problem. What you told me is in the form. You can ask something else." };
+      return { answer: "No problem. What you told me is in the form, but not sent. You can ask something else." };
     }
     // "Does it hurt on the wrist" is a question, not the answer "Wrist".
     const asks = /^(do|does|is|are|can|could|will|would|how|what|when|where|why|which)\b/.test(said);
@@ -382,7 +401,7 @@ export function reply(artist: AssistantArtist, text: string, plan: Partial<Plan>
     const following = nextStep(artist.styles, next);
     const day = key === "preferredDate" && value ? `${longDay(value)}.\n` : "";
     if (following) return { answer: day + following.ask, plan: next };
-    return { answer: DONE, done: next as Plan };
+    return finish(next as Plan);
   }
 
   const known = findAnswer(artist, text);
@@ -391,7 +410,7 @@ export function reply(artist: AssistantArtist, text: string, plan: Partial<Plan>
   if (wantsPlan && vague && canRequest && !artist.questions.some(({ question }) => question === known?.question)) {
     const start = { ...details(text), ...form };
     const first = nextStep(artist.styles, start);
-    return first ? { answer: first.ask, plan: start } : { answer: DONE, done: start as Plan };
+    return first ? { answer: first.ask, plan: start } : finish(start as Plan);
   }
   if (known) return { answer: known.answer, question: known.question, ai: simplify(known.question) !== said };
   const ai = said.split(" ").length > 3; // Not for just "hello" or "thank you"

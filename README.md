@@ -53,7 +53,7 @@ fails if a table has no row-level security.
   `server/routes/portfolio.ts` reads and writes it.
 - The round button in the corner opens the assistant. Clients can speak, type or tap.
   “Fill with AI” in the form asks every question there, and works without a key too.
-  Clients always check the form and send it themselves. By itself,
+  It shows everything, and sends only after the client says yes or taps Send. By itself,
   `web/src/assistant.ts` looks for words it knows and gives a fixed answer. Artists
   can add up to 6 questions. `web/src/voice.ts` listens and speaks with the browser's
   own speech service, so there is no account or cost. It needs https (or localhost).

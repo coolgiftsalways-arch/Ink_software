@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useParams } from "react-router";
@@ -152,9 +152,9 @@ export default function Booking() {
     }
   }
 
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
+  /* Sends the form. Returns what went wrong, or "". */
+  async function deliver(filled: HTMLFormElement) {
+    const values = new FormData(filled);
     setBusy(true);
     setError("");
     try {
@@ -164,11 +164,19 @@ export default function Booking() {
       });
       setSent(true);
       request.current?.scrollIntoView();
+      return "";
     } catch (sendError) {
-      setError((sendError as Error).message);
+      const { message } = sendError as Error;
+      setError(message);
+      return message;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function sendFromChat() {
+    if (!form.current?.checkValidity()) return "Something in the form is missing. Tap “Check the form”.";
+    return deliver(form.current);
   }
 
   if (missing) {
@@ -330,7 +338,10 @@ export default function Booking() {
                     <Sparkles size={19} aria-hidden="true" /> Fill with AI
                   </button>
                 </div>
-                <form className="form" ref={form} onSubmit={send}>
+                <form className="form" ref={form} onSubmit={(event) => {
+                  event.preventDefault();
+                  void deliver(event.currentTarget);
+                }}>
                   {like && (
                     <div className="like">
                       <img src={photoUrl(artist.slug, like.id)} alt="" />
@@ -391,7 +402,7 @@ export default function Booking() {
         )}
       </div>
 
-      <Chat ref={chat} artist={artist} canRequest={!sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onGoToForm={goToForm} />
+      <Chat ref={chat} artist={artist} canRequest={!sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} />
 
       {buttonNeeded && !sent && (
         <div className="sticky-cta">

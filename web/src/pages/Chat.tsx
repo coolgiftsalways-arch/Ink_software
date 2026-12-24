@@ -3,7 +3,7 @@ import gsap from "gsap";
 import { Mic, SendHorizontal, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 
 import { api } from "../api.ts";
-import { answers, isPrivate, nextStep, PLAN, planSteps, reply, type AssistantArtist, type Plan } from "../assistant.ts";
+import { answers, isNo, isPrivate, isYes, nextStep, PLAN, planSteps, reply, type AssistantArtist, type Plan } from "../assistant.ts";
 import { Button } from "../ui.tsx";
 import { useVoice } from "../voice.ts";
 
@@ -26,6 +26,7 @@ export function Chat({
   raised,
   readForm,
   onPlan,
+  onSend,
   onGoToForm,
 }: {
   ref: Ref<ChatHandle>;
@@ -34,6 +35,7 @@ export function Chat({
   raised: boolean; // Makes room for the bar at the bottom of a phone
   readForm: () => Partial<Plan>; // What the client already filled in
   onPlan: (plan: Partial<Plan>, changed: (keyof Plan)[]) => void;
+  onSend: () => Promise<string>; // What went wrong, or ""
   onGoToForm: () => void;
 }) {
   const [messages, setMessages] = useState<{ mine: boolean; text: string; secret?: boolean }[]>([]);
@@ -123,8 +125,39 @@ export function Chat({
     }
   }
 
+  function say(text: string, spoken: boolean, then?: () => void) {
+    if (spoken) setAloud(true);
+    if (!isOpen.current) return; // Closed in the meantime
+    if (spoken || aloud) voice.speak(text, then);
+    else voice.stop();
+  }
+
+  async function send(text: string, spoken = false) {
+    if (thinking) return;
+    voice.stop();
+    setThinking(true);
+    const question = { mine: true, text };
+    setMessages([...messages, question]);
+    const problem = await onSend();
+    setThinking(false);
+    const result = problem
+      ? `${problem}\nYour request isn’t sent yet.`
+      : `Sent! ${artist.name} will reply to you on WhatsApp with a price and a date.`;
+    setMessages([...messages, question, { mine: false, text: result }]);
+    if (!problem) setPlanned(false);
+    say(result, spoken);
+  }
+
   async function answer(text: string, spoken = false) {
     if (thinking) return;
+    if (planned && canRequest && !plan) {
+      if (isYes(text)) return void send(text, spoken);
+      if (isNo(text)) {
+        const wait = "No problem. Tap “Check the form” and change what you like.";
+        setMessages([...messages, { mine: true, text }, { mine: false, text: wait }]);
+        return say(wait, spoken);
+      }
+    }
     const result = reply(artist, text, canRequest ? plan : undefined, canRequest, readForm());
     const question = { mine: true, text, secret: isPrivate(step?.key) };
     if (artist.ai && result.ai) {
@@ -136,7 +169,7 @@ export function Chat({
       const next = nextStep(artist.styles, result.plan);
       if (smart) result.answer = next ? `${smart}\n${next.ask}` : smart;
     }
-    setMessages([...messages, question, { mine: false, text: result.answer }]);
+    setMessages([...messages, question, { mine: false, text: result.answer, secret: Boolean(result.done) }]);
     setPlan(result.plan);
     if (result.question) setAsked((old) => [...old, result.question!]);
     // The form is filled in along the way, so stopping loses nothing.
@@ -145,10 +178,7 @@ export function Chat({
       onPlan(filled, (Object.keys(filled) as (keyof Plan)[]).filter((key) => filled[key] !== plan?.[key]));
       setPlanned(Boolean(result.done));
     }
-    if (spoken) setAloud(true);
-    if (!isOpen.current) return; // Closed while the AI was thinking
-    if (spoken || aloud) voice.speak(result.answer, () => spoken && result.plan && voice.listen());
-    else voice.stop();
+    say(result.aloud ?? result.answer, spoken, () => spoken && filled && voice.listen());
   }
 
   function submit(event: FormEvent) {
@@ -230,7 +260,10 @@ export function Chat({
               ) : (
                 <>
                   {canRequest && (planned ? (
-                    <Button kind="coral" onClick={() => { show(false); onGoToForm(); }}>Check and send</Button>
+                    <>
+                      <Button kind="coral" busy={thinking} onClick={() => void send("Send request")}>Send request</Button>
+                      <button type="button" onClick={() => { show(false); onGoToForm(); }}>Check the form</button>
+                    </>
                   ) : (
                     <button type="button" className="strong" onClick={() => void answer(PLAN)}>{PLAN}</button>
                   ))}

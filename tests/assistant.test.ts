@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findDay, findOption, PLAN, planSteps, reply, type Plan } from "../web/src/assistant.ts";
+import { findDay, findOption, isYes, PLAN, planSteps, reply, type Plan } from "../web/src/assistant.ts";
 import { BUDGETS, PLACES, SIZES } from "../web/src/options.ts";
 
 const artist = {
@@ -56,6 +56,14 @@ test("the assistant asks every question of the form", () => {
     fill(["a small lotus with dots", "on my neck", "about seven centimetres", "around 6 thousand", "next saturday", "my name is riya sharma", "98200 11122", "yes"]).done,
     { idea: "a small lotus with dots", placement: "Neck", size: SIZES[1], budget: BUDGETS[2], preferredDate: "2026-12-26", name: "Riya Sharma", phone: "9820011122", adult: "yes" },
   );
+});
+
+test("nothing is sent without a clear yes", () => {
+  const { answer, aloud } = fill(["lotus", "wrist", "5 cm", "5000", "2027-01-25", "Riya", "9820011122", "yes"]);
+  assert.match(answer, /Idea: lotus\nPlace: Wrist[\s\S]*25 January[\s\S]*9820011122[\s\S]*isn’t sent yet/);
+  assert.ok(!aloud!.includes("98200"), "the number isn't read aloud");
+  for (const yes of ["yes", "Yes, send it", "send", "ok please send my request"]) assert.ok(isYes(yes), yes);
+  for (const no of ["", "yes but change the size", "no", "send me photos", "okay how much"]) assert.ok(!isYes(no), no);
 });
 
 test("one sentence can answer several questions", () => {
