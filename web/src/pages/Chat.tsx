@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
 import gsap from "gsap";
+import { Link } from "react-router";
 import { Mic, SendHorizontal, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 
 import { api } from "../api.ts";
@@ -28,6 +29,7 @@ export function Chat({
   onPlan,
   onSend,
   onGoToForm,
+  room,
 }: {
   ref: Ref<ChatHandle>;
   artist: AssistantArtist & { slug: string; ai: boolean };
@@ -37,6 +39,7 @@ export function Chat({
   onPlan: (plan: Partial<Plan>, changed: (keyof Plan)[]) => void;
   onSend: () => Promise<string>; // What went wrong, or ""
   onGoToForm: () => void;
+  room: string; // The end of the private link, once the request is sent
 }) {
   const [messages, setMessages] = useState<{ mine: boolean; text: string; secret?: boolean }[]>([]);
   const [open, setOpen] = useState(false);
@@ -142,7 +145,7 @@ export function Chat({
     setThinking(false);
     const result = problem
       ? `${problem}\nYour request isn’t sent yet.`
-      : `Sent! ${artist.name} will reply to you on WhatsApp with a price and a date.`;
+      : `Sent! ${artist.name} will reply to you on WhatsApp with a price and a date. Want to see the tattoo on you first? Open your Design Room and add a photo of the spot.`;
     setMessages([...messages, question, { mine: false, text: result }]);
     if (!problem) setPlanned(false);
     say(result, spoken);
@@ -259,6 +262,7 @@ export function Chat({
                 </>
               ) : (
                 <>
+                  {room && <Link className="button button--coral" to={`/room/${room}`}>Open your Design Room</Link>}
                   {canRequest && (planned ? (
                     <>
                       <Button kind="coral" busy={thinking} onClick={() => void send("Send request")}>Send request</Button>

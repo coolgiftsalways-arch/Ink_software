@@ -410,7 +410,7 @@ export default function Booking() {
         )}
       </div>
 
-      <Chat ref={chat} artist={artist} canRequest={!sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} />
+      <Chat ref={chat} artist={artist} canRequest={!sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} room={room} />
 
       {buttonNeeded && !sent && (
         <div className="sticky-cta">
