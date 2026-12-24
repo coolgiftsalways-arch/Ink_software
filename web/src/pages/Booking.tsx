@@ -9,6 +9,7 @@ import { api, ApiError, rupees, type Photo, type PortfolioDetails } from "../api
 import { NOT_SURE, type Plan } from "../assistant.ts";
 import { BUDGETS, SIZES } from "../options.ts";
 import { photoUrl } from "../photo.ts";
+import { savedRoom, saveRoom } from "../room/saved.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
 import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
@@ -79,6 +80,7 @@ export default function Booking() {
     api<Artist>(path)
       .then((data) => {
         setArtist(data);
+        setRoom(savedRoom(data.slug));
         document.title = `${data.name}, tattoo artist in ${data.city}`;
       })
       .catch((loadError: ApiError) => setMissing(loadError.message));
@@ -164,6 +166,7 @@ export default function Booking() {
         body: { ...Object.fromEntries(values), adult: values.has("adult") },
       });
       setRoom(room ?? "");
+      if (room && artist) saveRoom(artist.slug, room);
       setSent(true);
       request.current?.scrollIntoView();
       return "";
@@ -230,6 +233,7 @@ export default function Booking() {
             </div>
             <div className="actions" data-reveal>
               <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
+              {room && <Link className="button button--dark" to={`/room/${room}`}>My Design Room</Link>}
               {artist.instagram && (
                 <a className="button button--light" href={`https://www.instagram.com/${artist.instagram}/`} target="_blank" rel="noopener noreferrer">
                   Instagram
@@ -334,6 +338,7 @@ export default function Booking() {
                   <>
                     <p><strong>Want to see it on you first?</strong> Add a photo of the spot, and chat with {name} about the design.</p>
                     <Link className="button button--coral" to={`/room/${room}`}>Open your Design Room</Link>
+                    <small>To come back later, open this page again in this browser and tap “My Design Room”.</small>
                   </>
                 )}
               </div>

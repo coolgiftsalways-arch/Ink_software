@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { api, type Enquiry } from "../api.ts";
 import { PhotoError, prepareRoomPhoto } from "../photo.ts";
 import { Compose, type Act, type AddPhoto } from "../room/Compose.tsx";
+import { saveRoom } from "../room/saved.ts";
 import { Stage } from "../room/Stage.tsx";
 import { Talk } from "../room/Talk.tsx";
 import type { RoomData } from "../room/types.ts";
@@ -161,6 +162,10 @@ export function ClientRoom() {
   useEffect(() => {
     document.title = name ? `Design Room | ${name}` : "Design Room";
   }, [name]);
+  const slug = room && "side" in room ? room.slug : "";
+  useEffect(() => {
+    if (slug) saveRoom(slug, token);
+  }, [slug, token]);
 
   async function open(event: FormEvent) {
     event.preventDefault();
@@ -200,7 +205,14 @@ export function ClientRoom() {
           <h1>Design Room</h1>
           <p>You and <Link to={`/book/${room.slug}`}>{room.studioName}</Link></p>
         </div>
+        <WhatsApp
+          kind="light"
+          phone=""
+          text={`My Design Room with ${room.studioName}: ${window.location.href}`}
+          label="Save the link on WhatsApp"
+        />
       </header>
+      <p className="room-save">To come back later, save the link in a chat with yourself, or tap “My Design Room” on the page of {room.studioName} in this browser.</p>
       <Notice>{error}</Notice>
       <RoomView room={room} path={path} act={act} addPhoto={addPhoto} />
     </main>

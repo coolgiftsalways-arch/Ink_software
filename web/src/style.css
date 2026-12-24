@@ -759,6 +759,7 @@ textarea.input { resize: vertical; }
 .room-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .main .room-head h1, .room-head h1 { margin: 0 0 4px; }
 .room-head p { color: var(--muted); overflow-wrap: anywhere; }
+.room-save { margin-bottom: 14px; color: var(--muted); font-size: 14px; }
 .room-locked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .room-door { display: grid; justify-items: center; align-content: start; gap: 26px; min-height: 100dvh; padding: 12vh 18px 30px; background: var(--ink); }
 .room-door > .logo { color: #fff; }
