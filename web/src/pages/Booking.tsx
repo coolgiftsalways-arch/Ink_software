@@ -5,10 +5,11 @@ import { useParams } from "react-router";
 import { CircleCheck, Clock, IndianRupee, MapPin, X } from "lucide-react";
 
 import { api, ApiError, rupees, type Photo, type PortfolioDetails } from "../api.ts";
+import { NOT_SURE, WRITE_LATER, type Plan } from "../assistant.ts";
 import { BUDGETS, SIZES } from "../options.ts";
 import { photoUrl } from "../photo.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
-import { Chat, type Plan } from "./Chat.tsx";
+import { Chat } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -121,12 +122,15 @@ export default function Booking() {
   const goToForm = () => goTo(request.current);
 
   /* Answers from the chat. Never replaces an idea somebody already wrote. */
-  function fillIn({ style: wanted, placement, size, budget }: Plan) {
+  function fillIn({ style: wanted, placement, size, budget, idea: described }: Plan) {
     if (!form.current) return;
     const field = (name: string) =>
       form.current!.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
     const idea = field("idea");
-    if (!idea.value.trim() && wanted !== "Not sure yet") idea.value = `${wanted} tattoo: `;
+    if (!idea.value.trim()) {
+      const start = wanted === NOT_SURE ? "" : `${wanted} tattoo: `;
+      idea.value = start + (described === WRITE_LATER ? "" : described);
+    }
     if (placement !== "Somewhere else") field("placement").value = placement;
     field("size").value = size;
     field("budget").value = budget;

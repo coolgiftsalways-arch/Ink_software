@@ -51,8 +51,10 @@ fails if a table has no row-level security.
   artist and about 0.5 MB each. Supabase's free plan holds 500 MB in total. Before
   many artists join, move `photo_files` to file storage: only
   `server/routes/portfolio.ts` reads and writes it.
-- The chat on the page (`web/src/pages/Chat.tsx`) shows fixed answers, not AI: general
-  advice, the artist's details, and up to 6 questions the artist adds themselves.
+- Clients can speak, type or tap in the assistant on the page. It is not AI:
+  `web/src/assistant.ts` looks for words it knows and gives a fixed answer. Artists
+  can add up to 6 questions. `web/src/voice.ts` listens and speaks with the browser's
+  own speech service, so there is no account or cost. It needs https (or localhost).
 - On the live site, `server/share.ts` adds the artist's name and photo to the page
   for WhatsApp previews and Google. `npm run dev` does not do this.
 
