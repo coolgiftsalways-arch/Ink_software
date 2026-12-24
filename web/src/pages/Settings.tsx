@@ -161,9 +161,12 @@ export default function Settings() {
     <div className="settings" ref={scope}>
       <h1>Settings</h1>
       <section className="card phone-only" data-reveal>
-        <h2>Automatic messages</h2>
-        <p>Choose which WhatsApp messages Ink Studio sends for you.</p>
-        <Link className="button button--light" to="/automations">Open automations</Link>
+        <h2>Automations and stats</h2>
+        <p>Choose which WhatsApp messages Ink Studio sends for you, or see your numbers.</p>
+        <div className="actions">
+          <Link className="button button--light" to="/automations">Open automations</Link>
+          <Link className="button button--light" to="/stats">Open stats</Link>
+        </div>
       </section>
       <section className="card" data-reveal>
         <h2>Your studio</h2>

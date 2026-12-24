@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useOutletContext } from "react-router";
-import { CalendarDays, ClipboardList, Images, MessagesSquare, Settings as SettingsIcon, Zap } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, Images, MessagesSquare, Settings as SettingsIcon, Zap } from "lucide-react";
 
 import { api, ApiError, LOGGED_OUT, type Studio } from "./api.ts";
 import { Login, ResetPassword, SignUp } from "./pages/Auth.tsx";
@@ -13,6 +13,7 @@ import MyChats from "./pages/MyChats.tsx";
 import MyPage from "./pages/MyPage.tsx";
 import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
 import Settings from "./pages/Settings.tsx";
+import StatsPage from "./pages/Stats.tsx";
 import { Button, Loading, Logo, Notice } from "./ui.tsx";
 
 interface StudioContext {
@@ -98,6 +99,9 @@ function StudioApp() {
         <NavLink className="wide-only" to="/automations">
           <Zap size={21} aria-hidden="true" /> Automations
         </NavLink>
+        <NavLink className="wide-only" to="/stats">
+          <BarChart3 size={21} aria-hidden="true" /> Stats
+        </NavLink>
         <NavLink to="/settings">
           <SettingsIcon size={21} aria-hidden="true" /> Settings
         </NavLink>
@@ -139,6 +143,7 @@ export default function App() {
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/my-page" element={<MyPage />} />
         <Route path="/automations" element={<Automations />} />
+        <Route path="/stats" element={<StatsPage />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<NotFound />} />

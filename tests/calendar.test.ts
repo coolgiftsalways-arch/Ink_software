@@ -160,3 +160,41 @@ test("a last-minute booking gets no extra reminder", async () => {
   const reminderPassed = new Date() > at(indiaDay(), "10:00");
   assert.equal(planned, reminderPassed ? 1 : 2);
 });
+
+test("this week and the month's numbers count a booking", async () => {
+  const day = indiaDay(new Date(), 1);
+  const before = (await asha.send("GET", `/stats?month=${day.slice(0, 7)}`)).data;
+  await book(await quoted(), booking({ day, time: "15:00" }));
+  const { data } = await asha.send("GET", `/stats?month=${day.slice(0, 7)}`);
+  assert.equal(data.bookings, before.bookings + 1);
+  assert.equal(data.trend.length, 12);
+  assert.equal(data.trend.at(-1).bookings, data.bookings);
+
+  const { thisWeek } = (await asha.send("GET", "/schedule")).data;
+  const inWeek = day >= thisWeek.from && day <= thisWeek.to;
+  assert.equal(thisWeek.appointments.some((item: any) => indiaDay(new Date(item.startsAt)) === day), inWeek);
+  assert.deepEqual((await kabir.send("GET", "/schedule")).data.thisWeek.appointments, []);
+  const own = (await kabir.send("GET", "/enquiries")).data.enquiries.length;
+  assert.equal((await kabir.send("GET", "/stats")).data.enquiries.total, own);
+  assert.equal((await asha.send("GET", "/stats?month=2026-13")).status, 400);
+});
+
+test("deleting an enquiry deletes everything in it, but only your own", async () => {
+  const wish = booking({ time: "19:00" });
+  const path = await quoted();
+  await book(path, wish);
+  const room = path.replace("/enquiries/", "/rooms/");
+  await asha.send("POST", `${room}/messages`, { text: "Hello" });
+  const planned = [...app.jobs.keys()];
+
+  assert.equal((await kabir.send("DELETE", path)).status, 404);
+  assert.equal((await asha.send("GET", path)).status, 200);
+  assert.equal((await asha.send("DELETE", path)).status, 200);
+
+  assert.equal((await asha.send("GET", path)).status, 404);
+  assert.equal((await asha.send("GET", room)).status, 404);
+  assert.ok(!(await calendar(wish.day)).some((item: any) => path.endsWith(item.enquiryId)));
+  // Messages that were already planned don't go out.
+  for (const index of planned) await run(index, at(wish.day, "10:00"));
+  assert.equal(sent.length, 0);
+});

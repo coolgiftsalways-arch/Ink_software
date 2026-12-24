@@ -83,6 +83,7 @@ the page is `web/src/pages/Room.tsx` with its parts in `web/src/room/`.
 - Placing a design is done in the browser (`web/src/room/OnSkin.tsx`). It costs nothing.
 - **Inbox** (`web/src/pages/Inbox.tsx`) lists all these chats. It is the same chat as in
   the room. WhatsApp messages don't appear there.
+- Deleting an enquiry also deletes its Design Room, with the chat and photos.
 - Clients are not told automatically about new messages yet. The artist taps **Tell
   them on WhatsApp**.
 - Mention the body photos in your privacy policy.

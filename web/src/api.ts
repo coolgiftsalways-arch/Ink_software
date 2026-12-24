@@ -111,6 +111,24 @@ export interface Appointment {
   isDone: boolean;
 }
 
+export interface Schedule {
+  thisWeek: { from: string; to: string; appointments: Appointment[] };
+  lastWeek: { from: string; to: string; appointments: Appointment[] };
+}
+
+export interface Stats {
+  month: string;
+  glance: {
+    week: { from: string; to: string; enquiries: number; sessions: number };
+    lastWeek: { from: string; to: string; enquiries: number; sessions: number };
+    thisMonth: { month: string; enquiries: number; sessions: number };
+    lastMonth: { month: string; enquiries: number; sessions: number };
+  };
+  enquiries: { total: number; new: number; quoted: number; booked: number; completed: number; declined: number };
+  bookings: number;
+  trend: { month: string; enquiries: number; bookings: number }[];
+}
+
 export interface AutoMessage {
   id: string;
   title: string;

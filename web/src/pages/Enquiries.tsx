@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useOutletContext, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Bell, Brush, MessagesSquare, MousePointerClick, Phone } from "lucide-react";
+import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router";
+import { ArrowLeft, Bell, Brush, MessagesSquare, MousePointerClick, Phone, Trash2 } from "lucide-react";
 
 import {
+  addDays,
   api,
   clock,
   dateTime,
   indiaDay,
   longDay,
   rupees,
+  type Schedule,
   STATUS_LABELS,
   timeAgo,
   type Enquiry,
@@ -19,6 +21,7 @@ import {
 import { useStudio } from "../App.tsx";
 import { photoUrl } from "../photo.ts";
 import { Button, Loading, Notice, useReveal } from "../ui.tsx";
+import Bookings from "./Bookings.tsx";
 import { AppointmentForm } from "./Appointment.tsx";
 import { AutoMessages, firstName, QuoteForm, WhatsApp } from "./Quote.tsx";
 import { ShareLink } from "./Settings.tsx";
@@ -36,6 +39,157 @@ function Badge({ status }: { status: Status }) {
   return <span className={`badge badge--${status}`}>{STATUS_LABELS[status]}</span>;
 }
 
+const shortDay = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  });
+
+/* This week's bookings, refreshed with the list. */
+function useSchedule() {
+  const [schedule, setSchedule] = useState<Schedule>();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      api<Schedule>("/schedule", { signal: controller.signal })
+        .then(setSchedule)
+        .catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, REFRESH_MS);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
+
+  return schedule;
+}
+
+/* What needs doing today: follow-ups, and bookings at what time. */
+function TodayBanner({ due, schedule }: { due: number; schedule?: Schedule }) {
+  const [waiting, setWaiting] = useState<EnquiryRow[]>([]);
+
+  // New requests the artist has not answered for over a day.
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = () => {
+      if (document.visibilityState !== "visible") return;
+      api<{ enquiries: EnquiryRow[] }>("/enquiries?status=new", { signal: controller.signal })
+        .then((data) =>
+          setWaiting(data.enquiries.filter((row) => Date.now() - Date.parse(row.createdAt) > 24 * 3_600_000)),
+        )
+        .catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, REFRESH_MS);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
+
+  if (!schedule) return null;
+  const today = indiaDay();
+  const bookings = schedule.thisWeek.appointments.filter(
+    (appointment) => indiaDay(appointment.startsAt) === today,
+  );
+
+  return (
+    <section className="today" aria-label="Today">
+      <h2>Today</h2>
+      {!due && bookings.length === 0 && <p className="none">No follow-ups and no bookings today.</p>}
+      {due > 0 && (
+        <p>
+          <Link className="alert" to="?status=due">
+            {due} {due === 1 ? "follow-up" : "follow-ups"} due
+          </Link>
+        </p>
+      )}
+      {bookings.length > 0 && (
+        <ul>
+          {bookings.map((appointment) => (
+            <li key={appointment.enquiryId}>
+              <strong>{clock(appointment.startsAt)}</strong> {appointment.clientName}
+              <span className="muted"> · {appointment.idea}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {waiting.length > 0 && (
+        <div className="waiting">
+          <p>
+            <strong>
+              {waiting.length} {waiting.length === 1 ? "request has" : "requests have"} waited over 24 hours.
+            </strong>{" "}
+            Did you talk to them? Update their status.
+          </p>
+          <ul>
+            {waiting.map((row) => (
+              <li key={row.id}>
+                <Link to={`/enquiries/${row.id}`}>
+                  {row.clientName} · {row.idea} · {timeAgo(row.createdAt)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* Everyone booked this week, with the day and time. Refreshes with the list. */
+function Upcoming({ schedule }: { schedule?: Schedule }) {
+  if (!schedule) return null;
+  const today = indiaDay();
+  const tomorrow = addDays(today, 1);
+  const { from, to, appointments } = schedule.thisWeek;
+
+  return (
+    <section className="upcoming" aria-label="This week">
+      <div className="week">
+        <strong>{appointments.length}</strong>
+        <span>
+          {appointments.length === 1 ? "booking" : "bookings"} this week
+          <small>
+            {shortDay(from)} – {shortDay(to)}
+          </small>
+        </span>
+      </div>
+      {appointments.length === 0 ? (
+        <p className="none">Nobody booked this week.</p>
+      ) : (
+        <ul>
+          {appointments.map((appointment) => {
+            const day = indiaDay(appointment.startsAt);
+            const when = day === today ? "Today" : day === tomorrow ? "Tomorrow" : longDay(day);
+            return (
+              <li key={appointment.enquiryId}>
+                <Link to={`/enquiries/${appointment.enquiryId}`}>
+                  <span className="up-when">
+                    <strong>{clock(appointment.startsAt)}</strong>
+                    <span>{when}</span>
+                  </span>
+                  <span className="up-who">{appointment.clientName}</span>
+                  <span className="row-idea">{appointment.idea}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /* Keeps rows the artist already has, with the newest version of each. */
 function merge(old: EnquiryRow[], fresh: EnquiryRow[]) {
   const rows = new Map([...old, ...fresh].map((row) => [row.id, row]));
@@ -50,8 +204,12 @@ export default function Enquiries() {
   const [page, setPage] = useState<Page & { status: string }>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [askDelete, setAskDelete] = useState("");
+  const [deleting, setDeleting] = useState("");
+  const navigate = useNavigate();
   const ready = page?.status === status;
   const scope = useReveal<HTMLDivElement>(`${ready}-${status}`);
+  const schedule = useSchedule();
 
   const query = status ? `status=${encodeURIComponent(status)}` : "";
 
@@ -103,6 +261,24 @@ export default function Enquiries() {
     const todo = waiting + due;
     document.title = `${todo ? `(${todo}) ` : ""}Enquiries | Ink Studio`;
   }, [waiting, due]);
+
+  async function removeEnquiry(row: EnquiryRow) {
+    setDeleting(row.id);
+    setError("");
+    try {
+      await api(`/enquiries/${row.id}`, { method: "DELETE" });
+      setPage((old) =>
+        old && { ...old, enquiries: old.enquiries.filter((item) => item.id !== row.id) },
+      );
+      if (id === row.id) navigate({ pathname: "/enquiries", search: params.toString() });
+      void refresh();
+    } catch (deleteError) {
+      setError((deleteError as Error).message);
+    } finally {
+      setDeleting("");
+      setAskDelete("");
+    }
+  }
 
   async function showMore() {
     const last = page?.enquiries.at(-1);
@@ -160,6 +336,10 @@ export default function Enquiries() {
     <div className={`inbox ${id ? "inbox--open" : ""}`}>
       <section className="inbox-list" ref={scope}>
         <h1>Enquiries</h1>
+        <p className="studio-line">
+          Logged in as <strong>{studio.name}</strong>. Your booking link is <code>/book/{studio.slug}</code>.
+        </p>
+        <TodayBanner due={due} schedule={schedule} />
         <div className="filters" role="group" aria-label="Filter">
           {filters.map(([value, label, amount]) => (
             <button
@@ -172,6 +352,8 @@ export default function Enquiries() {
             </button>
           ))}
         </div>
+        <Upcoming schedule={schedule} />
+        <Bookings />
         <Notice>{error}</Notice>
         {!ready && !error && <Loading />}
         {ready && page.enquiries.length === 0 && (
@@ -197,6 +379,28 @@ export default function Enquiries() {
                     <time dateTime={row.createdAt}>{timeAgo(row.createdAt)}</time>
                   </span>
                 </NavLink>
+                <div className="row-actions">
+                  {askDelete === row.id ? (
+                    <>
+                      <span>Delete this enquiry for good, with its booking, chat and photos?</span>
+                      <button
+                        type="button"
+                        className="row-delete danger"
+                        disabled={deleting === row.id}
+                        onClick={() => void removeEnquiry(row)}
+                      >
+                        {deleting === row.id ? "Deleting…" : "Yes, delete"}
+                      </button>
+                      <button type="button" className="row-delete" onClick={() => setAskDelete("")}>
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className="row-delete" onClick={() => setAskDelete(row.id)}>
+                      <Trash2 size={14} aria-hidden="true" /> Delete
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

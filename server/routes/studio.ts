@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, isNotNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, isNotNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 
@@ -505,6 +505,164 @@ export function studioRoutes(
     });
   });
 
+  /* What the artist should see first: the next bookings, and how many fall
+     this week (Monday to Sunday, India time). */
+  router.get("/schedule", async (req, res) => {
+    const { studioId } = req.session;
+    const now = new Date();
+    const sinceMonday = (new Date(`${indiaDay(now)}T00:00:00Z`).getUTCDay() + 6) % 7;
+    const monday = indiaDay(now, -sinceMonday);
+    const sunday = indiaDay(now, 6 - sinceMonday);
+    const weekStart = indiaTime(monday, 0);
+    const weekEnd = new Date(weekStart.getTime() + 7 * 86_400_000);
+
+    const lastMonday = indiaDay(now, -sinceMonday - 7);
+    const lastSunday = indiaDay(now, -sinceMonday - 1);
+    const { week, lastWeek } = await withStudio(db, studioId, async (tx) => ({
+      week: await readAppointments(tx, studioId, weekStart, weekEnd),
+      lastWeek: await readAppointments(tx, studioId, indiaTime(lastMonday, 0), weekStart),
+    }));
+    res.json({
+      thisWeek: { from: monday, to: sunday, appointments: week },
+      lastWeek: { from: lastMonday, to: lastSunday, appointments: lastWeek },
+    });
+  });
+
+  const shiftMonth = (month: string, step: number) => {
+    const date = new Date(`${month}-01T00:00:00Z`);
+    date.setUTCMonth(date.getUTCMonth() + step);
+    return date.toISOString().slice(0, 7);
+  };
+
+  const statsQuery = z.object({
+    month: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/, "That month doesn’t exist.").optional(),
+  });
+
+  /* The numbers for one month, and the twelve months up to it. */
+  router.get("/stats", async (req, res) => {
+    const { studioId } = req.session;
+    const month = parse(statsQuery, req.query).month ?? indiaDay().slice(0, 7);
+    const nextMonth = new Date(`${month}-01T00:00:00Z`);
+    nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1);
+    const start = indiaTime(`${month}-01`, 0);
+    const end = indiaTime(`${nextMonth.toISOString().slice(0, 7)}-01`, 0);
+    const firstOfTrend = new Date(`${month}-01T00:00:00Z`);
+    firstOfTrend.setUTCMonth(firstOfTrend.getUTCMonth() - 11);
+    const since = indiaTime(`${firstOfTrend.toISOString().slice(0, 7)}-01`, 0);
+
+    const data = await withStudio(db, studioId, async (tx) => ({
+      byStatus: await tx
+        .select({ status: enquiries.status, total: count() })
+        .from(enquiries)
+        .where(
+          and(
+            eq(enquiries.studioId, studioId),
+            gte(enquiries.createdAt, start),
+            lt(enquiries.createdAt, end),
+          ),
+        )
+        .groupBy(enquiries.status),
+      created: await tx
+        .select({ createdAt: enquiries.createdAt })
+        .from(enquiries)
+        .where(
+          and(
+            eq(enquiries.studioId, studioId),
+            gte(enquiries.createdAt, since),
+            lt(enquiries.createdAt, end),
+          ),
+        ),
+      sessions: await tx
+        .select({ startsAt: appointments.startsAt })
+        .from(appointments)
+        .where(
+          and(
+            eq(appointments.studioId, studioId),
+            gte(appointments.startsAt, since),
+            lt(appointments.startsAt, end),
+          ),
+        ),
+    }));
+
+    const counts = { new: 0, quoted: 0, booked: 0, completed: 0, declined: 0 };
+    for (const row of data.byStatus) counts[row.status] = Number(row.total);
+    const trend = Array.from({ length: 12 }, (_, index) => {
+      const date = new Date(firstOfTrend);
+      date.setUTCMonth(date.getUTCMonth() + index);
+      return { month: date.toISOString().slice(0, 7), enquiries: 0, bookings: 0 };
+    });
+    const byMonth = new Map(trend.map((item) => [item.month, item]));
+    for (const row of data.created) {
+      const item = byMonth.get(indiaDay(row.createdAt).slice(0, 7));
+      if (item) item.enquiries += 1;
+    }
+    for (const row of data.sessions) {
+      const item = byMonth.get(indiaDay(row.startsAt).slice(0, 7));
+      if (item) item.bookings += 1;
+    }
+    /* Always relative to today, whatever month is being looked at. */
+    const today = indiaDay();
+    const thisMonth = today.slice(0, 7);
+    const lastMonth = shiftMonth(thisMonth, -1);
+    const sinceMonday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
+    const weekFrom = indiaDay(new Date(), -sinceMonday);
+    const weekTo = indiaDay(new Date(), 6 - sinceMonday);
+    const weekEnd = new Date(indiaTime(weekFrom, 0).getTime() + 7 * 86_400_000);
+    const glanceStart = indiaTime(`${lastMonth}-01`, 0);
+    const glanceEnd = new Date(
+      Math.max(indiaTime(`${shiftMonth(thisMonth, 1)}-01`, 0).getTime(), weekEnd.getTime()),
+    );
+    const recent = await withStudio(db, studioId, async (tx) => ({
+      created: await tx
+        .select({ at: enquiries.createdAt })
+        .from(enquiries)
+        .where(
+          and(
+            eq(enquiries.studioId, studioId),
+            gte(enquiries.createdAt, glanceStart),
+            lt(enquiries.createdAt, glanceEnd),
+          ),
+        ),
+      sessions: await tx
+        .select({ at: appointments.startsAt })
+        .from(appointments)
+        .where(
+          and(
+            eq(appointments.studioId, studioId),
+            gte(appointments.startsAt, glanceStart),
+            lt(appointments.startsAt, glanceEnd),
+          ),
+        ),
+    }));
+    const lastWeekFrom = indiaDay(new Date(), -sinceMonday - 7);
+    const lastWeekTo = indiaDay(new Date(), -sinceMonday - 1);
+    const glance = {
+      week: { from: weekFrom, to: weekTo, enquiries: 0, sessions: 0 },
+      lastWeek: { from: lastWeekFrom, to: lastWeekTo, enquiries: 0, sessions: 0 },
+      thisMonth: { month: thisMonth, enquiries: 0, sessions: 0 },
+      lastMonth: { month: lastMonth, enquiries: 0, sessions: 0 },
+    };
+    const tally = (rows: { at: Date }[], field: "enquiries" | "sessions") => {
+      for (const row of rows) {
+        const day = indiaDay(row.at);
+        if (day.startsWith(thisMonth)) glance.thisMonth[field] += 1;
+        if (day.startsWith(lastMonth)) glance.lastMonth[field] += 1;
+        if (day >= weekFrom && day <= weekTo) glance.week[field] += 1;
+        if (day >= lastWeekFrom && day <= lastWeekTo) glance.lastWeek[field] += 1;
+      }
+    };
+    tally(recent.created, "enquiries");
+    tally(recent.sessions, "sessions");
+
+    res.json({
+      glance,
+      month,
+      enquiries: { total: Object.values(counts).reduce((sum, n) => sum + n, 0), ...counts },
+      bookings: data.sessions.filter((row) => indiaDay(row.startsAt).startsWith(month)).length,
+      trend,
+    });
+  });
+
   /* Books a date, or changes it. An overlap is only a warning: the artist
      may have a reason, so they can book it anyway. */
   router.put("/enquiries/:id/booking", async (req, res) => {
@@ -626,6 +784,23 @@ export function studioRoutes(
       return readEnquiry(tx, studioId, id);
     });
     res.json({ enquiry });
+  });
+
+  /* Deletes an enquiry with its quotes, messages, booking, history and Design
+     Room. The client stays. */
+  router.delete("/enquiries/:id", async (req, res) => {
+    const { studioId, userId } = req.session;
+    const id = enquiryId(req.params.id);
+    await withStudio(db, studioId, async (tx) => {
+      await lockEnquiry(tx, studioId, id);
+      await tx
+        .insert(auditLog)
+        .values({ studioId, userId, action: "deleted_enquiry" });
+      await tx
+        .delete(enquiries)
+        .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, id)));
+    });
+    res.json({ ok: true });
   });
 
   /* ---------- Automatic messages ---------- */

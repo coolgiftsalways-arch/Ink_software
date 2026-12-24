@@ -25,6 +25,18 @@ function saveToEnv(name: string, value: string) {
   );
 }
 
+/* The delete button and the Design Room were made at the same time. A database
+   that got the first one alone would skip the older Design Room tables, so
+   it forgets that step and gets both in order. Doing it twice is harmless. */
+async function fixOrder(pool: ReturnType<typeof createPool>) {
+  const { rows } = await pool.query("SELECT to_regclass('drizzle.__drizzle_migrations') AS steps");
+  if (!rows[0].steps) return;
+  await pool.query(
+    `DELETE FROM drizzle.__drizzle_migrations
+     WHERE created_at = 1798116000000 AND to_regclass('public.rooms') IS NULL`,
+  );
+}
+
 /* A new user can take a few seconds to work through Supabase's pooler. */
 async function checkAppLogin() {
   const url = /^DATABASE_URL=(.+)$/m.exec(fs.readFileSync(ENV_FILE, "utf8"))?.[1];
@@ -79,6 +91,7 @@ async function setup() {
       saveToEnv("DATABASE_URL", url.toString());
       console.log("✅ Limited database user ready. DATABASE_URL saved in .env");
     }
+    await fixOrder(pool);
     await migrate(drizzle(pool), { migrationsFolder: "database/migrations" });
     await setUpQueue(pool);
     console.log("✅ Tables are up to date");

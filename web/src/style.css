@@ -1,4 +1,5 @@
 :root {
+  --radius: 14px;
   --ink: #12161d;
   --ink-soft: #232934;
   --paper: #f3f1ea;
@@ -876,3 +877,253 @@ textarea.input { resize: vertical; }
 .chat-lines .row-idea { min-width: 0; }
 .my-chats footer { display: grid; justify-items: center; gap: 4px; margin-top: 8px; text-align: center; }
 .my-chats footer .link { justify-self: center; }
+
+
+/* Schedule at the top of the enquiries list */
+.upcoming {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.week { display: flex; align-items: center; gap: 14px; font-weight: 600; }
+.week strong {
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--peach);
+  font-size: 26px;
+  line-height: 1;
+}
+.week span { display: grid; gap: 2px; }
+.week small { color: var(--muted); font-size: 14px; font-weight: 400; }
+.upcoming h2 { font-size: 14px; color: var(--muted); font-weight: 600; }
+.upcoming ul { display: grid; gap: 8px; margin: 0; }
+.upcoming li a {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-decoration: none;
+}
+.upcoming li a:hover { border-color: #a9a598; }
+.up-when { display: flex; gap: 8px; align-items: baseline; color: var(--muted); font-size: 14px; }
+.up-when strong { color: var(--ink); font-size: 15px; }
+.up-who { font-weight: 600; }
+.upcoming .none { color: var(--muted); font-size: 14px; }
+
+/* Bookings calendar in the enquiries list */
+.bookings {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.bookings header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bookings header h3 { font-size: 22px; }
+.bookings header > div { display: flex; gap: 6px; }
+.bookings header .button { padding: 6px 10px; }
+.bookings .week-count { color: var(--muted); font-size: 14px; }
+.bookings .none { color: var(--muted); font-size: 14px; }
+
+.bk-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.bk-month > span { padding: 2px 0; color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; }
+.bk-month button {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 54px;
+  padding: 5px;
+  background: var(--paper);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  text-align: left;
+}
+.bk-month button:hover { border-color: #a9a598; }
+.bk-month .outside { background: none; color: var(--muted); }
+.bk-month .booked { background: #fdf0e6; }
+.bk-month b { font-size: 14px; }
+.bk-month [aria-current] b { color: var(--coral); }
+.bk-month [aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.bk-month i {
+  display: block;
+  overflow: hidden;
+  padding: 0 4px;
+  background: var(--peach);
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bk-strip { display: none; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.bk-strip button {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 8px 0;
+  background: var(--paper);
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+.bk-strip span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.bk-strip b { font-size: 18px; }
+.bk-strip small { min-height: 14px; font-size: 11px; font-weight: 600; overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.bk-strip .booked { background: var(--peach); }
+.bk-strip [aria-current] b { color: var(--coral); }
+.bk-strip [aria-pressed="true"] { border-color: var(--ink); }
+
+.bk-day h4 { margin-bottom: 8px; font-size: 15px; }
+.bk-day ul { display: grid; gap: 8px; margin: 0; }
+.bk-day li a {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-decoration: none;
+}
+.bk-day li a:hover { border-color: #a9a598; }
+.bk-day time strong { color: var(--green); }
+.bk-day .who { font-weight: 600; }
+.bk-day small { color: var(--muted); }
+
+@media (max-width: 899px) {
+  .bk-month { display: none; }
+  .bk-strip { display: grid; }
+}
+
+/* Calendar switch: closed by default so the page stays simple */
+.bk-toggle {
+  justify-self: start;
+  padding: 10px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.bk-toggle:hover { border-color: #a9a598; }
+
+/* Today banner at the top of the enquiries list */
+.today {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.today h2 { font-size: 14px; color: var(--muted); font-weight: 600; }
+.today p { font-size: 15px; }
+.today .alert {
+  display: inline-block;
+  padding: 7px 12px;
+  background: var(--peach);
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.today ul { display: grid; gap: 4px; margin: 0; }
+.today li { font-size: 15px; }
+.today .muted, .today .none { color: var(--muted); font-size: 14px; }
+
+/* Which studio is logged in, and its booking link */
+.studio-line { margin: -4px 0 12px; color: var(--muted); font-size: 14px; }
+.studio-line strong { color: var(--ink); }
+.studio-line code { overflow-wrap: anywhere; font-size: 13px; }
+
+/* Stats page */
+.stats { display: grid; gap: 22px; max-width: 980px; }
+.stats header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stats header h1 { font-size: 40px; }
+.stats header div { display: flex; gap: 6px; }
+.stat-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .stat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat-cards div {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.stat-cards strong { font-size: 34px; line-height: 1; }
+.stat-cards span { color: var(--muted); font-size: 14px; }
+.trend { display: grid; gap: 10px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.trend h2 { font-size: 16px; }
+.legend { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.bar-enquiries { background: var(--peach); }
+.bar-bookings { background: var(--coral); }
+.trend-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; height: 220px; }
+.trend-col { display: grid; grid-template-rows: 1fr auto; gap: 6px; min-width: 0; }
+.trend-pair { display: flex; align-items: flex-end; gap: 2px; min-height: 0; }
+.trend-pair i { flex: 1; min-height: 2px; border-radius: 4px 4px 0 0; }
+.trend-col span { color: var(--muted); font-size: 12px; text-align: center; }
+.trend-col.current span { color: var(--ink); font-weight: 700; }
+
+/* At a glance: this week, this month, last month */
+.glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.glance-card { display: grid; gap: 4px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.glance-card > span { font-weight: 700; }
+.glance-card > small { color: var(--muted); font-size: 13px; }
+.glance-card > div { display: grid; gap: 4px; margin-top: 8px; }
+.glance-card p { font-size: 15px; color: var(--muted); }
+.glance-card p strong { color: var(--ink); font-size: 22px; margin-right: 4px; }
+@media (max-width: 900px) { .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .glance { grid-template-columns: 1fr; } }
+
+/* This week's bookings, opened from the This week card */
+.glance-button { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.glance-button:hover { border-color: #a9a598; }
+.glance-button[aria-expanded="true"] { border-color: var(--ink); }
+.week-list { display: grid; gap: 10px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.week-list h2 { font-size: 16px; }
+.week-list ul { display: grid; gap: 8px; margin: 0; }
+.week-list li a {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-decoration: none;
+}
+.week-list li a:hover { border-color: #a9a598; }
+.week-list strong { color: var(--ink); }
+.week-list .time { color: var(--green); font-weight: 700; }
+.week-list .who { font-weight: 600; }
+.week-list small { color: var(--muted); }
+.week-list .none { color: var(--muted); font-size: 14px; }
+
+.stats .hint { margin: 0; padding: 0; background: none; border: 0; color: var(--muted); font-size: 14px; text-align: left; }
+
+/* Requests waiting for an answer for over a day */
+.today .waiting { display: grid; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.today .waiting p { font-size: 14px; color: var(--muted); }
+.today .waiting p strong { color: var(--ink); }
+.today .waiting li a { display: block; padding: 0; background: none; border: 0; font-weight: 700; text-decoration: underline; }
+
+/* Delete under each enquiry card */
+.row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 6px 4px 0; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+.row-delete { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid transparent; border-radius: 999px; padding: 4px 10px; color: var(--muted); font: inherit; cursor: pointer; }
+.row-delete:hover { color: #a3261b; border-color: #e7c3bd; }
+.row-delete.danger { color: #fff; background: #a3261b; border-color: #a3261b; }
+.row-delete.danger:hover { color: #fff; opacity: 0.9; }
+.row-delete:disabled { opacity: 0.6; cursor: default; }
