@@ -393,6 +393,7 @@ textarea.input { resize: vertical; }
 
 .mypage { max-width: 860px; }
 .upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
+.tip { margin-bottom: 14px; color: var(--muted); }
 .work-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 18px; }
 .work-edit li { position: relative; display: grid; align-content: start; gap: 7px; min-width: 0; }
 .work-edit img { width: 100%; aspect-ratio: 4 / 5; background: #e4e1d8; border-radius: 12px; object-fit: cover; }
@@ -437,11 +438,12 @@ textarea.input { resize: vertical; }
 
 /* ---------- The artist's public page ---------- */
 
-.artist { padding-bottom: 96px; background: var(--paper); }
-.artist > section, .request { max-width: 1160px; margin: 0 auto; padding: 44px 16px 0; }
-.artist h2 { font: 400 42px/0.95 "Bebas Neue", sans-serif; }
-.hero { display: grid; background: var(--ink); color: #fff; }
-.hero > div:first-child { padding: 40px 16px 34px; }
+.artist { --side: max(16px, calc((100vw - 1240px) / 2)); background: var(--paper); }
+.artist h2 { font: 400 46px/0.95 "Bebas Neue", sans-serif; }
+.artist > section { padding: 52px var(--side) 0; }
+
+.hero { display: grid; gap: 30px; padding: 40px var(--side) 30px; background: var(--ink); color: #fff; }
+.hero > * { min-width: 0; }
 .hero h1 { font-size: clamp(56px, 17vw, 80px); overflow-wrap: anywhere; }
 .face { width: 92px; height: 92px; margin-bottom: 18px; border: 3px solid var(--peach); border-radius: 50%; object-fit: cover; }
 .place { display: flex; align-items: center; gap: 7px; margin-top: 12px; color: #dfe1e5; font-size: 18px; }
@@ -450,40 +452,66 @@ textarea.input { resize: vertical; }
 .hero .actions { margin-top: 26px; }
 .button--ghost { border-color: #7b8391; color: #fff; }
 .button--ghost:hover { background: var(--ink-soft); }
-.collage { display: grid; gap: 4px; height: 74vw; max-height: 460px; }
-.collage img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
-.collage--2 { grid-template-columns: 1fr 1fr; }
+.collage { display: grid; gap: 8px; height: 96vw; max-height: 520px; }
+.collage button { min-width: 0; min-height: 0; padding: 0; overflow: hidden; background: var(--ink-soft); border: 0; border-radius: 16px; }
+/* A little larger than its frame, which hides thin borders around a photo. */
+.collage img { display: block; width: 100%; height: 100%; object-fit: cover; scale: 1.05; transition: scale 0.5s; }
+.collage button:hover img { scale: 1.09; }
 .collage--3 { grid-template: 1fr 1fr / 1.6fr 1fr; }
-.collage--3 img:first-child { grid-row: span 2; }
-.collage > * { min-width: 0; }
+.collage--3 button:first-child { grid-row: span 2; }
+.facts { display: grid; }
+.facts > div { padding: 13px 0; border-top: 1px solid #39404d; }
+.facts dt { display: flex; align-items: center; gap: 8px; color: #c9ccd2; font-size: 15px; }
+.facts svg { color: var(--peach); }
+.facts dd { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.hero--plain { text-align: center; }
+.hero--plain .styles, .hero--plain .actions, .hero--plain .place, .hero--plain dt { justify-content: center; }
+.hero--plain .actions > * { flex: 0 1 auto; }
 
 .work .filters { margin-top: 16px; }
-.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
-.gallery button { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; background: #e4e1d8; border: 0; border-radius: 12px; }
-.gallery img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; transition: scale 0.4s; }
-.gallery button:hover img { scale: 1.04; }
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.gallery li { aspect-ratio: 4 / 5; }
+.gallery li:first-child:nth-last-child(odd) { grid-column: span 2; aspect-ratio: 5 / 4; }
+.gallery button { position: relative; display: block; width: 100%; height: 100%; padding: 0; overflow: hidden; background: #e4e1d8; border: 0; border-radius: 14px; }
+.gallery img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; scale: 1.02; transition: scale 0.5s; }
+.gallery button:hover img { scale: 1.07; }
 .gallery span {
   position: absolute;
   inset: auto 0 0;
-  padding: 30px 12px 10px;
+  padding: 34px 14px 12px;
   background: linear-gradient(transparent, rgb(12 15 20 / 0.82));
   color: #fff;
   font-weight: 700;
   text-align: left;
   overflow-wrap: anywhere;
 }
-.about { display: grid; gap: 28px; }
 .about p { max-width: 62ch; margin-top: 14px; font-size: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.about dl { display: grid; align-content: start; }
-.about dl > div { padding: 15px 0; border-top: 1px solid #cfcabc; }
-.about dt { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.about dd { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
-.request { max-width: 652px !important; scroll-margin-top: 0; }
-.request > h2 { margin-bottom: 18px; font-size: 50px; text-align: center; }
-.request em { display: block; color: #b83a26; }
-.hero--plain { text-align: center; }
-.hero--plain .styles, .hero--plain .actions, .hero--plain .place { justify-content: center; }
-.hero--plain .actions > * { flex: 0 1 auto; }
+
+.request { margin-top: 56px; padding: 48px var(--side) 56px; background: var(--peach); }
+.hero + .request { margin-top: 0; }
+.request-grid { display: grid; gap: 28px; }
+.request-grid > * { min-width: 0; }
+.request h2 { font-size: 56px; }
+.request em { display: block; color: #a52a1b; }
+.steps { display: grid; gap: 14px; margin-top: 24px; counter-reset: step; }
+.steps li { position: relative; padding-left: 52px; counter-increment: step; }
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 4px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: var(--ink);
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+}
+.steps strong { display: block; font-size: 18px; }
+.artist-end { padding: 34px var(--side) calc(34px + env(safe-area-inset-bottom)); background: var(--ink); color: #c9ccd2; }
+.artist-end strong { color: #fff; font: 400 30px/1 "Bebas Neue", sans-serif; overflow-wrap: anywhere; }
 .sticky-cta {
   position: fixed;
   inset: auto 0 0;
@@ -492,6 +520,7 @@ textarea.input { resize: vertical; }
   background: linear-gradient(transparent, var(--paper) 45%);
 }
 .sticky-cta .button { width: 100%; }
+.sticky-cta strong { display: none; }
 
 .lightbox {
   width: 100%;
@@ -517,7 +546,7 @@ textarea.input { resize: vertical; }
 .lightbox footer div { display: flex; gap: 8px; }
 .lightbox footer .button { flex: 1; padding: 10px 12px; }
 
-.book-sent { display: grid; justify-items: center; gap: 10px; padding: 48px 24px; text-align: center; }
+.book-sent { max-width: 620px; margin: 0 auto; display: grid; justify-items: center; gap: 10px; padding: 48px 24px; text-align: center; }
 .book-sent svg { color: var(--green); }
 .book-sent h2 { font-size: 25px; }
 
@@ -588,20 +617,44 @@ textarea.input { resize: vertical; }
   .agenda { padding-top: 12px; }
   .actions > * { flex: 0 1 auto; }
   .phone-only { display: none; }
-  .artist { padding-bottom: 80px; }
-  .artist > section, .request { padding: 76px 32px 0; }
-  .artist h2 { font-size: 60px; }
-  .hero:not(.hero--plain) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); min-height: min(720px, 88vh); }
-  .hero > div:first-child { align-self: center; padding: 60px 48px 60px max(32px, calc((100vw - 1096px) / 2)); }
-  .hero--plain > div:first-child { justify-self: center; padding: 70px 32px; }
-  .hero h1 { font-size: clamp(76px, 8vw, 124px); }
-  .collage { height: auto; max-height: none; }
-  .collage img { position: relative; }
-  .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .about { grid-template-columns: 1.5fr 1fr; gap: 70px; }
-  .about--one { grid-template-columns: 1fr; }
-  .request > h2 { font-size: 68px; }
-  .sticky-cta { display: none; }
+  .artist { --side: max(40px, calc((100vw - 1240px) / 2)); }
+  .artist > section { padding-top: 84px; }
+  .artist h2 { font-size: 64px; }
+  .hero { gap: 44px 64px; padding-top: 56px; padding-bottom: 36px; }
+  .hero:not(.hero--plain) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .hero > div:first-child { align-self: center; }
+  .hero--plain { padding-top: 84px; }
+  .hero h1 { font-size: clamp(76px, 7.6vw, 116px); }
+  .collage { height: clamp(420px, 62vh, 620px); max-height: none; }
+  .facts { grid-column: 1 / -1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 32px; border-top: 1px solid #39404d; }
+  .facts > div { padding: 24px 0 0; border: 0; }
+  .facts dd { margin-top: 2px; font-size: 20px; }
+  .gallery { gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .gallery--1, .gallery--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gallery li:first-child:nth-last-child(odd) { grid-column: auto; aspect-ratio: 4 / 5; }
+  .gallery--1 li:first-child:nth-last-child(odd), .gallery--2 li { aspect-ratio: 1; }
+  .gallery li.wide, .gallery li.wide:first-child:nth-last-child(odd) { grid-column: span 2; aspect-ratio: auto; }
+  .gallery li.big:first-child:nth-last-child(odd) { grid-area: span 2 / span 2; aspect-ratio: auto; }
+  .about { display: grid; grid-template-columns: 1fr 1.6fr; gap: 64px; }
+  .about p { margin-top: 0; font-size: 21px; }
+  .request { margin-top: 92px; padding-top: 84px; padding-bottom: 92px; }
+  .request h2 { font-size: 92px; }
+  .request-grid { grid-template-columns: 1fr minmax(0, 620px); gap: 64px; align-items: start; }
+  .steps { gap: 22px; margin-top: 36px; }
+  .artist-end { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .sticky-cta {
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 10px var(--side);
+    background: var(--ink);
+    color: #fff;
+  }
+  .sticky-cta .button { width: auto; }
+  .sticky-cta strong { display: block; overflow: hidden; font: 400 28px/1 "Bebas Neue", sans-serif; text-overflow: ellipsis; white-space: nowrap; }
   .lightbox footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 28px 22px; }
   .lightbox footer .button { flex: none; padding: 10px 22px; }
 }

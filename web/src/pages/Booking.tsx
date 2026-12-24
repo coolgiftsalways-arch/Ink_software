@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useParams } from "react-router";
 import { CalendarHeart, CircleCheck, Clock, IndianRupee, MapPin, X } from "lucide-react";
 
@@ -16,6 +18,26 @@ const BUDGETS = [
   "Above ₹20,000",
   "Not sure yet",
 ];
+
+const STEPS = [
+  ["Send your idea", "Fill in this form. It takes about a minute."],
+  ["Get a price", "I look at your idea and send you a price on WhatsApp."],
+  ["Choose a date", "We agree on a day and time for your tattoo."],
+];
+
+gsap.registerPlugin(ScrollTrigger);
+
+/* Some photos get more room, so the last row of the gallery is always full.
+   Four columns on a computer, or fewer for a few photos. */
+function tile(index: number, count: number) {
+  if (count === 6 || count < 5) return "";
+  const left = count % 4;
+  if (left === 1 && index === 0) return "big";
+  if ((left === 2 || left === 3) && index === 0) return "wide";
+  if (left === 2 && index === 5) return "wide";
+  return "";
+}
+const columns = (count: number) => (count === 6 ? 3 : Math.min(count, 4));
 
 const today = () => new Date().toLocaleDateString("en-CA");
 
@@ -85,6 +107,24 @@ export default function Booking() {
     return () => observer.disconnect();
   }, [artist]);
 
+  // Sections slide up a little as they come into view. They are never hidden,
+  // so nothing is missing if this doesn't run.
+  useEffect(() => {
+    if (!artist) return undefined;
+    const media = gsap.matchMedia(scope);
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      for (const item of gsap.utils.toArray<HTMLElement>("[data-slide]")) {
+        gsap.from(item, {
+          y: 48,
+          duration: 0.8,
+          ease: "power3.out",
+          scrollTrigger: { trigger: item, start: "top 95%", once: true },
+        });
+      }
+    });
+    return () => media.revert();
+  }, [artist, scope]);
+
   function goToForm() {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     request.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
@@ -117,6 +157,7 @@ export default function Booking() {
   const { name, city, address, photos, bio, startedYear, startingPricePaise, hours } = artist;
   const usedStyles = [...new Set(photos.map((photo) => photo.style).filter(Boolean))];
   const shown = style ? photos.filter((photo) => photo.style === style) : photos;
+  const covers = photos.slice(0, photos.length < 5 ? 1 : 3);
   const years = startedYear ? new Date().getFullYear() - startedYear : 0;
   const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}, ${city}`)}`;
   const facts = [
@@ -159,17 +200,38 @@ export default function Booking() {
             )}
           </div>
         </div>
-        {photos.length > 0 && (
-          <div className={`collage collage--${Math.min(photos.length, 3)}`} aria-hidden="true" data-reveal>
-            {photos.slice(0, 3).map((photo) => (
-              <img key={photo.id} src={photoUrl(artist.slug, photo.id, "large")} alt="" />
+        {covers.length > 0 && (
+          <div className={`collage collage--${covers.length}`} data-reveal>
+            {covers.map((photo, index) => (
+              <button
+                key={photo.id}
+                type="button"
+                aria-label={`Open ${photo.title || "this photo"}`}
+                onClick={() => {
+                  setStyle("");
+                  setOpen(index);
+                }}
+              >
+                <img src={photoUrl(artist.slug, photo.id, "large")} alt="" />
+              </button>
             ))}
           </div>
         )}
+        {facts.length > 0 && (
+          <dl className="facts" data-reveal>
+            {facts.map(({ Icon, label, value }) => (
+              <div key={label}>
+                <dt><Icon size={18} aria-hidden="true" /> {label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </header>
 
-      {photos.length > 0 && (
-        <section className="work">
+      {/* A single photo is already at the top. */}
+      {photos.length > 1 && (
+        <section className="work" data-slide>
           <h2>My work</h2>
           {usedStyles.length > 1 && (
             <div className="filters" role="group" aria-label="Style">
@@ -180,11 +242,11 @@ export default function Booking() {
               ))}
             </div>
           )}
-          <ul className="gallery">
+          <ul className={`gallery gallery--${columns(shown.length)}`}>
             {shown.map((photo, index) => (
-              <li key={photo.id}>
+              <li key={photo.id} className={tile(index, shown.length)}>
                 <button type="button" onClick={() => setOpen(index)}>
-                  <img src={photoUrl(artist.slug, photo.id)} alt={photo.title || `Tattoo by ${name}`} loading="lazy" />
+                  <img src={photoUrl(artist.slug, photo.id, tile(index, shown.length) || shown.length < 3 ? "large" : "small")} alt={photo.title || `Tattoo by ${name}`} loading="lazy" />
                   {photo.title && <span>{photo.title}</span>}
                 </button>
               </li>
@@ -193,24 +255,10 @@ export default function Booking() {
         </section>
       )}
 
-      {(bio || facts.length > 0) && (
-        <section className={`about ${bio && facts.length ? "" : "about--one"}`}>
-          {bio && (
-            <div>
-              <h2>About me</h2>
-              <p>{bio}</p>
-            </div>
-          )}
-          {facts.length > 0 && (
-            <dl>
-              {facts.map(({ Icon, label, value }) => (
-                <div key={label}>
-                  <dt><Icon size={19} aria-hidden="true" /> {label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+      {bio && (
+        <section className="about" data-slide>
+          <h2>About me</h2>
+          <p>{bio}</p>
         </section>
       )}
 
@@ -222,9 +270,16 @@ export default function Booking() {
             <p>{name} will reply to you on WhatsApp with a price and a date.</p>
           </div>
         ) : (
-          <>
-            <h2>Tell me about <em>your tattoo</em></h2>
-            <div className="card">
+          <div className="request-grid">
+            <div>
+              <h2>Tell me about <em>your tattoo</em></h2>
+              <ol className="steps">
+                {STEPS.map(([title, text]) => (
+                  <li key={title}><strong>{title}</strong>{text}</li>
+                ))}
+              </ol>
+            </div>
+            <div className="card" data-slide>
           <form className="form" onSubmit={send}>
             {like && (
               <div className="like">
@@ -265,12 +320,18 @@ export default function Booking() {
             </small>
           </form>
             </div>
-          </>
+          </div>
         )}
       </main>
 
+      <footer className="artist-end">
+        <strong>{name}</strong>
+        <p>Tattoo artist in {city}</p>
+      </footer>
+
       {buttonNeeded && !sent && (
         <div className="sticky-cta">
+          <strong>{name}</strong>
           <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
         </div>
       )}
