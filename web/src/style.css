@@ -601,7 +601,6 @@ textarea.input { resize: vertical; }
   .about { grid-template-columns: 1.5fr 1fr; gap: 70px; }
   .about--one { grid-template-columns: 1fr; }
   .request > h2 { font-size: 68px; }
-  .request em { display: inline; }
   .sticky-cta { display: none; }
   .lightbox footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 28px 22px; }
   .lightbox footer .button { flex: none; padding: 10px 22px; }
