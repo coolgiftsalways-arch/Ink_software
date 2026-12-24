@@ -168,7 +168,7 @@ textarea.input { resize: vertical; }
   inset: auto 0 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   background: var(--card);
   border-top: 1px solid var(--line);
@@ -679,9 +679,9 @@ textarea.input { resize: vertical; }
   .nav a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; color: #c9ccd2; font-size: 16px; }
   .nav a:not(.active):hover { background: var(--ink-soft); color: #fff; }
   .nav p { display: block; margin-top: auto; padding: 0 14px; color: #c9ccd2; font-size: 14px; overflow-wrap: anywhere; }
-  .main { max-width: 1240px; padding: 38px 40px; }
+  .main { max-width: 1240px; padding: 38px clamp(22px, 3vw, 40px); }
 
-  .inbox { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .inbox { display: grid; grid-template-columns: min(400px, 41%) minmax(0, 1fr); gap: 24px; align-items: start; }
   .inbox--open .inbox-list, .inbox:not(.inbox--open) .inbox-panel { display: block; }
   .inbox-panel { position: sticky; top: 38px; }
   .filters { flex-wrap: wrap; margin: 0 0 16px; padding: 0; }
@@ -840,9 +840,23 @@ textarea.input { resize: vertical; }
 .talk .talk-send { background: var(--coral); }
 .talk-closed { padding: 16px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
 .room-link { display: grid; gap: 12px; padding: 16px; background: var(--ink); border-radius: 14px; color: #fff; }
-.room-link .button { justify-self: start; background: var(--peach); color: var(--ink); }
+.room-link .button {  background: var(--peach); color: var(--ink); }
 .unread { padding: 1px 9px; background: var(--coral); border-radius: 99px; color: var(--ink); font-size: 13px; font-weight: 700; }
 
+.nav a { position: relative; }
+.nav .unread { position: absolute; top: 2px; left: calc(50% + 6px); padding: 0 7px; }
+.is-unread .row-idea { font-weight: 700; }
+.row-top > .row-meta { flex: none; }
+.conversation > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+.conversation > header > div:first-child { flex: 1 1 200px; min-width: 0; }
+.conversation > header p { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.conversation h2 { overflow-wrap: anywhere; }
+.conversation .talk { position: static; height: calc(100dvh - 330px); min-height: 330px; }
+
+@media (min-width: 900px) {
+  .nav .unread { position: static; margin-left: auto; }
+  .conversation .talk { height: calc(100dvh - 160px); }
+}
 @media (min-width: 1000px) {
   .room { grid-template-columns: minmax(0, 1.25fr) minmax(330px, 1fr); align-items: start; }
   .room-stage { padding: 20px; }

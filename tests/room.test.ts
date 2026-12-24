@@ -47,20 +47,39 @@ test("client and artist can chat, and see what is new", async () => {
   assert.ok(!JSON.stringify(said.data).includes("9000000001"));
 
   assert.equal((await asha.send("GET", `/enquiries/${id}`)).data.enquiry.unread, 1);
-  const unread = await asha.send("GET", "/enquiries?status=unread");
-  assert.deepEqual(unread.data.enquiries.map((row: any) => row.id), [id]);
-  assert.equal(unread.data.unreadCount, 1);
+  const inbox = (await asha.send("GET", "/chats")).data;
+  assert.equal(inbox.unread, 1);
+  assert.equal(inbox.chats[0].id, id);
+  assert.deepEqual(inbox.chats[0].last, { author: "client", kind: "text", text: "Hello!" });
+  assert.deepEqual((await kabir.send("GET", "/chats")).data, { chats: [], hasMore: false, unread: 0 });
 
   const seen = await asha.send("GET", desk);
   assert.equal(seen.data.posts[0].text, "Hello!");
   assert.equal(seen.data.client.name, "Riya Sharma");
-  assert.equal((await asha.send("GET", "/enquiries?status=unread")).data.unreadCount, 0);
+  assert.equal((await asha.send("GET", "/chats/unread")).data.unread, 0);
   assert.equal((await client("GET", link)).data.seen, 1);
 
   // Nothing new: a tiny answer.
   const now = (await client("GET", link)).data;
   assert.deepEqual((await client("GET", `${link}?version=${now.version}`)).data, { version: now.version });
   assert.equal((await client("POST", `${link}/messages`, { text: "  " })).status, 400);
+});
+
+test("the inbox shows every chat, the newest message first", async () => {
+  const older = await newRoom({ phone: "9000000011" });
+  const newer = await newRoom({ phone: "9000000012" });
+  const read = async (query = "") => (await asha.send("GET", `/chats${query}`)).data;
+  const before = await read();
+  assert.deepEqual(before.chats.slice(0, 2).map((chat: any) => [chat.id, chat.last]), [[newer.id, null], [older.id, null]]);
+  await asha.send("POST", `${older.desk}/messages`, { text: "Good morning" });
+  const first = await read("?amount=1");
+  assert.equal(first.hasMore, true);
+  assert.equal(first.chats[0].id, older.id);
+  assert.equal(first.chats[0].last.author, "artist");
+  assert.equal(first.chats[0].unread, 0);
+  await asha.send("PATCH", `/enquiries/${newer.id}`, { status: "declined" });
+  assert.ok(!(await read()).chats.some((chat: any) => chat.id === newer.id), "declined without a message");
+  assert.equal((await app.browser()("GET", "/chats")).status, 401);
 });
 
 test("nobody else gets in", async () => {

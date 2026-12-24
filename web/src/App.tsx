@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useOutletContext } from "react-router";
-import { CalendarDays, Images, Inbox, Settings as SettingsIcon, Zap } from "lucide-react";
+import { CalendarDays, ClipboardList, Images, MessagesSquare, Settings as SettingsIcon, Zap } from "lucide-react";
 
 import { api, ApiError, LOGGED_OUT, type Studio } from "./api.ts";
 import { Login, ResetPassword, SignUp } from "./pages/Auth.tsx";
@@ -8,6 +8,7 @@ import Automations from "./pages/Automations.tsx";
 import Booking from "./pages/Booking.tsx";
 import Calendar from "./pages/Calendar.tsx";
 import Enquiries, { EnquiryPanel, PickEnquiry } from "./pages/Enquiries.tsx";
+import Inbox from "./pages/Inbox.tsx";
 import MyPage from "./pages/MyPage.tsx";
 import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
 import Settings from "./pages/Settings.tsx";
@@ -17,14 +18,18 @@ interface StudioContext {
   studio: Studio;
   setStudio: (studio: Studio) => void;
   testMode: boolean;
+  setUnread: (unread: number) => void; // New messages, next to Inbox
 }
 
 export const useStudio = () => useOutletContext<StudioContext>();
+
+const UNREAD_MS = 15_000;
 
 /* Everything behind the login. */
 function StudioApp() {
   const [studio, setStudio] = useState<Studio>();
   const [testMode, setTestMode] = useState(false);
+  const [unread, setUnread] = useState(0);
   const [loggedOut, setLoggedOut] = useState(false);
   const [error, setError] = useState("");
 
@@ -47,6 +52,16 @@ function StudioApp() {
     return () => window.removeEventListener(LOGGED_OUT, leave);
   }, [load]);
 
+  useEffect(() => {
+    const count = () => {
+      if (document.visibilityState !== "visible") return;
+      api<{ unread: number }>("/chats/unread").then((data) => setUnread(data.unread)).catch(() => {});
+    };
+    count();
+    const timer = setInterval(count, UNREAD_MS);
+    return () => clearInterval(timer);
+  }, []);
+
   if (loggedOut) return <Navigate to="/login" replace />;
   if (error) {
     return (
@@ -67,7 +82,11 @@ function StudioApp() {
       <nav className="nav" aria-label="Main">
         <Logo />
         <NavLink to="/enquiries">
-          <Inbox size={21} aria-hidden="true" /> Enquiries
+          <ClipboardList size={21} aria-hidden="true" /> Enquiries
+        </NavLink>
+        <NavLink to="/inbox">
+          <MessagesSquare size={21} aria-hidden="true" /> Inbox
+          {unread > 0 && <span className="unread">{unread}<span className="sr"> new messages</span></span>}
         </NavLink>
         <NavLink to="/calendar">
           <CalendarDays size={21} aria-hidden="true" /> Calendar
@@ -84,7 +103,7 @@ function StudioApp() {
         <p>{studio.name}</p>
       </nav>
       <main className="main">
-        <Outlet context={{ studio, setStudio, testMode } satisfies StudioContext} />
+        <Outlet context={{ studio, setStudio, testMode, setUnread } satisfies StudioContext} />
       </main>
     </div>
   );
@@ -113,6 +132,7 @@ export default function App() {
           <Route index element={<PickEnquiry />} />
           <Route path=":id" element={<EnquiryPanel />} />
         </Route>
+        <Route path="/inbox/:id?" element={<Inbox />} />
         <Route path="/rooms/:id" element={<ArtistRoom />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/my-page" element={<MyPage />} />

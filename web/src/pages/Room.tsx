@@ -17,7 +17,7 @@ const REFRESH_MS = 4_000;
 type Locked = { needsDigits: true; studioName: string };
 
 /* Keeps the room up to date while it is on the screen. */
-function useRoom(path: string) {
+export function useRoom(path: string) {
   const [room, setRoom] = useState<RoomData | Locked>();
   const [error, setError] = useState("");
   const version = useRef("");
@@ -103,24 +103,36 @@ function RoomView({ room, path, act, addPhoto }: { room: RoomData; path: string;
   );
 }
 
-/* The artist's side, inside the dashboard. */
-export function ArtistRoom() {
-  const { id } = useParams();
-  const path = `/rooms/${id}`;
-  const { room, error, act, addPhoto } = useRoom(path);
+/* Opens WhatsApp with the client's private link in the message. */
+export function TellThem({ room, id, label }: { room: RoomData; id: string; label: string }) {
   const [link, setLink] = useState("");
   useEffect(() => {
     api<{ enquiry: Enquiry }>(`/enquiries/${id}`)
       .then(({ enquiry }) => setLink(`${window.location.origin}/room/${enquiry.room}`))
       .catch(() => {}); // The room itself shows what is wrong.
   }, [id]);
+  if (!link) return null;
+  const { name, phone } = room.client!;
+  const newest = room.posts.findLast((post) => post.author === "artist")?.kind;
+  const news = room.posts.some((post) => post.kind === "design")
+    ? "There’s something new about your design. Have a look and tell me what you think"
+    : newest === "text"
+      ? "I sent you a message about your tattoo. Read it and answer here"
+      : "This is our private Design Room. Add a photo of the spot, and I’ll show you the design on your own skin";
+  return (
+    <WhatsApp kind="light" phone={phone} text={`Hi ${name.split(/\s+/)[0]}, this is ${room.studioName}. ${news}: ${link}`} label={label} />
+  );
+}
+
+/* The artist's side, inside the dashboard. */
+export function ArtistRoom() {
+  const { id } = useParams();
+  const path = `/rooms/${id}`;
+  const { room, error, act, addPhoto } = useRoom(path);
 
   const back = <Link className="back back--room" to={`/enquiries/${id}`}><ArrowLeft size={18} aria-hidden="true" /> Back to the enquiry</Link>;
   if (!room || !("side" in room)) return <>{back}{error ? <Notice>{error}</Notice> : <Loading />}</>;
-  const { name, phone, isLockedOut } = room.client!;
-  const news = room.posts.some((post) => post.kind === "design")
-    ? "there’s something new about your design. Have a look and tell me what you think"
-    : "this is our private Design Room. Add a photo of the spot, and I’ll show you the design on your own skin";
+  const { name, isLockedOut } = room.client!;
   return (
     <>
       {back}
@@ -129,14 +141,7 @@ export function ArtistRoom() {
           <h1>Design Room</h1>
           <p>{name}: {room.idea}</p>
         </div>
-        {link && (
-          <WhatsApp
-            kind="light"
-            phone={phone}
-            text={`Hi ${name.split(/\s+/)[0]}, this is ${room.studioName}. ${news[0]!.toUpperCase()}${news.slice(1)}: ${link}`}
-            label="Tell them on WhatsApp"
-          />
-        )}
+        <TellThem room={room} id={id!} label="Tell them on WhatsApp" />
       </header>
       <Notice>{error}</Notice>
       {isLockedOut && (

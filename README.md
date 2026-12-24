@@ -80,6 +80,8 @@ the page is `web/src/pages/Room.tsx` with its parts in `web/src/room/`.
 - When a client approves a design with a price, the enquiry moves to **Quoted** and
   comes up under **Follow up**, ready to book a date.
 - Placing a design is done in the browser (`web/src/room/OnSkin.tsx`). It costs nothing.
+- **Inbox** (`web/src/pages/Inbox.tsx`) lists all these chats. It is the same chat as in
+  the room. WhatsApp messages don't appear there.
 - Clients are not told automatically about new messages yet. The artist taps **Tell
   them on WhatsApp**.
 - Mention the body photos in your privacy policy.

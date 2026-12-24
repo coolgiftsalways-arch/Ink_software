@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, lt, lte, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNotNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 
@@ -14,6 +14,8 @@ import {
   messages,
   photos,
   quotes,
+  roomPosts,
+  rooms,
   studios,
 } from "../../database/schema.ts";
 import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
@@ -28,7 +30,7 @@ import { designState, unreadPosts } from "./room.ts";
 const PAGE_SIZE = 30;
 
 const listQuery = z.object({
-  status: z.enum([...enquiryStatus.enumValues, "due", "unread"]).optional(),
+  status: z.enum([...enquiryStatus.enumValues, "due"]).optional(),
   before: z.iso.datetime().optional(),
 });
 
@@ -171,7 +173,6 @@ export function studioRoutes(
           and(
             eq(enquiries.studioId, studioId),
             status === "due" ? isDue(studioId)
-            : status === "unread" ? sql`${unreadPosts} > 0`
             : status && eq(enquiries.status, status),
             before ? lt(enquiries.createdAt, new Date(before)) : undefined,
           ),
@@ -187,11 +188,7 @@ export function studioRoutes(
         .select({ total: count() })
         .from(enquiries)
         .where(isDue(studioId));
-      const [unread] = await tx
-        .select({ total: count() })
-        .from(enquiries)
-        .where(and(eq(enquiries.studioId, studioId), sql`${unreadPosts} > 0`));
-      return { rows, totals, due: due?.total ?? 0, unread: unread?.total ?? 0 };
+      return { rows, totals, due: due?.total ?? 0 };
     });
 
     res.json({
@@ -201,7 +198,83 @@ export function studioRoutes(
         result.totals.map((row) => [row.status, row.total]),
       ),
       dueCount: result.due,
-      unreadCount: result.unread,
+    });
+  });
+
+  /* ---------- Inbox ---------- */
+
+  /* New messages in all chats together. */
+  async function countUnread(tx: Database, studioId: string) {
+    const [all] = await tx
+      .select({ total: count() })
+      .from(roomPosts)
+      .innerJoin(rooms, and(eq(rooms.studioId, roomPosts.studioId), eq(rooms.enquiryId, roomPosts.enquiryId)))
+      .where(
+        and(
+          eq(roomPosts.studioId, studioId),
+          eq(roomPosts.author, "client"),
+          gt(roomPosts.number, rooms.artistRead),
+        ),
+      );
+    return all?.total ?? 0;
+  }
+
+  router.get("/chats/unread", async (req, res) => {
+    const { studioId } = req.session;
+    res.json({ unread: await withStudio(db, studioId, (tx) => countUnread(tx, studioId)) });
+  });
+
+  /* Every request is a chat, also before the first message. */
+  router.get("/chats", async (req, res) => {
+    const { studioId } = req.session;
+    const { amount } = parse(
+      z.object({ amount: z.coerce.number().int().min(1).max(600).default(PAGE_SIZE) }),
+      req.query,
+    );
+    const at = sql<string>`coalesce(${roomPosts.createdAt}, ${enquiries.createdAt})`;
+    const result = await withStudio(db, studioId, async (tx) => ({
+      rows: await tx
+        .select({
+          id: enquiries.id,
+          clientName: clients.name,
+          idea: enquiries.idea,
+          askedAt: enquiries.createdAt,
+          unread: unreadPosts,
+          author: roomPosts.author,
+          kind: roomPosts.kind,
+          text: sql<string | null>`left(${roomPosts.text}, 120)`,
+          postedAt: roomPosts.createdAt,
+        })
+        .from(enquiries)
+        .innerJoin(clients, eq(clients.id, enquiries.clientId))
+        .leftJoin(rooms, and(eq(rooms.studioId, enquiries.studioId), eq(rooms.enquiryId, enquiries.id)))
+        .leftJoin(
+          roomPosts,
+          and(
+            eq(roomPosts.studioId, rooms.studioId),
+            eq(roomPosts.enquiryId, rooms.enquiryId),
+            eq(roomPosts.number, rooms.posts), // The newest one
+          ),
+        )
+        .where(
+          and(
+            eq(enquiries.studioId, studioId),
+            or(ne(enquiries.status, "declined"), isNotNull(roomPosts.number)),
+          ),
+        )
+        .orderBy(desc(at), desc(enquiries.id))
+        .limit(amount + 1),
+      unread: await countUnread(tx, studioId),
+    }));
+    res.json({
+      chats: result.rows.slice(0, amount).map(({ askedAt, postedAt, author, kind, text, idea, ...chat }) => ({
+        ...chat,
+        idea: idea.slice(0, 120),
+        at: postedAt ?? askedAt,
+        last: kind && { author, kind, text },
+      })),
+      hasMore: result.rows.length > amount,
+      unread: result.unread,
     });
   });
 

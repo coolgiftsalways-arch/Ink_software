@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useOutletContext, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Bell, Brush, MousePointerClick, Phone } from "lucide-react";
+import { ArrowLeft, Bell, Brush, MessagesSquare, MousePointerClick, Phone } from "lucide-react";
 
 import {
   api,
@@ -30,7 +30,6 @@ interface Page {
   hasMore: boolean;
   counts: Partial<Record<Status, number>>;
   dueCount: number;
-  unreadCount: number;
 }
 
 function Badge({ status }: { status: Status }) {
@@ -100,11 +99,10 @@ export default function Enquiries() {
 
   const waiting = page?.counts.new ?? 0;
   const due = page?.dueCount ?? 0;
-  const unread = page?.unreadCount ?? 0;
   useEffect(() => {
-    const todo = waiting + due + unread;
+    const todo = waiting + due;
     document.title = `${todo ? `(${todo}) ` : ""}Enquiries | Ink Studio`;
-  }, [waiting, due, unread]);
+  }, [waiting, due]);
 
   async function showMore() {
     const last = page?.enquiries.at(-1);
@@ -132,7 +130,6 @@ export default function Enquiries() {
   const filters: [string, string, number][] = [
     ["", "All", total],
     ["due", "Follow up", due],
-    ["unread", "Messages", unread],
     ["new", "New", waiting],
     ["quoted", "Quoted", page?.counts.quoted ?? 0],
     ["booked", "Booked", page?.counts.booked ?? 0],
@@ -178,7 +175,7 @@ export default function Enquiries() {
         <Notice>{error}</Notice>
         {!ready && !error && <Loading />}
         {ready && page.enquiries.length === 0 && (
-          <p className="empty">{status === "due" ? "Nobody to follow up today." : status === "unread" ? "No new messages." : "No enquiries here."}</p>
+          <p className="empty">{status === "due" ? "Nobody to follow up today." : "No enquiries here."}</p>
         )}
         {ready && (
           <ul>
@@ -458,7 +455,10 @@ export function EnquiryPanel() {
               <br />
               {ROOM_LABELS[enquiry.design ?? "none"]}
             </p>
-            <Link className="button" to={`/rooms/${enquiry.id}`}><Brush size={18} aria-hidden="true" /> Open the room</Link>
+            <div className="actions">
+              <Link className="button" to={`/rooms/${enquiry.id}`}><Brush size={18} aria-hidden="true" /> Open the room</Link>
+              <Link className="button" to={`/inbox/${enquiry.id}`}><MessagesSquare size={18} aria-hidden="true" /> Chat</Link>
+            </div>
           </section>
         )}
         {enquiry.photoId && (
