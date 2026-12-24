@@ -40,7 +40,17 @@ async function start() {
     });
   }
 
-  const server = app.listen(config.port, () => {
+  // Express also calls this when it could not start.
+  const server = app.listen(config.port, (error?: Error & { code?: string }) => {
+    if (error) {
+      const isTaken = error.code === "EADDRINUSE";
+      console.error(
+        isTaken
+          ? `❌ Port ${config.port} is in use. Ink Studio is probably already running in another terminal. Stop it there with Ctrl + C, then start again.`
+          : `❌ Could not start: ${error.message}`,
+      );
+      process.exit(1);
+    }
     console.log(`✅ Ink Studio: http://localhost:${config.port}`);
     if (config.isDev) console.log(`   Test mode: the OTP is always ${TEST_CODE}`);
   });
