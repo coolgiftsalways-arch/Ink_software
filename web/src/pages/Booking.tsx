@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useParams } from "react-router";
-import { CalendarHeart, CircleCheck, Clock, IndianRupee, MapPin, X } from "lucide-react";
+import { CircleCheck, Clock, IndianRupee, MapPin, X } from "lucide-react";
 
 import { api, ApiError, rupees, type Photo, type PortfolioDetails } from "../api.ts";
 import { photoUrl } from "../photo.ts";
@@ -20,24 +20,24 @@ const BUDGETS = [
 ];
 
 const STEPS = [
-  ["Send your idea", "Fill in this form. It takes about a minute."],
+  ["Send your idea", "Fill in the form on this page. It takes about a minute."],
   ["Get a price", "I look at your idea and send you a price on WhatsApp."],
   ["Choose a date", "We agree on a day and time for your tattoo."],
 ];
 
 gsap.registerPlugin(ScrollTrigger);
 
-/* Some photos get more room, so the last row of the gallery is always full.
-   Four columns on a computer, or fewer for a few photos. */
+const FIRST_PHOTOS = 6;
+
+/* Three photos in a row on a computer. Some get double width, so the last row
+   is always full. */
 function tile(index: number, count: number) {
-  if (count === 6 || count < 5) return "";
-  const left = count % 4;
-  if (left === 1 && index === 0) return "big";
-  if ((left === 2 || left === 3) && index === 0) return "wide";
-  if (left === 2 && index === 5) return "wide";
-  return "";
+  if (count < 3) return "";
+  const left = count % 3;
+  return (left && index === 0) || (left === 1 && index === 3) ? "wide" : "";
 }
-const columns = (count: number) => (count === 6 ? 3 : Math.min(count, 4));
+
+const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
 const today = () => new Date().toLocaleDateString("en-CA");
 
@@ -70,6 +70,7 @@ export default function Booking() {
   const [artist, setArtist] = useState<Artist>();
   const [missing, setMissing] = useState("");
   const [style, setStyle] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState<number>();
   const [like, setLike] = useState<Photo>();
   const [buttonNeeded, setButtonNeeded] = useState(false);
@@ -78,6 +79,7 @@ export default function Booking() {
   const [error, setError] = useState("");
   const scope = useReveal<HTMLDivElement>(Boolean(artist));
   const hero = useRef<HTMLElement>(null);
+  const work = useRef<HTMLElement>(null);
   const request = useRef<HTMLElement>(null);
   const path = `/book/${encodeURIComponent(slug ?? "")}`;
 
@@ -115,7 +117,7 @@ export default function Booking() {
     media.add("(prefers-reduced-motion: no-preference)", () => {
       for (const item of gsap.utils.toArray<HTMLElement>("[data-slide]")) {
         gsap.from(item, {
-          y: 48,
+          y: 30,
           duration: 0.8,
           ease: "power3.out",
           scrollTrigger: { trigger: item, start: "top 95%", once: true },
@@ -125,10 +127,11 @@ export default function Booking() {
     return () => media.revert();
   }, [artist, scope]);
 
-  function goToForm() {
+  function goTo(section: HTMLElement | null) {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    request.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+    section?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
   }
+  const goToForm = () => goTo(request.current);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -157,16 +160,16 @@ export default function Booking() {
   const { name, city, address, photos, bio, startedYear, startingPricePaise, hours } = artist;
   const usedStyles = [...new Set(photos.map((photo) => photo.style).filter(Boolean))];
   const shown = style ? photos.filter((photo) => photo.style === style) : photos;
-  const covers = photos.slice(0, photos.length < 5 ? 1 : 3);
+  const visible = showAll ? shown : shown.slice(0, FIRST_PHOTOS);
+  // Three or more photos make a banner. Fewer become a soft, blurred background.
+  const banner = photos.length < 3 ? photos.slice(0, 1) : photos.slice(0, 5);
+  const headline = artist.styles.length
+    ? `${list.format(artist.styles.slice(0, 3))} tattoo artist`
+    : "Tattoo artist";
   const years = startedYear ? new Date().getFullYear() - startedYear : 0;
   const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}, ${city}`)}`;
   const facts = [
     { Icon: IndianRupee, label: "Prices", value: startingPricePaise && `From ${rupees(startingPricePaise)}` },
-    {
-      Icon: CalendarHeart,
-      label: "Experience",
-      value: startedYear && (years > 0 ? `${years} ${years === 1 ? "year" : "years"}, since ${startedYear}` : `Since ${startedYear}`),
-    },
     { Icon: Clock, label: "Open", value: hours },
     {
       Icon: MapPin,
@@ -174,160 +177,202 @@ export default function Booking() {
       value: address && <a href={map} target="_blank" rel="noopener noreferrer">{address}, {city}</a>,
     },
   ].filter((fact) => fact.value);
+  const face = artist.profilePhotoId ? (
+    <img className="face" src={photoUrl(artist.slug, artist.profilePhotoId)} alt="" />
+  ) : (
+    <span className="face" aria-hidden="true">{[...name][0]}</span>
+  );
 
   return (
     <div className="artist" ref={scope}>
-      <header className={`hero ${photos.length ? "" : "hero--plain"}`} ref={hero}>
-        <div>
-          {artist.profilePhotoId && (
-            <img className="face" src={photoUrl(artist.slug, artist.profilePhotoId)} alt={name} data-reveal />
-          )}
-          <h1 data-reveal>{name}</h1>
-          <p className="place" data-reveal>
-            <MapPin size={17} aria-hidden="true" /> Tattoo artist in {city}
-          </p>
-          {artist.styles.length > 0 && (
-            <ul className="styles" data-reveal>
-              {artist.styles.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          )}
-          <div className="actions" data-reveal>
-            <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
-            {artist.instagram && (
-              <a className="button button--ghost" href={`https://www.instagram.com/${artist.instagram}/`} target="_blank" rel="noopener noreferrer">
-                Instagram
-              </a>
-            )}
-          </div>
-        </div>
-        {covers.length > 0 && (
-          <div className={`collage collage--${covers.length}`} data-reveal>
-            {covers.map((photo, index) => (
-              <button
-                key={photo.id}
-                type="button"
-                aria-label={`Open ${photo.title || "this photo"}`}
-                onClick={() => {
-                  setStyle("");
-                  setOpen(index);
-                }}
-              >
-                <img src={photoUrl(artist.slug, photo.id, "large")} alt="" />
-              </button>
-            ))}
-          </div>
-        )}
-        {facts.length > 0 && (
-          <dl className="facts" data-reveal>
-            {facts.map(({ Icon, label, value }) => (
-              <div key={label}>
-                <dt><Icon size={18} aria-hidden="true" /> {label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </header>
-
-      {/* A single photo is already at the top. */}
-      {photos.length > 1 && (
-        <section className="work" data-slide>
-          <h2>My work</h2>
-          {usedStyles.length > 1 && (
-            <div className="filters" role="group" aria-label="Style">
-              {["", ...usedStyles].map((item) => (
-                <button key={item} type="button" aria-pressed={style === item} onClick={() => setStyle(item)}>
-                  {item || "All"}
-                </button>
+      <div className="profile">
+        <div className="profile-main">
+          <header className="card profile-top" ref={hero}>
+            <div className={`banner ${photos.length < 3 ? "banner--soft" : ""}`} aria-hidden="true">
+              {banner.map((photo) => (
+                <img key={photo.id} src={photoUrl(artist.slug, photo.id)} alt="" />
               ))}
             </div>
-          )}
-          <ul className={`gallery gallery--${columns(shown.length)}`}>
-            {shown.map((photo, index) => (
-              <li key={photo.id} className={tile(index, shown.length)}>
-                <button type="button" onClick={() => setOpen(index)}>
-                  <img src={photoUrl(artist.slug, photo.id, tile(index, shown.length) || shown.length < 3 ? "large" : "small")} alt={photo.title || `Tattoo by ${name}`} loading="lazy" />
-                  {photo.title && <span>{photo.title}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {bio && (
-        <section className="about" data-slide>
-          <h2>About me</h2>
-          <p>{bio}</p>
-        </section>
-      )}
-
-      <main className="request" ref={request}>
-        {sent ? (
-          <div className="card book-sent" role="status">
-            <CircleCheck size={46} aria-hidden="true" />
-            <h2>Request sent</h2>
-            <p>{name} will reply to you on WhatsApp with a price and a date.</p>
-          </div>
-        ) : (
-          <div className="request-grid">
-            <div>
-              <h2>Tell me about <em>your tattoo</em></h2>
-              <ol className="steps">
-                {STEPS.map(([title, text]) => (
-                  <li key={title}><strong>{title}</strong>{text}</li>
-                ))}
-              </ol>
+            {face}
+            <div data-reveal>
+              <h1>{name}</h1>
+              <p className="headline">{headline}</p>
+              <p className="place"><MapPin size={16} aria-hidden="true" /> {city}</p>
             </div>
-            <div className="card" data-slide>
-          <form className="form" onSubmit={send}>
-            {like && (
-              <div className="like">
-                <img src={photoUrl(artist.slug, like.id)} alt="" />
-                <p><strong>Something like this</strong>{like.title}</p>
-                <button type="button" className="round" aria-label="Remove this photo" onClick={() => setLike(undefined)}>
-                  <X size={18} aria-hidden="true" />
-                </button>
-                <input type="hidden" name="photoId" value={like.id} />
-              </div>
-            )}
-            <Field label="Your tattoo idea">
-              {(props) => (
-                <textarea {...props} name="idea" rows={4} maxLength={1500} placeholder="e.g. Black and grey fern" required />
+            <div className="actions" data-reveal>
+              <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
+              {artist.instagram && (
+                <a className="button button--light" href={`https://www.instagram.com/${artist.instagram}/`} target="_blank" rel="noopener noreferrer">
+                  Instagram
+                </a>
               )}
-            </Field>
-            <Field label="Where on your body" name="placement" maxLength={60} placeholder="e.g. Inner forearm" required />
-            <div className="pair">
-              <Select label="Size" name="size" options={SIZES} />
-              <Select label="Budget" name="budget" options={BUDGETS} />
             </div>
-            <Field label="Preferred date (optional)" name="preferredDate" type="date" min={today()} />
-            <div className="pair">
-              <Field label="Your name" name="name" autoComplete="name" maxLength={80} required />
-              <Field label="WhatsApp number" name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" required />
-            </div>
-            {/* A trap for bots. People never see it. */}
-            <div className="trap" aria-hidden="true">
-              <label>Website <input name="website" tabIndex={-1} autoComplete="off" /></label>
-            </div>
-            <label className="check">
-              <input type="checkbox" name="adult" required /> I am 18 or older
-            </label>
-            <Notice>{error}</Notice>
-            <Button type="submit" kind="coral" busy={busy}>Send request</Button>
-            <small>
-              Your details are shared only with {artist.name}, so they can reply to you.
-            </small>
-          </form>
-            </div>
-          </div>
-        )}
-      </main>
+          </header>
 
-      <footer className="artist-end">
-        <strong>{name}</strong>
-        <p>Tattoo artist in {city}</p>
-      </footer>
+          {bio && (
+            <section className="card about" data-slide>
+              <h2>About</h2>
+              <p>{bio}</p>
+            </section>
+          )}
+
+          {photos.length > 0 && (
+            <section className="card work" ref={work} data-slide>
+              <h2>My work</h2>
+              {usedStyles.length > 1 && (
+                <div className="filters" role="group" aria-label="Style">
+                  {["", ...usedStyles].map((item) => (
+                    <button key={item} type="button" aria-pressed={style === item} onClick={() => setStyle(item)}>
+                      {item || "All"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <ul className={`gallery gallery--${Math.min(visible.length, 3)}`}>
+                {visible.map((photo, index) => (
+                  <li key={photo.id} className={tile(index, visible.length)}>
+                    <button type="button" onClick={() => setOpen(index)}>
+                      <img
+                        src={photoUrl(artist.slug, photo.id, tile(index, visible.length) || visible.length < 3 ? "large" : "small")}
+                        alt={photo.title || `Tattoo by ${name}`}
+                        loading="lazy"
+                      />
+                      {photo.title && <span>{photo.title}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {visible.length < shown.length && (
+                <button type="button" className="show-all" onClick={() => setShowAll(true)}>
+                  Show all {shown.length} photos
+                </button>
+              )}
+            </section>
+          )}
+
+          {startedYear && (
+            <section className="card experience" data-slide>
+              <h2>Experience</h2>
+              <div>
+                {face}
+                <p>
+                  <strong>Tattoo artist</strong>
+                  {name}
+                  <small>
+                    {startedYear} to now{years > 0 && `, ${years} ${years === 1 ? "year" : "years"}`}
+                  </small>
+                  <small>{city}</small>
+                </p>
+              </div>
+            </section>
+          )}
+
+          {artist.styles.length > 0 && (
+            <section className="card skills" data-slide>
+              <h2>Styles</h2>
+              <ul>
+                {artist.styles.map((item) => {
+                  const count = photos.filter((photo) => photo.style === item).length;
+                  return (
+                    <li key={item}>
+                      {count === 0 ? (
+                        <span>{item}</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStyle(item);
+                            goTo(work.current);
+                          }}
+                        >
+                          {item} <small>{count} {count === 1 ? "photo" : "photos"}</small>
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <main className="card request" ref={request}>
+            {sent ? (
+              <div className="book-sent" role="status">
+                <CircleCheck size={46} aria-hidden="true" />
+                <h2>Request sent</h2>
+                <p>{name} will reply to you on WhatsApp with a price and a date.</p>
+              </div>
+            ) : (
+              <>
+                <h2>Tell me about your tattoo</h2>
+                <form className="form" onSubmit={send}>
+                  {like && (
+                    <div className="like">
+                      <img src={photoUrl(artist.slug, like.id)} alt="" />
+                      <p><strong>Something like this</strong>{like.title}</p>
+                      <button type="button" className="round" aria-label="Remove this photo" onClick={() => setLike(undefined)}>
+                        <X size={18} aria-hidden="true" />
+                      </button>
+                      <input type="hidden" name="photoId" value={like.id} />
+                    </div>
+                  )}
+                  <Field label="Your tattoo idea">
+                    {(props) => (
+                      <textarea {...props} name="idea" rows={4} maxLength={1500} placeholder="e.g. Black and grey fern" required />
+                    )}
+                  </Field>
+                  <Field label="Where on your body" name="placement" maxLength={60} placeholder="e.g. Inner forearm" required />
+                  <div className="pair">
+                    <Select label="Size" name="size" options={SIZES} />
+                    <Select label="Budget" name="budget" options={BUDGETS} />
+                  </div>
+                  <Field label="Preferred date (optional)" name="preferredDate" type="date" min={today()} />
+                  <div className="pair">
+                    <Field label="Your name" name="name" autoComplete="name" maxLength={80} required />
+                    <Field label="WhatsApp number" name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" required />
+                  </div>
+                  {/* A trap for bots. People never see it. */}
+                  <div className="trap" aria-hidden="true">
+                    <label>Website <input name="website" tabIndex={-1} autoComplete="off" /></label>
+                  </div>
+                  <label className="check">
+                    <input type="checkbox" name="adult" required /> I am 18 or older
+                  </label>
+                  <Notice>{error}</Notice>
+                  <Button type="submit" kind="coral" busy={busy}>Send request</Button>
+                  <small>
+                    Your details are shared only with {artist.name}, so they can reply to you.
+                  </small>
+                </form>
+              </>
+            )}
+          </main>
+        </div>
+
+        <aside className={`profile-side ${buttonNeeded && !sent ? "profile-side--low" : ""}`}>
+          {facts.length > 0 && (
+            <section className="card">
+              <h2>Good to know</h2>
+              <dl>
+                {facts.map(({ Icon, label, value }) => (
+                  <div key={label}>
+                    <dt><Icon size={17} aria-hidden="true" /> {label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <section className="card how">
+            <h2>How it works</h2>
+            <ol className="steps">
+              {STEPS.map(([title, text]) => (
+                <li key={title}><strong>{title}</strong>{text}</li>
+              ))}
+            </ol>
+          </section>
+        </aside>
+      </div>
 
       {buttonNeeded && !sent && (
         <div className="sticky-cta">

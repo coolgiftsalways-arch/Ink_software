@@ -291,8 +291,8 @@ export default function MyPage() {
           />
           <small role="status">{busy || `${photos.length} of ${maxPhotos} photos`}</small>
         </div>
-        {photos.length > 0 && photos.length < 5 && !busy && (
-          <p className="tip">With 5 or more photos, your page also gets a collage at the top.</p>
+        {photos.length > 0 && photos.length < 3 && !busy && (
+          <p className="tip">With 3 or more photos, they also become the banner at the top of your page.</p>
         )}
         <Notice>{error}</Notice>
         {photos.length > 0 && (
