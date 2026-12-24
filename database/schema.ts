@@ -355,3 +355,16 @@ export const photoFiles = pgTable(
     }).onDelete("cascade"),
   ],
 );
+
+/* Questions the AI answered for each artist on one day, to limit the cost. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    studioId: uuid("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    day: date({ mode: "string" }).notNull(),
+    questions: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.studioId, table.day] })],
+);

@@ -75,3 +75,14 @@ test("sizes and budgets are understood in words and numbers", () => {
     for (const option of options) assert.equal(findOption(key, options, option), option);
   }
 });
+
+test("only free sentences go to the real AI", () => {
+  for (const text of ["can you draw my dog", "what's the price of a small tattoo", "hi, do you also do piercings"]) {
+    assert.equal(ask(text).ai, true, text);
+  }
+  for (const text of ["How much does it cost?", "Do I pay a deposit?", "hello", "thank you", "I want a tattoo"]) {
+    assert.ok(!ask(text).ai, text);
+  }
+  assert.equal(ask("can I bring a friend", { style: "Mandala" }).ai, true);
+  assert.ok(!ask("wrist", { style: "Mandala" }).ai);
+});

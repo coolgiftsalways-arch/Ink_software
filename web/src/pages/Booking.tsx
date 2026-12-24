@@ -45,6 +45,7 @@ interface Artist extends PortfolioDetails {
   name: string;
   city: string;
   slug: string;
+  ai: boolean; // The assistant uses real AI
   address: string;
   photos: Photo[];
   profilePhotoId: string | null;

@@ -64,6 +64,7 @@ async function start() {
       process.exit(1);
     }
     console.log(`✅ Ink Studio: http://localhost:${config.port}`);
+    console.log(`   AI assistant: ${config.ai.apiKey ? `on (${config.ai.model})` : "off, fixed answers only"}`);
     if (config.isDev) console.log(`   Test mode: the OTP is always ${TEST_CODE}`);
   });
 

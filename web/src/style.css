@@ -541,6 +541,12 @@ textarea.input { resize: vertical; }
 .chat-listening i::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--coral); border-radius: 50%; animation: listening 1.3s ease-out infinite; }
 .chat-listening button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; background: none; border: 0; border-radius: 50%; color: #fff; }
 .chat-problem { margin-top: 12px; color: var(--red); font-size: 15px; }
+.chat-log .chat-thinking { display: flex; gap: 5px; padding: 15px 14px; }
+.chat-thinking i { width: 7px; height: 7px; background: var(--muted); border-radius: 50%; animation: thinking 1s ease-in-out infinite alternate; }
+.chat-thinking i:nth-child(2) { animation-delay: 0.2s; }
+.chat-thinking i:nth-child(3) { animation-delay: 0.4s; }
+.chat-choices[aria-busy="true"], .chat-ask button:disabled { opacity: 0.5; }
+@keyframes thinking { from { opacity: 0.25; } }
 @keyframes listening { to { opacity: 0; scale: 1.5; } }
 .request { scroll-margin-top: 8px; }
 .request .form { margin-top: 18px; }
@@ -687,5 +693,5 @@ textarea.input { resize: vertical; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-  .chat-listening i::after { animation: none; }
+  .chat-listening i::after, .chat-thinking i { animation: none; }
 }

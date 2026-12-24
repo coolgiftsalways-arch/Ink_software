@@ -12,7 +12,7 @@ import type { MessageJob, Schedule } from "../server/queue.ts";
 export const WEBHOOK_SECRET = "webhook-secret";
 
 /* The real app on a real, empty Postgres that lives in memory. */
-export async function startApp() {
+export async function startApp(ai: Partial<Config["ai"]> = {}) {
   const pglite = new PGlite();
   await pglite.exec("CREATE ROLE ink_app");
   const db = drizzle(pglite);
@@ -23,6 +23,7 @@ export async function startApp() {
     isDev: true,
     appSecret: "test-secret",
     msg91: { authKey: "", widgetId: "", widgetToken: "" },
+    ai: { apiKey: "", model: "claude-opus-5-6", ...ai },
     interakt: {
       apiKey: "test-key",
       webhookSecret: WEBHOOK_SECRET,

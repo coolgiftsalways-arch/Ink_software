@@ -51,12 +51,30 @@ fails if a table has no row-level security.
   artist and about 0.5 MB each. Supabase's free plan holds 500 MB in total. Before
   many artists join, move `photo_files` to file storage: only
   `server/routes/portfolio.ts` reads and writes it.
-- Clients can speak, type or tap in the assistant on the page. It is not AI:
+- Clients can speak, type or tap in the assistant on the page. By itself,
   `web/src/assistant.ts` looks for words it knows and gives a fixed answer. Artists
   can add up to 6 questions. `web/src/voice.ts` listens and speaks with the browser's
   own speech service, so there is no account or cost. It needs https (or localhost).
 - On the live site, `server/share.ts` adds the artist's name and photo to the page
   for WhatsApp previews and Google. `npm run dev` does not do this.
+
+## Real AI for the assistant
+
+With `ANTHROPIC_API_KEY` in `.env`, Claude answers what clients type or say.
+Buttons and planning keep their fixed answers, which are free. If the AI is not
+available, clients get a fixed answer. The code is in `server/ai.ts`.
+
+1. Make an account on https://platform.claude.com and buy a small amount of credit.
+   Leave automatic top-up off: the credit is then the most you can spend.
+2. Create a key under **API keys** and put it after `ANTHROPIC_API_KEY=`.
+3. Run `npm run db:setup`, then start the app. It prints `AI assistant: on`.
+
+- At most 50 questions a day for each artist (`MAX_PER_DAY`), and 30 an hour from
+  one visitor.
+- `AI_MODEL` chooses the model. Try your own questions again after changing it.
+- The AI only gets the question, the conversation so far and what is public on the
+  artist's page. It never sees requests or phone numbers, unless a client types one
+  in the chat. Mention this in your privacy policy.
 
 ## Automatic messages
 

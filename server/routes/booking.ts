@@ -7,6 +7,7 @@ import {
   enquiries,
   enquiryEvents,
 } from "../../database/schema.ts";
+import type { Ai } from "../ai.ts";
 import type { Automations } from "../automations.ts";
 import { withStudio, type Database } from "../db.ts";
 import { HttpError, limiter, parse } from "../http.ts";
@@ -38,12 +39,35 @@ const request = z.object({
   adult: z.literal(true, "You must be 18 or older to request a tattoo."),
 });
 
+const conversation = z.object({
+  messages: z
+    .array(z.object({ mine: z.boolean(), text: z.string().trim().min(1).max(1500) }))
+    .min(1)
+    .max(9)
+    .refine(
+      (list) => list.every(({ mine }, index) => mine === (index % 2 === 0)) && list.length % 2 === 1,
+      "Ask a question.",
+    ),
+});
+
 /* Public pages. Nothing here may return client data. */
-export function bookingRoutes(db: Database, automations: Automations) {
+export function bookingRoutes(db: Database, automations: Automations, ai: Ai) {
   const router = Router();
 
   router.get("/:slug", async (req, res) => {
-    res.json(await publicPage(db, req.params.slug));
+    res.json({ ...(await publicPage(db, req.params.slug)), ai: ai.enabled });
+  });
+
+  // A question for the assistant, with what was said before it.
+  router.post("/:slug/ask", limiter(30, 60), async (req, res) => {
+    const { messages } = parse(conversation, req.body);
+    const studio = await findStudio(db, req.params.slug);
+    const answer = await ai.ask(
+      studio.id,
+      await publicPage(db, studio.slug),
+      messages.map(({ mine, text }) => ({ role: mine ? "user" : "assistant", content: text })),
+    );
+    res.json({ answer });
   });
 
   router.post("/:slug", limiter(30, 60), async (req, res) => {

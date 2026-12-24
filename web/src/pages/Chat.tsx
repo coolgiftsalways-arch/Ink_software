@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import gsap from "gsap";
 import { MessageCircle, Mic, SendHorizontal, Volume2, VolumeX, X } from "lucide-react";
 
+import { api } from "../api.ts";
 import { answers, nextStep, PLAN, reply, type AssistantArtist, type Plan } from "../assistant.ts";
 import { Button } from "../ui.tsx";
 import { useVoice } from "../voice.ts";
@@ -16,12 +17,13 @@ export function Chat({
   onPlan,
   onGoToForm,
 }: {
-  artist: AssistantArtist;
+  artist: AssistantArtist & { slug: string; ai: boolean };
   canRequest: boolean;
   onPlan: (plan: Plan) => void;
   onGoToForm: () => void;
 }) {
   const [messages, setMessages] = useState<{ mine: boolean; text: string }[]>([]);
+  const [thinking, setThinking] = useState(false);
   const [asked, setAsked] = useState<string[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [plan, setPlan] = useState<Partial<Plan>>();
@@ -30,7 +32,8 @@ export function Chat({
   const [typed, setTyped] = useState("");
   const scroll = useRef<HTMLDivElement>(null);
   const choices = useRef<HTMLDivElement>(null);
-  const voice = useVoice((text) => answer(text, true));
+  const animated = useRef(0);
+  const voice = useVoice((text) => void answer(text, true));
 
   const step = nextStep(artist.styles, plan);
   const left = answers(artist).filter(({ question, hidden }) => !hidden && !asked.includes(question));
@@ -43,13 +46,38 @@ export function Chat({
     box.scrollTo({ top: question!.offsetTop - box.offsetTop - 4 });
     // The button that was tapped is gone, so the keyboard continues from here.
     if (document.activeElement === document.body) choices.current?.focus({ preventScroll: true });
+    const old = animated.current;
+    animated.current = messages.length;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    gsap.from([question!, latest!], { y: 14, autoAlpha: 0, duration: 0.35, stagger: 0.12, clearProps: "all" });
+    // After a pause to think, the question is already there.
+    gsap.from(messages.length - old === 1 && !thinking ? latest! : [question!, latest!], { y: 14, autoAlpha: 0, duration: 0.35, stagger: 0.12, clearProps: "all" });
   }, [messages]);
 
-  function answer(text: string, spoken = false) {
+  /* The AI's answer, or undefined if it can't answer now. */
+  async function askAi(text: string) {
+    const said = [...messages.slice(-6), { mine: true, text }];
+    try {
+      const body = { messages: said.map((one) => ({ ...one, text: one.text.slice(0, 1500) })) };
+      return (await api<{ answer: string }>(`/book/${artist.slug}/ask`, { method: "POST", body })).answer;
+    } catch {
+      return undefined;
+    }
+  }
+
+  async function answer(text: string, spoken = false) {
+    if (thinking) return;
     const result = reply(artist, text, canRequest ? plan : undefined, canRequest);
-    setMessages((old) => [...old, { mine: true, text }, { mine: false, text: result.answer }]);
+    const question = { mine: true, text };
+    if (artist.ai && result.ai) {
+      voice.stop();
+      setThinking(true);
+      setMessages([...messages, question]);
+      const smart = await askAi(text);
+      setThinking(false);
+      const next = nextStep(artist.styles, result.plan);
+      if (smart) result.answer = next ? `${smart}\n${next.ask}` : smart;
+    }
+    setMessages([...messages, question, { mine: false, text: result.answer }]);
     setPlan(result.plan);
     if (result.question) setAsked((old) => [...old, result.question!]);
     if (result.done) {
@@ -63,8 +91,8 @@ export function Chat({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!typed.trim()) return;
-    answer(typed.trim());
+    if (!typed.trim() || thinking) return;
+    void answer(typed.trim());
     setTyped("");
   }
 
@@ -96,24 +124,25 @@ export function Chat({
           {messages.map(({ mine, text }, index) => (
             <p key={index} className={mine ? "mine" : ""}>{text}</p>
           ))}
+          {thinking && <p className="chat-thinking" aria-label="Thinking"><i /><i /><i /></p>}
         </div>
-        <div className="chat-choices" ref={choices} tabIndex={-1} role="group" aria-label={step ? step.ask : "Questions"}>
+        <div className="chat-choices" ref={choices} tabIndex={-1} role="group" aria-busy={thinking} aria-label={step ? step.ask : "Questions"}>
           {step && canRequest ? (
             <>
               {step.options.map((option) => (
-                <button key={option} type="button" onClick={() => answer(option)}>{option}</button>
+                <button key={option} type="button" onClick={() => void answer(option)}>{option}</button>
               ))}
-              <button type="button" className="plain" onClick={() => answer("Stop")}>Stop</button>
+              <button type="button" className="plain" onClick={() => void answer("Stop")}>Stop</button>
             </>
           ) : (
             <>
               {canRequest && (planned ? (
                 <Button kind="coral" onClick={onGoToForm}>Go to the form</Button>
               ) : (
-                <button type="button" className="strong" onClick={() => answer(PLAN)}>{PLAN}</button>
+                <button type="button" className="strong" onClick={() => void answer(PLAN)}>{PLAN}</button>
               ))}
               {(showAll ? left : left.slice(0, FIRST_QUESTIONS)).map(({ question }) => (
-                <button key={question} type="button" onClick={() => answer(question)}>{question}</button>
+                <button key={question} type="button" onClick={() => void answer(question)}>{question}</button>
               ))}
               {!showAll && left.length > FIRST_QUESTIONS && (
                 <button type="button" className="plain" onClick={() => setShowAll(true)}>More questions</button>
@@ -143,14 +172,14 @@ export function Chat({
             onChange={(event) => setTyped(event.target.value)}
           />
           {typed.trim() || !voice.canListen ? (
-            <button type="submit" aria-label="Send"><SendHorizontal size={20} aria-hidden="true" /></button>
+            <button type="submit" aria-label="Send" disabled={thinking}><SendHorizontal size={20} aria-hidden="true" /></button>
           ) : (
-            <button type="button" aria-label="Speak" onClick={voice.listen}><Mic size={22} aria-hidden="true" /></button>
+            <button type="button" aria-label="Speak" disabled={thinking} onClick={voice.listen}><Mic size={22} aria-hidden="true" /></button>
           )}
         </form>
       )}
       <small>
-        Automatic answers. {artist.name} answers your request personally.
+        {artist.ai ? "Answers by AI (Claude), which can make mistakes." : "Automatic answers."} {artist.name} answers your request personally.
         {voice.canListen && " Voice uses your browser’s speech service."}
       </small>
     </section>

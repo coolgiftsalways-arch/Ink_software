@@ -28,7 +28,7 @@ const PROBLEMS: Record<string, string> = {
 const MAX_SILENCE_MS = 12_000;
 
 const speakable = (text: string) =>
-  text.replace(/₹\s?([\d,]+)/g, "$1 rupees").replace(/^\d\. /gm, "").split(/\n|(?<=[.?!])\s+/).filter(Boolean);
+  text.replace(/₹\s?([\d,]+)/g, "$1 rupees").replace(/^\d\. /gm, "").split(/\n|(?<=[.?!।])\s+/).filter(Boolean);
 
 export function useVoice(onHeard: (text: string) => void) {
   const Recognizer = (window as SpeechWindow).SpeechRecognition ?? (window as SpeechWindow).webkitSpeechRecognition;
@@ -38,6 +38,7 @@ export function useVoice(onHeard: (text: string) => void) {
   const [hearing, setHearing] = useState(""); // Words so far
   const [problem, setProblem] = useState("");
   const recognition = useRef<Recognition>(undefined);
+  const closed = useRef(false); // The page was left
   const turn = useRef(0); // Anything from an earlier turn is ignored
   const heard = useRef(onHeard);
   useEffect(() => {
@@ -99,15 +100,15 @@ export function useVoice(onHeard: (text: string) => void) {
   /* Reads the text aloud, one sentence at a time, because Chrome stops in the
      middle of long texts. */
   function speak(text: string, then?: () => void) {
-    if (!canSpeak) return;
+    if (!canSpeak || closed.current) return;
     stop();
     const mine = turn.current;
     const voices = speechSynthesis.getVoices();
-    const voice = voices.find(({ lang }) => lang.replace("_", "-") === "en-IN");
     const parts = speakable(text);
     parts.forEach((part, index) => {
       const speech = new SpeechSynthesisUtterance(part);
-      speech.lang = "en-IN";
+      speech.lang = /[\u0900-\u097f]/.test(part) ? "hi-IN" : "en-IN"; // Hindi letters
+      const voice = voices.find(({ lang }) => lang.replace("_", "-") === speech.lang);
       if (voice) speech.voice = voice;
       if (index === parts.length - 1) {
         speech.onend = () => {
@@ -120,11 +121,13 @@ export function useVoice(onHeard: (text: string) => void) {
 
   // Leaving the page or switching to another tab ends the conversation.
   useEffect(() => {
+    closed.current = false;
     if (canSpeak) speechSynthesis.getVoices(); // Chrome loads them after the first call
     const hidden = () => document.hidden && stop();
     document.addEventListener("visibilitychange", hidden);
     return () => {
       document.removeEventListener("visibilitychange", hidden);
+      closed.current = true;
       turn.current += 1;
       recognition.current?.abort();
       if (canSpeak) speechSynthesis.cancel();

@@ -13,6 +13,7 @@ export interface Config {
   isDev: boolean;
   appSecret: string;
   msg91: { authKey: string; widgetId: string; widgetToken: string };
+  ai: { apiKey: string; model: string };
   interakt: {
     apiKey: string;
     webhookSecret: string;
@@ -45,6 +46,10 @@ export function loadConfig(): Config & { databaseUrl: string; port: number } {
       authKey: read("MSG91_AUTH_KEY"),
       widgetId: read("MSG91_WIDGET_ID"),
       widgetToken: read("MSG91_WIDGET_TOKEN"),
+    },
+    ai: {
+      apiKey: read("ANTHROPIC_API_KEY"),
+      model: read("AI_MODEL") || "claude-opus-5-6",
     },
     interakt: {
       apiKey: read("INTERAKT_API_KEY"),

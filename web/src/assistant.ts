@@ -1,8 +1,9 @@
 import { rupees, type PortfolioDetails } from "./api.ts";
 import { BUDGETS, PLACES, SIZES } from "./options.ts";
 
-/* What the assistant on the artist's page says. It is not AI: it looks for
-   words it knows, and every answer is written here or by the artist. */
+/* What the assistant on the artist's page says by itself: it looks for words it
+   knows, and every answer is written here or by the artist. With `ai`, the real
+   AI (server/ai.ts) should answer instead, and this answer is the reserve. */
 
 export interface AssistantArtist extends PortfolioDetails {
   name: string;
@@ -226,6 +227,7 @@ export interface Reply {
   plan?: Partial<Plan>; // Still planning
   done?: Plan; // All answers are there
   question?: string; // The known question this answered
+  ai?: boolean; // Typed or said freely, so AI understands it better
 }
 
 /* Decides what to say to anything somebody typed, said or tapped. */
@@ -253,6 +255,7 @@ export function reply(artist: AssistantArtist, text: string, plan: Partial<Plan>
         answer: `${other ? other.answer : "Sorry, I didn’t get that."}\n${step.ask}`,
         plan,
         question: other?.question,
+        ai: asks || Boolean(other),
       };
     }
     const next = { ...plan, [step.key]: value };
@@ -270,12 +273,14 @@ export function reply(artist: AssistantArtist, text: string, plan: Partial<Plan>
   if (wantsPlan && vague && canRequest && !artist.questions.some(({ question }) => question === known?.question)) {
     return { answer: planSteps(artist.styles)[0]!.ask, plan: {} };
   }
-  if (known) return { answer: known.answer, question: known.question };
+  if (known) return { answer: known.answer, question: known.question, ai: simplify(known.question) !== said };
+  const ai = said.split(" ").length > 3; // Not for just "hello" or "thank you"
   if (/^(hi|hello|hey|hii|namaste|good (morning|afternoon|evening))\b/.test(said)) {
-    return { answer: "Hi! Ask me about prices, pain, healing or booking. Or say “plan my tattoo”." };
+    return { answer: "Hi! Ask me about prices, pain, healing or booking. Or say “plan my tattoo”.", ai };
   }
-  if (/\b(thanks|thank you|shukriya|dhanyavad)\b/.test(said)) return { answer: "You’re welcome!" };
+  if (/\b(thanks|thank you|shukriya|dhanyavad)\b/.test(said)) return { answer: "You’re welcome!", ai };
   return {
     answer: `Sorry, I don’t know that. ${canRequest ? `Write it in the form, and ${artist.name} will answer you on WhatsApp.` : `${artist.name} can answer that on WhatsApp.`}`,
+    ai: true,
   };
 }

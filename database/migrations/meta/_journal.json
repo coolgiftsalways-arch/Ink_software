@@ -64,6 +64,20 @@
       "when": 1798108425944,
       "tag": "0008_chat_questions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798109504210,
+      "tag": "0009_ai_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798109504788,
+      "tag": "0010_ai_usage_security",
+      "breakpoints": true
     }
   ]
 }

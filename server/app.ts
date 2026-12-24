@@ -5,6 +5,7 @@ import express, {
 } from "express";
 import helmet, { contentSecurityPolicy } from "helmet";
 
+import { createAi } from "./ai.ts";
 import { createAutomations } from "./automations.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db.ts";
@@ -31,6 +32,7 @@ export function createApp(db: Database, config: Config, schedule: Schedule) {
   const app = express();
   const automations = createAutomations(db, config, schedule);
   const login = createSessions(db, config);
+  const ai = createAi(db, config);
 
   // The live site runs behind the host's proxy, which passes on the real IP.
   if (!config.isDev) app.set("trust proxy", 1);
@@ -69,7 +71,7 @@ export function createApp(db: Database, config: Config, schedule: Schedule) {
   api.post("/portfolio/photos", login.require, express.json({ limit: "1400kb" }));
   api.use(express.json({ limit: "50kb" }));
   api.use("/auth", authRoutes(db, config, login));
-  api.use("/book", bookingRoutes(db, automations));
+  api.use("/book", bookingRoutes(db, automations, ai));
   api.use("/portfolio", login.require, portfolioRoutes(db));
   api.use(login.require, studioRoutes(db, config, automations));
   api.use(() => {
