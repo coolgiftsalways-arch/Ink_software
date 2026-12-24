@@ -82,6 +82,33 @@ test("the inbox shows every chat, the newest message first", async () => {
   assert.equal((await app.browser()("GET", "/chats")).status, 401);
 });
 
+test("a client sees all their chats, and artists don't see each other", async () => {
+  const { client, link, desk } = await newRoom({ phone: "9000000021" });
+  const other = await client("POST", `/book/${kabir.slug}`, { ...tattooRequest, phone: "9000000021" });
+  assert.equal(other.status, 201);
+
+  await asha.send("POST", `${desk}/messages`, { text: "Which day suits you?" });
+  const read = () => client("GET", `${link}/summary`);
+  // The test browser keeps one cookie, so open this room again.
+  await client("POST", `${link}/open`, { digits: "0021" });
+  const { data } = await read();
+  assert.equal(data.studioName, "Black Lotus Tattoo");
+  assert.equal(data.unread, 1);
+  assert.deepEqual(data.last, { author: "artist", kind: "text", text: "Which day suits you?" });
+  assert.equal((await read()).data.unread, 1, "the list alone doesn't count as reading");
+  assert.equal((await asha.send("GET", desk)).data.seen, 0);
+  await client("GET", link);
+  assert.equal((await read()).data.unread, 0);
+
+  assert.ok(!JSON.stringify((await asha.send("GET", desk)).data).includes("Kabir"));
+  assert.deepEqual((await app.browser()("GET", `${link}/summary`)).data, { needsDigits: true, studioName: "Black Lotus Tattoo" });
+
+  // On a borrowed phone.
+  const { setCookie } = await client("POST", `${link}/close`);
+  assert.match(setCookie, /ink_room=;.*Path=\/api\/room\//);
+  assert.equal((await read()).data.needsDigits, true);
+});
+
 test("nobody else gets in", async () => {
   const { client, link, desk } = await newRoom({ phone: "9000000002" });
   const added = await client("POST", `${link}/photos`, photo("body"));

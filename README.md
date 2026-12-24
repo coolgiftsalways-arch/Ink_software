@@ -69,8 +69,9 @@ the page is `web/src/pages/Room.tsx` with its parts in `web/src/room/`.
 - The client opens it with a private link (`/room/...`), without an account. On a new
   phone they also type the last 4 digits of their number. After 5 wrong tries the room
   locks until the artist unlocks it.
-- To come back, clients tap **My Design Room** on the artist's page (remembered in that
-  browser) or save the link in their own WhatsApp.
+- To come back, clients open **My chats** (`/my-chats`), which lists their rooms with all
+  artists. The list is only in their browser (`web/src/room/saved.ts`), so there is no
+  login, and artists can't see each other. Opening a link adds that room to the list.
 - Links are signed with `APP_SECRET`. **Changing `APP_SECRET` breaks all links already
   sent.**
 - Photos are private: only the two of them can open one. The artist can delete every

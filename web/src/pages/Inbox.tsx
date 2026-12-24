@@ -5,7 +5,7 @@ import { ArrowLeft, Brush, MessagesSquare } from "lucide-react";
 import { api, timeAgo } from "../api.ts";
 import { useStudio } from "../App.tsx";
 import { Talk } from "../room/Talk.tsx";
-import type { Post, Side } from "../room/types.ts";
+import { lastWords, type LastPost } from "../room/types.ts";
 import { Button, Loading, Notice, useReveal } from "../ui.tsx";
 import { TellThem, useRoom } from "./Room.tsx";
 
@@ -18,19 +18,7 @@ interface Chat {
   idea: string;
   at: string;
   unread: number;
-  last: { author: Side; kind: Post["kind"]; text: string } | null;
-}
-
-function preview({ last, idea }: Chat) {
-  if (!last) return `No messages yet. Idea: ${idea}`;
-  const words = {
-    text: last.text,
-    photo: "Photo",
-    design: last.text ? `Design: ${last.text}` : "Design",
-    approved: "Approved the design",
-    change: last.text ? `Please change: ${last.text}` : "Moved the design",
-  }[last.kind];
-  return last.author === "artist" ? `You: ${words}` : words;
+  last: LastPost | null;
 }
 
 /* Every chat with a client, the newest message first. */
@@ -93,7 +81,7 @@ export default function Inbox() {
                     <time className="row-meta" dateTime={chat.at}>{timeAgo(chat.at)}</time>
                   </span>
                   <span className="row-top">
-                    <span className="row-idea">{preview(chat)}</span>
+                    <span className="row-idea">{lastWords(chat.last, "artist") || `No messages yet. Idea: ${chat.idea}`}</span>
                     {unread > 0 && <span className="unread">{unread}<span className="sr"> new</span></span>}
                   </span>
                 </NavLink>

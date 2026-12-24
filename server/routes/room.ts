@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import express, { Router, type Request, type Response } from "express";
 import { z } from "zod";
 
@@ -6,6 +6,7 @@ import {
   clients,
   enquiries,
   enquiryEvents,
+  photos,
   quotes,
   roomPhotos,
   roomPosts,
@@ -427,14 +428,58 @@ export function artistRoomRoutes(db: Database, automations: Automations) {
 }
 
 /* The pass only goes to this one room, and page scripts can't read it. */
-export const givePass = (res: Response, token: string, config: Config) =>
-  res.cookie("ink_room", roomPass(token, config.appSecret), {
+const passOptions = (token: string, config: Config) =>
+  ({
     httpOnly: true,
     secure: !config.isDev,
     sameSite: "lax",
     path: `/api/room/${token}`,
+  }) as const;
+
+export const givePass = (res: Response, token: string, config: Config) =>
+  res.cookie("ink_room", roomPass(token, config.appSecret), {
+    ...passOptions(token, config),
     maxAge: ROOM_PASS_MS,
   });
+
+/* One line in the client's list of chats. Looking at it reads nothing. */
+async function readSummary(tx: Database, place: Place) {
+  const [summary] = await tx
+    .select({
+      studioName: studios.name,
+      idea: sql<string>`left(${enquiries.idea}, 120)`,
+      askedAt: enquiries.createdAt,
+      posts: rooms.posts,
+      clientRead: rooms.clientRead,
+      profilePhotoId: photos.id,
+    })
+    .from(enquiries)
+    .innerJoin(studios, eq(studios.id, enquiries.studioId))
+    .leftJoin(rooms, and(eq(rooms.studioId, enquiries.studioId), eq(rooms.enquiryId, enquiries.id)))
+    .leftJoin(photos, and(eq(photos.studioId, enquiries.studioId), eq(photos.kind, "profile")))
+    .where(and(eq(enquiries.studioId, place.studioId), eq(enquiries.id, place.enquiryId)));
+  if (!summary) throw gone();
+  const { askedAt, posts, clientRead, ...rest } = summary;
+  const [last] = await tx
+    .select({
+      author: roomPosts.author,
+      kind: roomPosts.kind,
+      text: sql<string>`left(${roomPosts.text}, 120)`,
+      createdAt: roomPosts.createdAt,
+    })
+    .from(roomPosts)
+    .where(and(inRoom(roomPosts, place), eq(roomPosts.number, posts ?? 0)));
+  const [unread] = await tx
+    .select({ total: count() })
+    .from(roomPosts)
+    .where(and(inRoom(roomPosts, place), eq(roomPosts.author, "artist"), gt(roomPosts.number, clientRead ?? 0)));
+  return {
+    ...rest,
+    at: last?.createdAt ?? askedAt,
+    unread: unread?.total ?? 0,
+    last: last ? { author: last.author, kind: last.kind, text: last.text } : null,
+  };
+}
 
 /* The client's side, behind a private link. */
 export function clientRoomRoutes(db: Database, config: Config, automations: Automations) {
@@ -493,13 +538,23 @@ export function clientRoomRoutes(db: Database, config: Config, automations: Auto
     res.json({ ok: true });
   });
 
+  /* For a borrowed phone: from now on it takes the 4 digits again. */
+  router.post("/:token/close", (req, res) => {
+    res.clearCookie("ink_room", passOptions(req.params.token, config));
+    res.json({ ok: true });
+  });
+
   router.use("/:token", async (req, res, next) => {
     if (res.locals.isOpen) return next();
-    if (req.method !== "GET" || req.path !== "/") throw new HttpError(403, "Open the room first.");
+    if (req.method !== "GET" || !["/", "/summary"].includes(req.path)) throw new HttpError(403, "Open the room first.");
     const { studioId } = res.locals.place as Place;
     const [studio] = await db.select({ studioName: studios.name }).from(studios).where(eq(studios.id, studioId));
     if (!studio) throw gone();
     res.json({ needsDigits: true, ...studio });
+  });
+  router.get("/:token/summary", async (_req, res) => {
+    const place = res.locals.place as Place;
+    res.json(await withStudio(db, place.studioId, (tx) => readSummary(tx, place)));
   });
   router.use("/:token", photoJson, roomActions(db, automations, "client"));
   router.use(() => {

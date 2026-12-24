@@ -50,6 +50,21 @@ export interface RoomData {
   added?: string;
 }
 
+export type LastPost = Pick<Post, "author" | "kind" | "text">;
+
+/* The newest message, in one line of a list. */
+export function lastWords(last: LastPost | null, me: Side): string {
+  if (!last) return "";
+  const words = {
+    text: last.text,
+    photo: "Photo",
+    design: last.text ? `Design: ${last.text}` : "Design",
+    approved: "Approved the design",
+    change: last.text ? `Please change: ${last.text}` : "Moved the design",
+  }[last.kind];
+  return last.author === me ? `You: ${words}` : words;
+}
+
 /* The newest design, and what the client said about it last. */
 export function currentDesign(posts: Post[]) {
   const versions = posts.filter((post) => post.kind === "design");

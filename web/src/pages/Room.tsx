@@ -205,6 +205,7 @@ export function ClientRoom() {
   }
   return (
     <main className="room-page">
+      <Link className="back back--room" to="/my-chats"><ArrowLeft size={18} aria-hidden="true" /> My chats</Link>
       <header className="room-head">
         <div>
           <h1>Design Room</h1>
@@ -217,7 +218,7 @@ export function ClientRoom() {
           label="Save the link on WhatsApp"
         />
       </header>
-      <p className="room-save">To come back later, save the link in a chat with yourself, or tap “My Design Room” on the page of {room.studioName} in this browser.</p>
+      <p className="room-save">To come back later, save the link in a chat with yourself, or open the page of {room.studioName} again in this browser.</p>
       <Notice>{error}</Notice>
       <RoomView room={room} path={path} act={act} addPhoto={addPhoto} />
     </main>
