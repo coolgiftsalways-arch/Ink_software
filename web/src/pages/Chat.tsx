@@ -33,7 +33,7 @@ export function Chat({
   const voice = useVoice((text) => answer(text, true));
 
   const step = nextStep(artist.styles, plan);
-  const left = answers(artist).filter(({ question }) => !asked.includes(question));
+  const left = answers(artist).filter(({ question, hidden }) => !hidden && !asked.includes(question));
 
   // Shows the newest answer from its first line.
   useEffect(() => {

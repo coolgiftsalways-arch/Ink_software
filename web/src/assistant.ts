@@ -8,6 +8,7 @@ export interface AssistantArtist extends PortfolioDetails {
   name: string;
   city: string;
   address: string;
+  photos: unknown[];
 }
 export type Plan = Record<"style" | "placement" | "size" | "budget" | "idea", string>;
 
@@ -17,15 +18,25 @@ export const WRITE_LATER = "I’ll write it in the form";
 
 const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
+interface Answer {
+  question: string;
+  answer: string;
+  words?: RegExp;
+  hidden?: boolean; // Understood, but without a button
+}
+
 /* The artist's own questions come first. `words` finds an answer in what
    somebody typed or said, including a few common Hindi words. */
-export function answers(artist: AssistantArtist): { question: string; answer: string; words?: RegExp }[] {
-  const { name, city, address, hours, styles, startingPricePaise } = artist;
+export function answers(artist: AssistantArtist): Answer[] {
+  const { name, city, address, hours, styles, startingPricePaise, startedYear, instagram, photos } = artist;
+  const years = startedYear ? new Date().getFullYear() - startedYear : 0;
+  // The first sentences of the introduction, short enough to listen to.
+  const intro = artist.bio.replace(/\s+/g, " ").match(/^.{1,220}?[.!?](?= |$)/)?.[0] ?? "";
   return [
     ...artist.questions,
     {
       question: "How much does it cost?",
-      words: /\b(price|prices|cost|costs|charge|charges|expensive|cheap|rate|rates|how much|kitna|kitne|paisa|paise)\b/,
+      words: /\b(price|prices|cost|costs|charge|charges|expensive|cheap|rate|rates|discount|budget|how much|kitna|kitne|paisa|paise)\b/,
       answer: `${startingPricePaise ? `Prices start at ${rupees(startingPricePaise)}. ` : ""}The price depends on the size, the detail and the place on your body. Send your idea and ${name} will send you an exact price.`,
     },
     {
@@ -60,12 +71,64 @@ export function answers(artist: AssistantArtist): { question: string; answer: st
           answer: `${list.format(styles)}. Not sure which one you need? Describe your idea in the form.`,
         }]
       : []),
-    { question: "How old must I be?", words: /\b(how old|age|years old|minor|under 18|1[4-8])\b/, answer: "18 or older." },
+    { question: "How old must I be?", words: /\b(how old|age|years old|minor|under 18|1[4-8])\b/,  answer: "18 or older." },
+    {
+      hidden: true,
+      question: "Who is the artist?",
+      words: /\b((your|artist|artist s|studio|his|her|their) name|name of (the|this|your)|naam kya|who (is|s) (the|this|that|he|she|it|your)( (tattoo )?(artist|owner))?$|who are you|who (will|does|do|makes?|made)|about (you|yourself|the artist)|introduce)\b/,
+      answer: `${name}, a tattoo artist in ${city}.${intro ? `\n${intro}` : ""}`,
+    },
+    {
+      hidden: true,
+      question: "How experienced is the artist?",
+      words: /\b(experience|experienced|how many years|how long have you|since when|professional|beginner)\b/,
+      answer: startedYear
+        ? `${name} has been tattooing since ${startedYear}${years > 1 ? `, so for about ${years} years` : ""}.`
+        : `Look at the photos on this page, or ask ${name} in your request.`,
+    },
+    {
+      hidden: true,
+      question: "How can I contact you?",
+      words: /\b(contact|phone|number|call|whatsapp|message|email|instagram|insta|talk to)\b/,
+      answer: `Send your idea with the form, and ${name} will message you on WhatsApp.${instagram ? `\nInstagram: ${instagram}` : ""}`,
+    },
+    {
+      hidden: true,
+      question: "Can I see your work?",
+      words: /\b(photo|photos|picture|pictures|portfolio|gallery|your work|previous work|past work|see (the )?work|show me)\b/,
+      answer: photos.length
+        ? "Yes, look under “My work” on this page. If you like one, open it and choose “I want something like this”."
+        : `${name} hasn’t added photos here yet.${instagram ? ` Look on Instagram: ${instagram}` : ""}`,
+    },
+    {
+      hidden: true,
+      question: "Do you do cover-ups?",
+      words: /\b(cover ups?|coverups?|cover (my|an|a|the|up)|old tattoo|existing tattoo)\b/,
+      answer: `${styles.includes("Cover-up") ? "Yes. " : ""}It depends on the size and colour of the old tattoo. Describe it in the form, and ${name} will tell you what is possible.`,
+    },
+    {
+      hidden: true,
+      question: "How long does it take?",
+      words: /\b(how (long|much time)|duration|sessions?|time (does|will) it take|kitna time)\b/,
+      answer: `It depends on the size and detail. A small, simple tattoo often takes an hour or two. A large one can need several sessions. ${name} will tell you for your idea.`,
+    },
+    {
+      hidden: true,
+      question: "Is it safe?",
+      words: /\b(safe|safety|clean|hygiene|hygienic|needle|needles|sterile|risk|risks)\b/,
+      answer: `Every client should get new, sterile needles and fresh gloves. You can ask ${name} to open the needles in front of you.`,
+    },
+    {
+      hidden: true,
+      question: "Are you a robot?",
+      words: /\b(robot|bot|ai|human|real person|alexa|siri|chatgpt)\b/,
+      answer: `I’m an automatic assistant. ${name} is a real person and answers your request personally.`,
+    },
   ];
 }
 
 // If a sentence fits several answers, the more specific one wins.
-const ORDER = ["hurt", "heal", "prepare", "old must", "cost", "styles", "studio", "booking"];
+const ORDER = ["hurt", "heal", "prepare", "old must", "safe", "cover-ups", "experienced", "take", "cost", "styles", "studio", "booking", "contact", "your work", "robot", "Who"];
 
 const COMMON = new Set("a an the i you we my your me it is are do does can will to of in on for and or what how when which with at be have get tattoo tattoos".split(" "));
 
@@ -203,7 +266,7 @@ export function reply(artist: AssistantArtist, text: string, plan: Partial<Plan>
 
   const known = findAnswer(artist, text);
   const wantsPlan = simplify(PLAN) === said || /\bplan\b|\b(want|need|get|make|design)\b.*\btattoo\b/.test(said);
-  const vague = !known || /booking|studio|styles/.test(known.question);
+  const vague = !known || /booking|studio|styles|contact|your work|Who/.test(known.question);
   if (wantsPlan && vague && canRequest && !artist.questions.some(({ question }) => question === known?.question)) {
     return { answer: planSteps(artist.styles)[0]!.ask, plan: {} };
   }
