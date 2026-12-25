@@ -12,6 +12,7 @@ import {
   roomPosts,
   rooms,
   studios,
+  type RoomDesign,
 } from "../../database/schema.ts";
 import type { Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
@@ -88,6 +89,11 @@ const inRoom = (
   table: typeof rooms | typeof roomPosts | typeof roomPhotos,
   { studioId, enquiryId }: Place,
 ) => and(eq(table.studioId, studioId), eq(table.enquiryId, enquiryId));
+
+/* The first designs said isGrey, before there were other inks. */
+export function withInk({ isGrey, ...design }: RoomDesign & { isGrey?: boolean }): RoomDesign {
+  return isGrey && !design.ink ? { ...design, ink: "grey" } : design;
+}
 
 /* The latest step about the design: sent, approved or to be changed. */
 export async function designState(tx: Database, studioId: string, enquiryId: string) {
@@ -211,7 +217,7 @@ async function readRoom(tx: Database, place: Place) {
   return {
     side,
     ...rest,
-    posts,
+    posts: posts.map((post) => ({ ...post, design: post.design && withInk(post.design) })),
     photos,
     deposit,
     // Clients see where to pay only when there is something to pay.

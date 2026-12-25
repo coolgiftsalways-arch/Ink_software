@@ -91,7 +91,14 @@ export function findLimb({ data, width, height }: Pixels, x: number, y: number):
     const slope = found.length < 4 ? 0 : found.reduce((sum, item) => sum + (item.s - middleS) * (item[side] - middle), 0) / spread;
     return { at: middle - slope * middleS, slope };
   };
-  return found.length ? { x, y, across, left: line("left"), right: line("right") } : undefined;
+  // An arm has two long, straight edges. A shadow or the lines of a palm don't.
+  if (found.length < 7) return undefined;
+  const limb = { x, y, across, left: line("left"), right: line("right") };
+  const misfit = (side: "left" | "right") =>
+    Math.sqrt(found.reduce((sum, item) => sum + (item[side] - limb[side].at - limb[side].slope * item.s) ** 2, 0) / found.length);
+  const isStraight = Math.max(misfit("left"), misfit("right")) < size * 0.045;
+  const isEven = Math.max(Math.abs(limb.left.slope), Math.abs(limb.right.slope)) < 0.5;
+  return isStraight && isEven ? limb : undefined;
 }
 
 /* The darkest parts of a design, so that a soft grey one still becomes black. */

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
+import { withInk } from "../server/routes/room.ts";
 import { readRoomToken, roomToken } from "../server/secrets.ts";
 import { cleanPaper } from "../web/src/photo.ts";
 import { findLimb, paintInk } from "../web/src/room/ink.ts";
@@ -328,6 +329,10 @@ test("the design finds the arm and bends around it", () => {
   assert.ok(Math.abs(limb.right.at - limb.left.at - 80) <= 4, "the arm is 80 pixels wide");
   assert.equal(findLimb(arm(true), 100, 100), undefined, "a back without edges stays flat");
 
+  const patch = arm(true);
+  for (let y = 0; y < 200; y += 1) for (let x = 0; x < 200; x += 1) if (Math.hypot(x - 100, y - 100) > 50) patch.data.set([70, 84, 92], (y * 200 + x) * 4);
+  assert.equal(findLimb(patch, 100, 100), undefined, "a round patch of light is not an arm");
+
   // Black lines on white paper, 10 pixels apart on flat skin.
   const design = { data: new Uint8ClampedArray(120 * 40 * 4).fill(255), width: 120, height: 40 };
   for (let y = 0; y < 40; y += 1) for (let x = 5; x < 120; x += 10) for (let w = 0; w < 3; w += 1) design.data.set([0, 0, 0, 255], (y * 120 + x + w) * 4);
@@ -388,4 +393,7 @@ test("the ink and the details of the work are saved with the design", async () =
   for (const [key, value] of Object.entries(work)) assert.equal(design[key], value, key);
   const wrong = await asha.send("POST", `${desk}/designs`, { ...design, price: null, ink: "gold" });
   assert.equal(wrong.status, 400);
+
+  const { isGrey, ink } = withInk({ ...design, ink: undefined, isGrey: true }) as any;
+  assert.deepEqual([isGrey, ink], [undefined, "grey"], "an older black and grey design stays grey");
 });
