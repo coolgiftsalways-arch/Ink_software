@@ -14,17 +14,39 @@ const withTags = (html: string, title: string, tags: string[]) =>
     .replace(/<meta name="robots"[^>]*>/, () => tags.join("\n    "))
     .replace(/<title>[^<]*<\/title>/, () => `<title>${escape(title)}</title>`);
 
-/* The first page. Google may show it, unlike the pages behind the login. */
-export function coverHtml(origin: string, html: string) {
-  const title = "Ink Convention";
-  const text = "Your own page, requests, bookings and designs on your client’s skin. For tattoo artists.";
+/* The pages Google may show, unlike the ones behind the login. */
+export const SITE_PAGES: Record<string, { title: string; text: string }> = {
+  "/": {
+    title: "Ink Convention",
+    text: "Your own page, requests, bookings and designs on your client’s skin. For tattoo artists.",
+  },
+  "/about": {
+    title: "About | Ink Convention",
+    text: "Ink Convention brings tattoo artists and the people who love their work together.",
+  },
+  "/privacy-policy": {
+    title: "Privacy Policy | Ink Convention",
+    text: "What Ink Convention collects, why, and what you can do about it.",
+  },
+  "/data-deletion": {
+    title: "Data Deletion | Ink Convention",
+    text: "How to ask Ink Convention to delete your personal information.",
+  },
+  "/terms": {
+    title: "Terms of Service | Ink Convention",
+    text: "The rules for using Ink Convention.",
+  },
+};
+
+export function siteHtml(origin: string, path: string, html: string) {
+  const { title, text } = SITE_PAGES[path]!;
   return withTags(html, title, [
-    `<link rel="canonical" href="${escape(origin)}/" />`,
+    `<link rel="canonical" href="${escape(origin + path)}" />`,
     metaTag("description", text),
     metaTag("og:type", "website"),
     metaTag("og:title", title),
     metaTag("og:description", text),
-    metaTag("og:url", `${origin}/`),
+    metaTag("og:url", origin + path),
     metaTag("og:image", `${origin}/cover.jpg`),
     metaTag("twitter:card", "summary_large_image"),
   ]);

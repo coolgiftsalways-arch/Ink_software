@@ -8,7 +8,7 @@ import { createApp } from "./app.ts";
 import { hasOtp, loadConfig } from "./config.ts";
 import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
-import { artistHtml, coverHtml } from "./share.ts";
+import { artistHtml, SITE_PAGES, siteHtml } from "./share.ts";
 
 async function start() {
   const config = loadConfig();
@@ -40,9 +40,11 @@ async function start() {
     app.use(express.static(web, { index: false }));
     const html = await fs.readFile(path.join(web, "index.html"), "utf8");
     const originOf = (req: express.Request) => `${req.protocol}://${req.get("host")}`;
-    app.get("/", (req, res) => {
-      res.set("Cache-Control", "no-cache").type("html").send(coverHtml(originOf(req), html));
-    });
+    for (const page of Object.keys(SITE_PAGES)) {
+      app.get(page, (req, res) => {
+        res.set("Cache-Control", "no-cache").type("html").send(siteHtml(originOf(req), page, html));
+      });
+    }
     app.get("/book/:slug", async (req, res) => {
       const page = await artistHtml(db, req.params.slug, originOf(req), html).catch((error) => {
         console.error("Artist page:", error.cause?.message ?? error.message);

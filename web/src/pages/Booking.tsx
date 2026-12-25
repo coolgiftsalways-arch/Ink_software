@@ -392,7 +392,8 @@ export default function Booking() {
                   <Notice>{error}</Notice>
                   <Button type="submit" kind="coral" busy={busy}>Send request</Button>
                   <small>
-                    Your details are shared only with {artist.name}, so they can reply to you.
+                    Your details are shared only with {artist.name}, so they can reply to you.{" "}
+                    <a href="/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a>
                   </small>
                 </form>
               </>

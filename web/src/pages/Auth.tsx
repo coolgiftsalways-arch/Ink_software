@@ -274,6 +274,11 @@ export function SignUp() {
           <PasswordField isNew value={password} onChange={setPassword} />
           <Notice>{error}</Notice>
           <Button type="submit" busy={busy}>Create account</Button>
+          <small>
+            By creating an account you agree to the{" "}
+            <a href="/terms" target="_blank" rel="noreferrer">Terms</a> and the{" "}
+            <a href="/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a>.
+          </small>
         </form>
       ) : (
         <VerifyPhone

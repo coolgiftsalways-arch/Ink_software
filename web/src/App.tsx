@@ -16,8 +16,12 @@ import Settings from "./pages/Settings.tsx";
 import StatsPage from "./pages/Stats.tsx";
 import { Button, Glide, Loading, Logo, Notice } from "./ui.tsx";
 
-// Its photos and fonts only load on the first page.
+// Their photos and fonts only load on these pages.
 const Cover = lazy(() => import("./cover/Cover.tsx"));
+const About = lazy(() => import("./cover/About.tsx"));
+const Privacy = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Privacy })));
+const DataDeletion = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.DataDeletion })));
+const Terms = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Terms })));
 
 interface StudioContext {
   studio: Studio;
@@ -131,7 +135,13 @@ function NotFound() {
 export default function App() {
   return (
     <Routes>
-      <Route index element={<Suspense fallback={null}><Cover /></Suspense>} />
+      <Route element={<Suspense fallback={null}><Outlet /></Suspense>}>
+        <Route index element={<Cover />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/privacy-policy" element={<Privacy />} />
+        <Route path="/data-deletion" element={<DataDeletion />} />
+        <Route path="/terms" element={<Terms />} />
+      </Route>
       <Route path="/book/:slug" element={<Booking />} />
       <Route path="/my-chats" element={<MyChats />} />
       <Route path="/room/:token" element={<ClientRoom />} />
