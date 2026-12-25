@@ -148,6 +148,29 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
    key after `INTERAKT_WEBHOOK_SECRET`. Do this before messaging real clients, then
    reply STOP from your own phone and check that the next message is not sent.
 
+## The phone app (a first test)
+
+`mobile/` is a small Android and iPhone app, made with Expo and React Native.
+It uses this backend: artists log in with the same mobile number and password.
+
+1. Start the backend: `npm run dev`.
+2. In a second terminal: `cd mobile`, then `npm install` (only the first time).
+3. `npm run web` opens the app in a browser, or `npm start` shows a QR code.
+   On Android, install Expo Go and scan it. The phone and the computer need the
+   same Wi-Fi. Expo Go on an iPhone needs a paid Apple Developer account.
+
+| Where | What |
+| --- | --- |
+| `mobile/src/app` | One file for each screen |
+| `mobile/src/Movable.tsx` | The tattoo that fingers move, resize and turn |
+| `mobile/src/api.ts` | Talks to the backend |
+| `mobile/src/session.tsx` | Keeps the login token encrypted on the phone |
+
+The app logs in with a token instead of a cookie. For a live app, set
+`EXPO_PUBLIC_API_URL` to the website's https address before building it. The
+artist list shows every studio with a photo on its page. Before going live, let
+artists choose whether they want to be in it.
+
 ## Going live
 
 1. Create a separate Supabase project for real clients, in Mumbai, on a paid plan

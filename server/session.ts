@@ -24,6 +24,13 @@ declare global {
   }
 }
 
+/* The phone app says which system it runs on. It has no cookies, so it gets
+   the login token itself and sends it back with every request. */
+const appSystem = (req: Request) => {
+  const system = req.headers["x-ink-app"];
+  return ["Android", "iPhone", "Browser"].find((name) => name === system);
+};
+
 function deviceName(userAgent = ""): string {
   const browser =
     /Edg\//.test(userAgent) ? "Edge"
@@ -55,6 +62,8 @@ export function createSessions(db: Database, config: Config) {
   } as const;
 
   function readToken(req: Request): string {
+    const [, token] = /^Bearer (\S+)$/.exec(req.headers.authorization ?? "") ?? [];
+    if (token) return token;
     const found = req.headers.cookie
       ?.split(/;\s*/)
       .find((part) => part.startsWith(`${cookie}=`));
@@ -68,13 +77,16 @@ export function createSessions(db: Database, config: Config) {
       member: { userId: string; studioId: string },
     ) {
       const token = newToken();
+      const app = appSystem(req);
       await db.insert(sessions).values({
         ...member,
         tokenHash: hashToken(token),
-        device: deviceName(req.headers["user-agent"]),
+        device: app ? `Ink app on ${app}` : deviceName(req.headers["user-agent"]),
         expiresAt: new Date(Date.now() + DAYS * DAY_MS),
       });
+      if (app) return { token };
       res.cookie(cookie, token, { ...options, maxAge: DAYS * DAY_MS });
+      return {};
     },
 
     clear(res: Response) {

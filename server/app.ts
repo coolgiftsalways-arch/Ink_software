@@ -11,6 +11,7 @@ import type { Config } from "./config.ts";
 import type { Database } from "./db.ts";
 import { HttpError, limiter } from "./http.ts";
 import type { Schedule } from "./queue.ts";
+import { artistsRoutes } from "./routes/artists.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { bookingRoutes } from "./routes/booking.ts";
 import { photoRoutes, portfolioRoutes } from "./routes/portfolio.ts";
@@ -26,6 +27,23 @@ const sameSiteOnly: RequestHandler = (req, _res, next) => {
   if (!safe && origin && (!URL.canParse(origin) || new URL(origin).host !== host)) {
     throw new HttpError(403, "This request came from another website.");
   }
+  next();
+};
+
+/* While developing, the phone app can also run in a browser, from Expo's own
+   address (port 8081). The live site never allows this. */
+const allowExpo: RequestHandler = (req, res, next) => {
+  const { origin } = req.headers;
+  res.set("Cross-Origin-Resource-Policy", "cross-origin"); // Photos
+  if (!origin || !URL.canParse(origin) || new URL(origin).port !== "8081") return next();
+  res.set({
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Ink-App",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
+    Vary: "Origin",
+  });
+  if (req.method === "OPTIONS") return void res.sendStatus(204);
+  delete req.headers.origin;
   next();
 };
 
@@ -57,6 +75,7 @@ export function createApp(db: Database, config: Config, schedule: Schedule) {
   );
 
   const api = express.Router();
+  if (config.isDev) api.use(allowExpo);
   api.use((_req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
@@ -73,6 +92,7 @@ export function createApp(db: Database, config: Config, schedule: Schedule) {
   api.post("/portfolio/photos", login.require, express.json({ limit: "1400kb" }));
   api.use("/rooms", login.require, artistRoomRoutes(db, automations));
   api.use(express.json({ limit: "50kb" }));
+  api.use("/artists", artistsRoutes(db));
   api.use("/auth", authRoutes(db, config, login));
   api.use("/book", bookingRoutes(db, config, automations, ai));
   api.use("/portfolio", login.require, portfolioRoutes(db));

@@ -180,11 +180,11 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
       throw new HttpError(401, "The mobile number or password is wrong.");
     }
     const studioId = await firstStudio(user.id);
-    await login.start(req, res, { userId: user.id, studioId });
+    const app = await login.start(req, res, { userId: user.id, studioId });
     await withStudio(db, studioId, (tx) =>
       tx.insert(auditLog).values({ studioId, userId: user.id, action: "logged_in" }),
     );
-    res.json({ ok: true });
+    res.json({ ok: true, ...app });
   });
 
   router.post("/reset-password", perIp, async (req, res) => {
