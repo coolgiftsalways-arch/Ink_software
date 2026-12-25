@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ImagePlus } from "lucide-react";
 
 import { Button, Field, Notice } from "../ui.tsx";
-import { OnSkin, PlacementSliders } from "./OnSkin.tsx";
+import { InkOptions, OnSkin, PlacementSliders } from "./OnSkin.tsx";
 import { currentDesign, type Placement, type RoomData } from "./types.ts";
 
 export type Act = (path: string, method: string, body?: unknown) => Promise<RoomData>;
@@ -92,11 +92,11 @@ export function Compose({
 
   const send = () =>
     run("send", async () => {
-      const { x, y, width, angle } = at;
+      const { x, y, width, angle, curve, isGrey } = at;
       await act("/designs", "POST", {
         photoId: designId,
         bodyId: body?.id ?? null,
-        x, y, width, angle,
+        x, y, width, angle, curve, isGrey,
         size,
         price: price ? Number(price) : null,
         text,
@@ -112,6 +112,7 @@ export function Compose({
         <>
           <OnSkin url={url} body={body} design={design} at={at} onMove={setAt} />
           {body && <PlacementSliders at={at} onMove={setAt} />}
+          {body && <InkOptions at={at} onMove={setAt} />}
           {body && <small>Drag the design to move it. On a phone, use two fingers to make it bigger or turn it.</small>}
         </>
       ) : (

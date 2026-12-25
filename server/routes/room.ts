@@ -50,6 +50,8 @@ const newPhoto = z.object({
 });
 
 const newDesign = placement.extend({
+  curve: share(0, 1).optional(),
+  isGrey: z.boolean().optional(),
   photoId: z.uuid("Choose the design."),
   bodyId: z.uuid().nullable(),
   size: z.string().trim().max(40, "Keep the size shorter."),

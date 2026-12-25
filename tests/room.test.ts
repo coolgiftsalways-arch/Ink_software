@@ -3,6 +3,7 @@ import { after, before, test } from "node:test";
 
 import { readRoomToken, roomToken } from "../server/secrets.ts";
 import { cleanPaper } from "../web/src/photo.ts";
+import { findLimb, paintInk } from "../web/src/room/ink.ts";
 import { startApp, tattooRequest } from "./helpers.ts";
 
 let app: Awaited<ReturnType<typeof startApp>>;
@@ -304,4 +305,42 @@ test("paper turns white and the drawing stays", () => {
   assert.equal(sheet.data[0], 255);
   assert.ok(sheet.data[(10 * 20 + 10) * 4]! < 50);
   assert.equal(cleanPaper(paint(20, 200)), false, "a dark background stays as it is");
+});
+
+/* A light arm from x 60 to 140 in a dark photo of 200 by 200. */
+function arm(isEverywhere = false) {
+  const data = new Uint8ClampedArray(200 * 200 * 4).fill(255);
+  for (let y = 0; y < 200; y += 1) {
+    for (let x = 0; x < 200; x += 1) {
+      const isSkin = isEverywhere || (x >= 60 && x < 140);
+      data.set(isSkin ? [205, 150, 118] : [70, 84, 92], (y * 200 + x) * 4);
+    }
+  }
+  return { data, width: 200, height: 200 };
+}
+
+test("the design finds the arm and bends around it", () => {
+  const skin = arm();
+  const limb = findLimb(skin, 90, 100)!;
+  const middle = Math.abs((limb.left.at + limb.right.at) / 2) * Math.abs(limb.across[0]);
+  assert.ok(Math.abs(middle - 10) <= 2, "the middle of the arm is 10 pixels away");
+  assert.ok(Math.abs(limb.right.at - limb.left.at - 80) <= 4, "the arm is 80 pixels wide");
+  assert.equal(findLimb(arm(true), 100, 100), undefined, "a back without edges stays flat");
+
+  // Black lines on white paper, 10 pixels apart on flat skin.
+  const design = { data: new Uint8ClampedArray(120 * 40 * 4).fill(255), width: 120, height: 40 };
+  for (let y = 0; y < 40; y += 1) for (let x = 5; x < 120; x += 10) for (let w = 0; w < 3; w += 1) design.data.set([0, 0, 0, 255], (y * 120 + x + w) * 4);
+  const lines = (curve: number) => {
+    const part = paintInk({ skin, soft: skin, design, black: 0, limb: findLimb(skin, 100, 100), at: { x: 0.5, y: 0.5, width: 0.6, angle: 0, curve } });
+    const row = Math.floor(part.height / 2);
+    const inked: number[] = [];
+    for (let x = 0; x < part.width; x += 1) if (part.data[(row * part.width + x) * 4 + 3]! > 60) inked.push(x + part.left);
+    return { inked, starts: inked.filter((x) => !inked.includes(x - 1)) };
+  };
+  const flat = lines(0);
+  const bent = lines(1);
+  assert.ok(flat.inked.some((x) => x < 58), "flat goes over the edge");
+  assert.ok(bent.inked.every((x) => x >= 57 && x <= 143), "ink stays on the arm");
+  const gaps = bent.starts.slice(1).map((x, index) => x - bent.starts[index]!);
+  assert.ok(gaps[0]! < gaps[Math.floor(gaps.length / 2)]!, "lines get closer at the edge");
 });

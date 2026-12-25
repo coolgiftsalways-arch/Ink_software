@@ -5,6 +5,8 @@ export interface Placement {
   y: number;
   width: number;
   angle: number;
+  curve?: number; // How far it bends around the arm, 0 is flat
+  isGrey?: boolean; // Black and grey ink instead of colours
 }
 
 export interface Design extends Placement {

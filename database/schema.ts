@@ -391,6 +391,8 @@ export interface Placement {
 }
 
 export interface RoomDesign extends Placement {
+  curve?: number; // How far it bends around the arm, 0 is flat
+  isGrey?: boolean; // Black and grey ink instead of colours
   photoId: string;
   bodyId: string | null; // Empty: the design by itself
   size: string;

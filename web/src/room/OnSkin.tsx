@@ -1,9 +1,89 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
+import { CURVE, darkest, findLimb, paintInk } from "./ink.ts";
 import type { Placement, RoomPhoto } from "./types.ts";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const turn = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
+
+const LONGEST = 1100; // Pixels of the drawn photo
+const SMALL = 260; // Enough to find the edges of an arm
+
+/* The photo once it can be drawn. */
+function usePicture(src: string | undefined) {
+  const [picture, setPicture] = useState<HTMLImageElement>();
+  useEffect(() => {
+    if (!src) return undefined;
+    let isGone = false;
+    const image = new Image();
+    image.src = src;
+    image.decode().then(() => !isGone && setPicture(image), () => {});
+    return () => {
+      isGone = true;
+    };
+  }, [src]);
+  return picture?.getAttribute("src") === src ? picture : undefined;
+}
+
+function pixels(image: CanvasImageSource, width: number, height: number, blur = 1) {
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  canvas.width = Math.max(2, Math.round(width));
+  canvas.height = Math.max(2, Math.round(height));
+  context.imageSmoothingQuality = "high";
+  if (blur > 1) {
+    // Smaller and back again is a blur that works in every browser.
+    const small = document.createElement("canvas");
+    small.width = Math.max(2, Math.round(width / blur));
+    small.height = Math.max(2, Math.round(height / blur));
+    const smallContext = small.getContext("2d")!;
+    smallContext.imageSmoothingQuality = "high";
+    smallContext.drawImage(image, 0, 0, small.width, small.height);
+    context.drawImage(small, 0, 0, canvas.width, canvas.height);
+  } else context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return context.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+/* The tattoo itself, as a see-through layer over the photo. */
+function Ink({ url, body, design, at }: { url: (id: string) => string; body: RoomPhoto; design: RoomPhoto; at: Placement }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const photo = usePicture(url(body.id));
+  const drawing = usePicture(url(design.id));
+  const scale = Math.min(1, LONGEST / Math.max(body.width, body.height));
+  const width = Math.round(body.width * scale);
+  const height = Math.round(body.height * scale);
+  const skin = useMemo(() => {
+    if (!photo) return undefined;
+    const small = SMALL / Math.max(width, height);
+    return { sharp: pixels(photo, width, height), soft: pixels(photo, width, height, 14), small: pixels(photo, width * small, height * small) };
+  }, [photo, width, height]);
+  const black = useMemo(() => (drawing ? darkest(pixels(drawing, 160, (160 * design.height) / design.width)) : 0), [drawing, design]);
+  const wide = Math.min(design.width, Math.max(24, Math.round(at.width * width * 0.85))); // A little soft, like healed ink
+  const art = useMemo(() => drawing && pixels(drawing, wide, (wide * design.height) / design.width), [drawing, wide, design]);
+
+  const { x, y, width: size, angle, curve, isGrey } = at;
+  useEffect(() => {
+    if (!skin || !art) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const { sharp, soft, small } = skin;
+      const zoom = width / small.width;
+      const found = findLimb(small, x * small.width, y * small.height);
+      const limb = found && {
+        ...found,
+        x: found.x * zoom,
+        y: found.y * zoom,
+        left: { ...found.left, at: found.left.at * zoom },
+        right: { ...found.right, at: found.right.at * zoom },
+      };
+      const part = paintInk({ skin: sharp, soft, design: art, black, limb, at: { x, y, width: size, angle, curve, isGrey } });
+      const context = canvas.current!.getContext("2d")!;
+      context.clearRect(0, 0, width, height);
+      context.putImageData(new ImageData(part.data, part.width, part.height), part.left, part.top);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [skin, art, black, width, height, x, y, size, angle, curve, isGrey]);
+  return <canvas ref={canvas} className="ink" width={width} height={height} role="img" aria-label="The design on the skin" />;
+}
 
 /* A design on a photo. With onMove it can be dragged, and with two fingers
    made bigger or turned. White parts of the design disappear on the skin. */
@@ -82,13 +162,12 @@ export function OnSkin({
       {...(onMove && { tabIndex: 0, role: "group", "aria-label": "Move the design with the arrow keys" })}
     >
       <img src={url(body.id)} alt="Where the tattoo goes" draggable={false} />
-      {!isBare && (
-        <img
-          className="skin-design"
-          src={url(design.id)}
-          alt="The design on the skin"
-          draggable={false}
+      {!isBare && <Ink url={url} body={body} design={design} at={at} />}
+      {!isBare && onMove && (
+        <span
+          className="skin-frame"
           style={{
+            aspectRatio: `${design.width} / ${design.height}`,
             left: `${at.x * 100}%`,
             top: `${at.y * 100}%`,
             width: `${at.width * 100}%`,
@@ -111,6 +190,21 @@ export function PlacementSliders({ at, onMove }: { at: Placement; onMove: (at: P
       <label>
         Turn
         <input type="range" min={-180} max={180} value={Math.round(at.angle)} onChange={(event) => onMove({ ...at, angle: Number(event.target.value) })} />
+      </label>
+    </div>
+  );
+}
+
+/* How the artist wants the ink to look. */
+export function InkOptions({ at, onMove }: { at: Placement; onMove: (at: Placement) => void }) {
+  return (
+    <div className="sliders">
+      <label>
+        Bend around the body
+        <input type="range" min={0} max={100} value={Math.round((at.curve ?? CURVE) * 100)} onChange={(event) => onMove({ ...at, curve: Number(event.target.value) / 100 })} />
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={at.isGrey ?? false} onChange={(event) => onMove({ ...at, isGrey: event.target.checked })} /> Black and grey
       </label>
     </div>
   );
