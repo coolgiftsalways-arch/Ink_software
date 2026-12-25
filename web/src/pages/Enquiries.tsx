@@ -458,6 +458,7 @@ function eventLabel({ events }: Enquiry, index: number) {
 }
 
 export function EnquiryPanel() {
+  const navigate = useNavigate();
   const { id } = useParams();
   const [params] = useSearchParams();
   const { refresh, studio, testMode } = useOutletContext<{
@@ -519,6 +520,19 @@ export function EnquiryPanel() {
   function cancelBooking() {
     const question = "Cancel this booking? The client is not told automatically, so please message them.";
     if (window.confirm(question)) void change("quoted");
+  }
+  async function remove() {
+    if (!window.confirm("Delete this enquiry for good, with its booking, chat and photos?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/enquiries/${id}`, { method: "DELETE" });
+      void refresh();
+      navigate({ pathname: "/enquiries", search: params.toString() }, { replace: true });
+    } catch (deleteError) {
+      setError((deleteError as Error).message);
+      setBusy(false);
+    }
   }
   const change = (status: Status) => run("", "PATCH", { status });
 
@@ -713,6 +727,7 @@ export function EnquiryPanel() {
             {quote ? "Move back to Quoted" : "Move back to New"}
           </Button>
         )}
+        <button type="button" className="link phone-only" disabled={busy} onClick={() => void remove()}>Delete this enquiry</button>
       </article>
     </>
   );

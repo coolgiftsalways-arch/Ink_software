@@ -226,7 +226,7 @@ textarea.input { resize: vertical; }
 .filters span { color: var(--muted); font-weight: 500; }
 .filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .filters button[aria-pressed="true"] span { color: #c9ccd2; }
-.inbox-list ul { display: grid; gap: 9px; margin-bottom: 14px; }
+.inbox-list ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin-bottom: 14px; }
 .inbox-list li a {
   display: grid;
   gap: 4px;
@@ -856,7 +856,7 @@ textarea.input { resize: vertical; }
 .is-unread .row-idea { font-weight: 700; }
 .row-top > .row-meta { flex: none; }
 .conversation > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
-.conversation > header > div:first-child { flex: 1 1 200px; min-width: 0; }
+.conversation .chat-name { flex: 1 1 200px; min-width: 0; }
 .conversation > header p { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .conversation h2 { overflow-wrap: anywhere; }
 .conversation .talk { position: static; height: calc(100dvh - 330px); min-height: 330px; }
@@ -874,15 +874,16 @@ textarea.input { resize: vertical; }
 
 /* ---------- The client's chats ---------- */
 
-.my-chats { display: grid; gap: 16px; max-width: 640px; margin: 0 auto; padding: 22px 14px 40px; }
+.my-chats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 640px; margin: 0 auto; padding: 22px 14px 40px; }
 .my-chats .card p { margin-top: 6px; color: var(--muted); }
-.my-chats ul { display: grid; gap: 9px; }
+.my-chats ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
 .my-chats li a { display: flex; align-items: center; gap: 13px; padding: 13px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; }
 .my-chats li a:hover { border-color: #a9a598; }
 .chat-face { display: grid; flex: none; place-items: center; width: 52px; height: 52px; overflow: hidden; background: var(--peach); border-radius: 50%; font: 400 28px/1 "Bebas Neue", sans-serif; }
 .chat-face img { width: 100%; height: 100%; object-fit: cover; }
-.chat-lines { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.chat-lines { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .chat-lines .row-idea { min-width: 0; }
+.chat-lines .row-idea.row-meta { display: block; }
 .my-chats footer { display: grid; justify-items: center; gap: 4px; margin-top: 8px; text-align: center; }
 .my-chats footer .link { justify-self: center; }
 
@@ -1135,3 +1136,67 @@ textarea.input { resize: vertical; }
 .row-delete.danger { color: #fff; background: #a3261b; border-color: #a3261b; }
 .row-delete.danger:hover { color: #fff; opacity: 0.9; }
 .row-delete:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- Chat list ---------- */
+
+.inbox-list li .chat-row { display: flex; align-items: center; gap: 13px; }
+.chat-list .chat-face { width: 46px; height: 46px; font-size: 25px; }
+.chat-list li:nth-child(4n + 2) .chat-face { background: var(--mint); }
+.chat-list li:nth-child(4n + 3) .chat-face { background: #d5dff2; }
+.chat-list li:nth-child(4n + 4) .chat-face { background: #e4e1d8; }
+.chat-row:not(.is-unread) .row-idea { color: var(--muted); }
+.is-unread .row-meta { color: #b5371f; font-weight: 700; }
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 899px) {
+  .main { padding: 20px 16px; }
+  .main h1 { margin-bottom: 14px; font-size: 40px; }
+
+  /* Chats fill the width, like in a chat app. */
+  .chat-list ul { gap: 0; margin: 0 -16px; background: var(--card); border: solid var(--line); border-width: 1px 0; }
+  .chat-list li + li { border-top: 1px solid var(--line); }
+  .chat-list li a, .chat-list li a.active { border: 0; border-radius: 0; box-shadow: none; }
+  .chat-list .chat-face { width: 50px; height: 50px; font-size: 27px; }
+
+  /* An open chat gets the whole screen. */
+  .shell:has(.conversation) { padding: 0; }
+  .shell:has(.conversation) .top, .shell:has(.conversation) .nav { display: none; }
+  .shell:has(.conversation) .main { padding: 0; }
+  .conversation { display: flex; flex-direction: column; height: 100dvh; }
+  .conversation > header { flex-wrap: nowrap; gap: 10px; margin: 0; padding: 8px 12px 8px 6px; background: var(--ink); color: #fff; }
+  .conversation .back { flex: none; justify-content: center; width: 44px; margin: 0; }
+  .conversation .chat-name { flex: 1; }
+  .conversation h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conversation h2 a { text-decoration: none; }
+  .conversation > header p { color: #c9ccd2; font-size: 14px; }
+  /* Only the icons. The words stay for screen readers. */
+  .conversation > header .actions { flex: none; flex-wrap: nowrap; gap: 8px; }
+  .conversation > header .button { flex: none; gap: 0; width: 44px; min-height: 44px; padding: 0; background: var(--ink-soft); border-color: transparent; color: #fff; font-size: 0; }
+  .conversation > .notice { margin: 10px 12px 0; }
+  .conversation .deposit { flex: none; margin: 10px 12px; }
+  .conversation .talk { flex: 1; height: auto; min-height: 0; border: 0; border-radius: 0; }
+  .conversation .talk form { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+
+  /* Requests first. The week and the month are in Calendar, one tap away. */
+  .studio-line, .inbox-list .upcoming, .inbox-list .bookings, .row-actions { display: none; }
+  .inbox-list .today { margin-bottom: 10px; }
+  .detail > .link { justify-self: center; color: var(--red); }
+
+  /* Buttons side by side. With an odd number, the first one is wide. */
+  .detail .actions, .settings .phone-only .actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .detail .actions > * { padding-inline: 10px; }
+  .detail .room-link .actions { grid-template-columns: auto 1fr; }
+  .detail .room-link .button { white-space: nowrap; }
+  .detail .actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+
+  .stats { gap: 16px; }
+  .glance { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .glance-card { padding: 13px; }
+  .stats .stat-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stats .stat-cards div { align-content: start; padding: 12px; }
+  .stats .stat-cards strong { font-size: 27px; }
+  .trend { padding: 14px 10px; }
+  .trend-bars { gap: 4px; height: 180px; }
+  .trend-col span { font-size: 10px; }
+}

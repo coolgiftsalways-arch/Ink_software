@@ -203,8 +203,8 @@ export default function Settings() {
         <h2>Automations and stats</h2>
         <p>Choose which WhatsApp messages Ink Studio sends for you, or see your numbers.</p>
         <div className="actions">
-          <Link className="button button--light" to="/automations">Open automations</Link>
-          <Link className="button button--light" to="/stats">Open stats</Link>
+          <Link className="button button--light" to="/automations">Automations</Link>
+          <Link className="button button--light" to="/stats">Stats</Link>
         </div>
       </section>
       <section className="card" data-reveal>

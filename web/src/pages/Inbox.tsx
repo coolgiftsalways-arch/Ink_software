@@ -66,7 +66,7 @@ export default function Inbox() {
 
   return (
     <div className={`inbox ${id ? "inbox--open" : ""}`}>
-      <section className="inbox-list" ref={scope}>
+      <section className="inbox-list chat-list" ref={scope}>
         <h1>Inbox</h1>
         <Notice>{error}</Notice>
         {!chats && !error && <Loading />}
@@ -76,14 +76,17 @@ export default function Inbox() {
             const unread = chat.id === id ? 0 : chat.unread; // An open chat is being read
             return (
               <li key={chat.id} data-reveal>
-                <NavLink to={`/inbox/${chat.id}`} className={({ isActive }) => `${isActive ? "active" : ""} ${unread ? "is-unread" : ""}`}>
-                  <span className="row-top">
-                    <strong>{chat.clientName}</strong>
-                    <time className="row-meta" dateTime={chat.at}>{timeAgo(chat.at)}</time>
-                  </span>
-                  <span className="row-top">
-                    <span className="row-idea">{lastWords(chat.last, "artist") || `No messages yet. Idea: ${chat.idea}`}</span>
-                    {unread > 0 && <span className="unread">{unread}<span className="sr"> new</span></span>}
+                <NavLink to={`/inbox/${chat.id}`} className={({ isActive }) => `chat-row ${isActive ? "active" : ""} ${unread ? "is-unread" : ""}`}>
+                  <span className="chat-face" aria-hidden="true">{chat.clientName[0]?.toUpperCase()}</span>
+                  <span className="chat-lines">
+                    <span className="row-top">
+                      <strong>{chat.clientName}</strong>
+                      <time className="row-meta" dateTime={chat.at}>{timeAgo(chat.at)}</time>
+                    </span>
+                    <span className="row-top">
+                      <span className="row-idea">{lastWords(chat.last, "artist") || `No messages yet. Idea: ${chat.idea}`}</span>
+                      {unread > 0 && <span className="unread">{unread}<span className="sr"> new</span></span>}
+                    </span>
                   </span>
                 </NavLink>
               </li>
@@ -109,13 +112,13 @@ export default function Inbox() {
 function Conversation({ id }: { id: string }) {
   const path = `/rooms/${id}`;
   const { room, error, act, addPhoto } = useRoom(path);
-  const back = <Link className="back" to="/inbox"><ArrowLeft size={18} aria-hidden="true" /> All chats</Link>;
+  const back = <Link className="back" to="/inbox" aria-label="All chats"><ArrowLeft size={22} aria-hidden="true" /></Link>;
   if (!room || !("side" in room)) return <>{back}{error ? <Notice>{error}</Notice> : <Loading />}</>;
   return (
     <div className="conversation">
-      {back}
       <header>
-        <div>
+        {back}
+        <div className="chat-name">
           <h2><Link to={`/enquiries/${id}`} title="See the enquiry">{room.client!.name}</Link></h2>
           <p>{room.idea}</p>
         </div>
