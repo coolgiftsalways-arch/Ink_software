@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-import { CURVE, darkest, findLimb, paintInk } from "./ink.ts";
-import type { Placement, RoomPhoto } from "./types.ts";
+import { CURVE, darkest, findLimb, paintInk, type Pixels, STRENGTH } from "./ink.ts";
+import { FILLS, INKS, isPlain, redraw } from "./look.ts";
+import type { Age, Look, Placement, RoomPhoto } from "./types.ts";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const turn = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
@@ -25,7 +26,7 @@ function usePicture(src: string | undefined) {
   return picture?.getAttribute("src") === src ? picture : undefined;
 }
 
-function pixels(image: CanvasImageSource, width: number, height: number, blur = 1) {
+function pixels(image: HTMLImageElement | HTMLCanvasElement, width: number, height: number, blur = 1) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
   canvas.width = Math.max(2, Math.round(width));
@@ -44,8 +45,33 @@ function pixels(image: CanvasImageSource, width: number, height: number, blur = 
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 
+/* Redrawing takes a moment, and the chat shows the same design many times. */
+const drawn = new Map<string, { color: HTMLCanvasElement; pale?: HTMLCanvasElement }>();
+
+function toCanvas({ data, width, height }: Pixels) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d")!.putImageData(new ImageData(data as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
+  return canvas;
+}
+
+function redrawn(image: HTMLImageElement, design: RoomPhoto, look: Look) {
+  const key = [design.id, look.ink, look.fill, look.line, look.shade].join();
+  let made = drawn.get(key);
+  if (!made) {
+    const zoom = Math.min(1, 900 / Math.max(design.width, design.height));
+    const black = darkest(pixels(image, 160, (160 * design.height) / design.width));
+    const { color, pale } = redraw(pixels(image, design.width * zoom, design.height * zoom), look, black);
+    made = { color: toCanvas(color), ...(pale && { pale: toCanvas(pale) }) };
+    if (drawn.size > 11) drawn.delete(drawn.keys().next().value!);
+    drawn.set(key, made);
+  }
+  return made;
+}
+
 /* The tattoo itself, as a see-through layer over the photo. */
-function Ink({ url, body, design, at }: { url: (id: string) => string; body: RoomPhoto; design: RoomPhoto; at: Placement }) {
+function Ink({ url, body, design, at, age }: { url: (id: string) => string; body: RoomPhoto; design: RoomPhoto; at: Placement & Look; age: Age }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = usePicture(url(body.id));
   const drawing = usePicture(url(design.id));
@@ -57,11 +83,22 @@ function Ink({ url, body, design, at }: { url: (id: string) => string; body: Roo
     const small = SMALL / Math.max(width, height);
     return { sharp: pixels(photo, width, height), soft: pixels(photo, width, height, 14), small: pixels(photo, width * small, height * small) };
   }, [photo, width, height]);
-  const black = useMemo(() => (drawing ? darkest(pixels(drawing, 160, (160 * design.height) / design.width)) : 0), [drawing, design]);
-  const wide = Math.min(design.width, Math.max(24, Math.round(at.width * width * 0.85))); // A little soft, like healed ink
-  const art = useMemo(() => drawing && pixels(drawing, wide, (wide * design.height) / design.width), [drawing, wide, design]);
 
-  const { x, y, width: size, angle, curve, isGrey } = at;
+  const { x, y, width: size, angle, curve, strength, isFlipped, ink, fill, line, shade } = at;
+  // A little soft, like healed ink. Lines get wider with the years.
+  const wide = Math.min(design.width, Math.max(24, Math.round(size * width * { fresh: 1, healed: 0.85, old: 0.42 }[age])));
+  const art = useMemo(() => {
+    if (!drawing) return undefined;
+    const look = { ink, fill, line, shade };
+    const { color, pale } = isPlain(look) ? { color: drawing, pale: undefined } : redrawn(drawing, design, look);
+    const high = (wide * design.height) / design.width;
+    return {
+      design: pixels(color, wide, high),
+      ...(pale && { pale: pixels(pale, wide, high) }),
+      ...(age === "fresh" && { halo: pixels(pale ?? color, wide, high, Math.max(4, wide / 16)) }),
+    };
+  }, [drawing, design, wide, age, ink, fill, line, shade]);
+
   useEffect(() => {
     if (!skin || !art) return undefined;
     const frame = requestAnimationFrame(() => {
@@ -75,32 +112,34 @@ function Ink({ url, body, design, at }: { url: (id: string) => string; body: Roo
         left: { ...found.left, at: found.left.at * zoom },
         right: { ...found.right, at: found.right.at * zoom },
       };
-      const part = paintInk({ skin: sharp, soft, design: art, black, limb, at: { x, y, width: size, angle, curve, isGrey } });
+      const part = paintInk({ skin: sharp, soft, ...art, age, limb, at: { x, y, width: size, angle, curve, strength, isFlipped } });
       const context = canvas.current!.getContext("2d")!;
       context.clearRect(0, 0, width, height);
       context.putImageData(new ImageData(part.data, part.width, part.height), part.left, part.top);
     });
     return () => cancelAnimationFrame(frame);
-  }, [skin, art, black, width, height, x, y, size, angle, curve, isGrey]);
+  }, [skin, art, age, width, height, x, y, size, angle, curve, strength, isFlipped]);
   return <canvas ref={canvas} className="ink" width={width} height={height} role="img" aria-label="The design on the skin" />;
 }
 
 /* A design on a photo. With onMove it can be dragged, and with two fingers
    made bigger or turned. White parts of the design disappear on the skin. */
-export function OnSkin({
+export function OnSkin<At extends Placement & Look>({
   url,
   body,
   design,
   at,
   isBare = false,
+  age = "healed",
   onMove,
 }: {
   url: (id: string) => string;
   body?: RoomPhoto;
   design: RoomPhoto;
-  at: Placement;
+  at: At;
   isBare?: boolean;
-  onMove?: (at: Placement) => void;
+  age?: Age;
+  onMove?: (at: At) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
@@ -162,7 +201,7 @@ export function OnSkin({
       {...(onMove && { tabIndex: 0, role: "group", "aria-label": "Move the design with the arrow keys" })}
     >
       <img src={url(body.id)} alt="Where the tattoo goes" draggable={false} />
-      {!isBare && <Ink url={url} body={body} design={design} at={at} />}
+      {!isBare && <Ink url={url} body={body} design={design} at={at} age={age} />}
       {!isBare && onMove && (
         <span
           className="skin-frame"
@@ -180,7 +219,7 @@ export function OnSkin({
 }
 
 /* For everyone without two fingers on a screen. */
-export function PlacementSliders({ at, onMove }: { at: Placement; onMove: (at: Placement) => void }) {
+export function PlacementSliders<At extends Placement>({ at, onMove }: { at: At; onMove: (at: At) => void }) {
   return (
     <div className="sliders">
       <label>
@@ -195,17 +234,51 @@ export function PlacementSliders({ at, onMove }: { at: Placement; onMove: (at: P
   );
 }
 
-/* How the artist wants the ink to look. */
-export function InkOptions({ at, onMove }: { at: Placement; onMove: (at: Placement) => void }) {
+const LINES: [NonNullable<Look["line"]>, string][] = [["fine", "Fine line"], ["own", "As drawn"], ["bold", "Bold"]];
+const SHADES: [NonNullable<Look["shade"]>, string][] = [["own", "As drawn"], ["dots", "Dotwork"], ["lines", "Lines only"]];
+
+function Swatches<Id extends string>({ label, colors, value, onPick }: { label: string; colors: [Id, string, [number, number, number] | null][]; value: Id; onPick: (id: Id) => void }) {
   return (
-    <div className="sliders">
-      <label>
-        Bend around the body
-        <input type="range" min={0} max={100} value={Math.round((at.curve ?? CURVE) * 100)} onChange={(event) => onMove({ ...at, curve: Number(event.target.value) / 100 })} />
-      </label>
+    <fieldset className="swatches">
+      <legend>{label}: <span>{colors.find(([id]) => id === value)?.[1]}</span></legend>
+      {colors.map(([id, name, color]) => (
+        <button key={id} type="button" aria-pressed={value === id} aria-label={name} title={name} style={color ? { background: `rgb(${color.join()})` } : undefined} onClick={() => onPick(id)} />
+      ))}
+    </fieldset>
+  );
+}
+
+function Choices<Id extends string>({ label, options, value, onPick }: { label: string; options: [Id, string][]; value: Id; onPick: (id: Id) => void }) {
+  return (
+    <fieldset className="choices">
+      <legend>{label}</legend>
+      {options.map(([id, name]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onPick(id)}>{name}</button>)}
+    </fieldset>
+  );
+}
+
+/* How the artist will tattoo it. */
+export function LookOptions<At extends Placement & Look>({ at, onMove }: { at: At; onMove: (at: At) => void }) {
+  return (
+    <section className="look" aria-label="Ink and technique">
+      <h3>Ink and technique</h3>
+      <Swatches label="Ink" colors={INKS} value={at.ink ?? "own"} onPick={(ink) => onMove({ ...at, ink })} />
+      <Swatches label="Colour inside" colors={FILLS} value={at.fill ?? "none"} onPick={(fill) => onMove({ ...at, fill })} />
+      <Choices label="Lines" options={LINES} value={at.line ?? "own"} onPick={(line) => onMove({ ...at, line })} />
+      <Choices label="Shading" options={SHADES} value={at.shade ?? "own"} onPick={(shade) => onMove({ ...at, shade })} />
+      <div className="sliders">
+        <label>
+          Ink strength
+          <input type="range" min={30} max={100} value={Math.round((at.strength ?? STRENGTH) * 100)} onChange={(event) => onMove({ ...at, strength: Number(event.target.value) / 100 })} />
+        </label>
+        <label>
+          Bend around the body
+          <input type="range" min={0} max={100} value={Math.round((at.curve ?? CURVE) * 100)} onChange={(event) => onMove({ ...at, curve: Number(event.target.value) / 100 })} />
+        </label>
+      </div>
       <label className="check">
-        <input type="checkbox" checked={at.isGrey ?? false} onChange={(event) => onMove({ ...at, isGrey: event.target.checked })} /> Black and grey
+        <input type="checkbox" checked={at.isFlipped ?? false} onChange={(event) => onMove({ ...at, isFlipped: event.target.checked })} /> Mirror the design
       </label>
-    </div>
+    </section>
   );
 }

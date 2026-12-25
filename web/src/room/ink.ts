@@ -1,7 +1,7 @@
 /* Draws a design as ink in skin: it bends around the arm or leg, and the
    light and texture of the skin stay visible in it. */
 
-import type { Placement } from "./types.ts";
+import type { Age, Look, Placement } from "./types.ts";
 
 export type Pixels = Pick<ImageData, "data" | "width" | "height">;
 
@@ -20,6 +20,7 @@ interface Edge {
 }
 
 export const CURVE = 0.85; // How far a design bends when nobody chose it
+export const STRENGTH = 0.8;
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 const step = (from: number, to: number, value: number) => {
@@ -116,15 +117,19 @@ export function paintInk({
   skin,
   soft,
   design,
-  black,
+  pale,
+  halo,
+  age = "healed",
   at,
   limb,
 }: {
   skin: Pixels;
   soft: Pixels;
   design: Pixels;
-  black: number;
-  at: Placement;
+  pale?: Pixels; // Where white ink goes, the same size as the design
+  halo?: Pixels; // The design, very blurred: fresh skin is red around the ink
+  age?: Age;
+  at: Placement & Look;
   limb: Limb | undefined;
 }) {
   const { width, height } = skin;
@@ -141,6 +146,9 @@ export function paintInk({
   const bottom = Math.min(height, Math.ceil(midY + reachY));
   const size = { width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
   const data = new Uint8ClampedArray(size.width * size.height * 4);
+  const isFresh = age === "fresh";
+  const power = (at.strength ?? STRENGTH) * { fresh: 1.12, healed: 0.98, old: 0.7 }[age];
+  const tone = age === "old" ? [4, 16, 18] : [3, 7, 11]; // Black ink looks slightly blue under skin, and more with the years
   const curve = limb ? (at.curve ?? CURVE) : 0;
 
   /* Where a point lies on the skin once it is rolled out flat. */
@@ -171,49 +179,49 @@ export function paintInk({
         dy = across[1] * roll + across[0] * along;
         show = step(1, 0.9, Math.abs(point.side));
       }
-      const u = ((dx * cos + dy * sin) / wide + 0.5) * design.width - 0.5;
+      const across = ((dx * cos + dy * sin) / wide) * (at.isFlipped ? -1 : 1);
+      const u = (across + 0.5) * design.width - 0.5;
       const v = ((dy * cos - dx * sin) / high + 0.5) * design.height - 0.5;
       if (u < 0 || v < 0 || u >= design.width - 1 || v >= design.height - 1) continue;
 
       const from = (Math.floor(v) * design.width + Math.floor(u)) * 4;
       const [fx, fy] = [u % 1, v % 1];
       const below = from + design.width * 4;
-      const read = (part: number) =>
-        mix(
-          mix(design.data[from + part]!, design.data[from + 4 + part]!, fx),
-          mix(design.data[below + part]!, design.data[below + 4 + part]!, fx),
-          fy,
-        ) / 255;
+      const read = (part: number, { data: source } = design) =>
+        mix(mix(source[from + part]!, source[from + 4 + part]!, fx), mix(source[below + part]!, source[below + 4 + part]!, fx), fy) / 255;
       let red = read(0);
       let green = read(1);
       let blue = read(2);
       const dark = 1 - Math.min(red, green, blue);
-      show *= step(0.04, 0.16, dark); // Paper that isn't quite white
-      if (!show) continue;
+      const white = pale ? step(0.04, 0.6, 1 - read(0, pale)) : 0;
+      const sore = isFresh && halo ? (1 - read(1, halo)) * step(0, 0.08, 0.5 - Math.abs(across)) * step(0, 0.08, 0.5 - Math.abs(v / design.height - 0.5)) : 0;
+      const isInk = Math.max(step(0.04, 0.16, dark), white); // Paper is never quite white
+      show *= Math.max(isInk, Math.min(1, sore * 4));
+      if (show < 0.004) continue;
 
       const grey = light(red, green, blue);
-      if (at.isGrey) red = green = blue = Math.max(0, (grey - black) / (1 - black)) ** 1.15;
-      else {
-        // Skin over the ink takes some of the colour away.
-        red = mix(grey, red, 0.85);
-        green = mix(grey, green, 0.85);
-        blue = mix(grey, blue, 0.85);
-      }
+      const vivid = isFresh ? 0.95 : age === "old" ? 0.65 : 0.85; // Skin over the ink takes some colour away
+      red = mix(grey, red, vivid);
+      green = mix(grey, green, vivid);
+      blue = mix(grey, blue, vivid);
       const here = (y * width + x) * 4;
       const amount = 1 - light(red, green, blue);
-      const strength = 0.77 + 0.03 * uneven(x, y);
+      const dull = 1 - (Math.max(red, green, blue) - Math.min(red, green, blue));
+      const strength = Math.min(0.94, power * (0.96 + 0.04 * uneven(x, y)));
       const texture = light(
         skin.data[here]! - soft.data[here]!,
         skin.data[here + 1]! - soft.data[here + 1]!,
         skin.data[here + 2]! - soft.data[here + 2]!,
       );
       const to = ((y - top) * size.width + (x - left)) * 4;
-      const paint = (part: number, ink: number, tone: number) => {
-        data[to + part] = skin.data[here + part]! * (1 - (1 - ink) * strength) + amount * (tone + texture * 0.7);
+      const paint = (part: number, ink: number, soreness: number, whiteInk: number) => {
+        const bare = skin.data[here + part]! * (1 - Math.min(0.5, sore) * soreness);
+        const inked = bare * (1 - (1 - ink) * strength) + amount * (tone[part]! * dull + texture * 0.7);
+        data[to + part] = mix(inked, mix(bare, whiteInk, 0.75) + texture * 0.5, white * strength);
       };
-      paint(0, red, 3);
-      paint(1, green, 7);
-      paint(2, blue, 11); // Black ink looks slightly blue under skin
+      paint(0, red, 0.04, 252);
+      paint(1, green, 0.55, 244);
+      paint(2, blue, 0.5, 232);
       data[to + 3] = show * 255;
     }
   }

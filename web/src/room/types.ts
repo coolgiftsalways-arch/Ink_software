@@ -5,11 +5,30 @@ export interface Placement {
   y: number;
   width: number;
   angle: number;
-  curve?: number; // How far it bends around the arm, 0 is flat
-  isGrey?: boolean; // Black and grey ink instead of colours
 }
 
-export interface Design extends Placement {
+/* How the artist tattoos it. Older designs have none of this. */
+export interface Look {
+  curve?: number; // How far it bends around the arm, 0 is flat
+  strength?: number; // How dark the ink is
+  isFlipped?: boolean;
+  ink?: "own" | "grey" | "black" | "red" | "blue" | "green" | "purple" | "brown" | "white";
+  fill?: "none" | "grey" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+  line?: "own" | "fine" | "bold";
+  shade?: "own" | "dots" | "lines";
+}
+
+/* The work itself, for the client to know. */
+export interface Work {
+  style?: string;
+  needles?: string;
+  sessions?: number | null;
+  hours?: number | null;
+}
+
+export type Age = "fresh" | "healed" | "old";
+
+export interface Design extends Placement, Look, Work {
   photoId: string;
   bodyId: string | null;
   size: string;

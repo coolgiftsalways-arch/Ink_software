@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 import { readRoomToken, roomToken } from "../server/secrets.ts";
 import { cleanPaper } from "../web/src/photo.ts";
 import { findLimb, paintInk } from "../web/src/room/ink.ts";
+import { FILLS, INKS, redraw } from "../web/src/room/look.ts";
 import { startApp, tattooRequest } from "./helpers.ts";
 
 let app: Awaited<ReturnType<typeof startApp>>;
@@ -331,7 +332,7 @@ test("the design finds the arm and bends around it", () => {
   const design = { data: new Uint8ClampedArray(120 * 40 * 4).fill(255), width: 120, height: 40 };
   for (let y = 0; y < 40; y += 1) for (let x = 5; x < 120; x += 10) for (let w = 0; w < 3; w += 1) design.data.set([0, 0, 0, 255], (y * 120 + x + w) * 4);
   const lines = (curve: number) => {
-    const part = paintInk({ skin, soft: skin, design, black: 0, limb: findLimb(skin, 100, 100), at: { x: 0.5, y: 0.5, width: 0.6, angle: 0, curve } });
+    const part = paintInk({ skin, soft: skin, design, limb: findLimb(skin, 100, 100), at: { x: 0.5, y: 0.5, width: 0.6, angle: 0, curve } });
     const row = Math.floor(part.height / 2);
     const inked: number[] = [];
     for (let x = 0; x < part.width; x += 1) if (part.data[(row * part.width + x) * 4 + 3]! > 60) inked.push(x + part.left);
@@ -343,4 +344,48 @@ test("the design finds the arm and bends around it", () => {
   assert.ok(bent.inked.every((x) => x >= 57 && x <= 143), "ink stays on the arm");
   const gaps = bent.starts.slice(1).map((x, index) => x - bent.starts[index]!);
   assert.ok(gaps[0]! < gaps[Math.floor(gaps.length / 2)]!, "lines get closer at the edge");
+});
+
+/* A black ring on white paper, with a small dot next to it. */
+function ring() {
+  const data = new Uint8ClampedArray(100 * 100 * 4).fill(255);
+  for (let y = 0; y < 100; y += 1) {
+    for (let x = 0; x < 100; x += 1) {
+      const far = Math.hypot(x - 50, y - 50);
+      if ((far > 27 && far < 31) || (x === 8 && y === 8)) data.set([0, 0, 0], (y * 100 + x) * 4);
+    }
+  }
+  return { data, width: 100, height: 100 };
+}
+
+test("a design can be redrawn with other ink and techniques", () => {
+  const at = (drawing: { data: Uint8ClampedArray }, x: number, y: number) => [...drawing.data.slice((y * 100 + x) * 4, (y * 100 + x) * 4 + 3)];
+  const inkOf = (drawing: { data: Uint8ClampedArray }) => drawing.data.reduce((sum, value) => sum + 255 - value, 0);
+  const plain = ring();
+
+  const [red, green] = at(redraw(plain, { ink: "red" }, 0).color, 50, 21);
+  assert.ok(red! > 150 && green! < 60, "the line is red");
+  const filled = redraw(plain, { fill: "blue" }, 0).color;
+  assert.ok(at(filled, 50, 50)[2]! > at(filled, 50, 50)[0]! + 40, "blue inside the ring");
+  assert.deepEqual(at(filled, 3, 50), [255, 255, 255], "no colour outside");
+  assert.ok(inkOf(redraw(plain, { line: "bold" }, 0).color) > inkOf(plain));
+  assert.ok(inkOf(redraw(plain, { line: "fine" }, 0).color) < inkOf(plain));
+  const lines = redraw(plain, { shade: "lines" }, 0).color;
+  assert.deepEqual(at(lines, 8, 8), [255, 255, 255], "the dot is gone");
+  assert.ok(at(lines, 50, 21)[0]! < 20, "the line stays");
+  const white = redraw(plain, { ink: "white" }, 0);
+  assert.equal(inkOf(white.color), 0);
+  assert.ok(at(white.pale!, 50, 21)[0]! < 20);
+});
+
+test("the ink and the details of the work are saved with the design", async () => {
+  const { desk } = await newRoom({ phone: "9000000077" });
+  for (const [ink] of INKS) await sendDesign(desk, { ink });
+  for (const [fill] of FILLS) await sendDesign(desk, { fill });
+  const work = { style: "Dotwork", needles: "3RL", sessions: 2, hours: 4.5, line: "fine", shade: "dots", strength: 0.9, isFlipped: true };
+  await sendDesign(desk, work);
+  const { design } = (await asha.send("GET", desk)).data.posts.at(-1);
+  for (const [key, value] of Object.entries(work)) assert.equal(design[key], value, key);
+  const wrong = await asha.send("POST", `${desk}/designs`, { ...design, price: null, ink: "gold" });
+  assert.equal(wrong.status, 400);
 });

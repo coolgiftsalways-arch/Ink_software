@@ -51,7 +51,16 @@ const newPhoto = z.object({
 
 const newDesign = placement.extend({
   curve: share(0, 1).optional(),
-  isGrey: z.boolean().optional(),
+  strength: share(0.3, 1).optional(),
+  isFlipped: z.boolean().optional(),
+  ink: z.enum(["own", "grey", "black", "red", "blue", "green", "purple", "brown", "white"]).optional(),
+  fill: z.enum(["none", "grey", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"]).optional(),
+  line: z.enum(["own", "fine", "bold"]).optional(),
+  shade: z.enum(["own", "dots", "lines"]).optional(),
+  style: z.string().trim().max(40, "Keep the style shorter.").optional(),
+  needles: z.string().trim().max(80, "Keep the needles shorter.").optional(),
+  sessions: z.number("Enter the number of sessions.").int("Enter whole sessions.").min(1, "Enter at least 1 session.").max(50, "That’s too many sessions.").nullable().optional(),
+  hours: z.number("Enter the hours.").min(0.5, "Enter at least half an hour.").max(200, "That’s too many hours.").nullable().optional(),
   photoId: z.uuid("Choose the design."),
   bodyId: z.uuid().nullable(),
   size: z.string().trim().max(40, "Keep the size shorter."),

@@ -6,7 +6,19 @@ import { Button, DrawnCheck, FillingHeart, Notice } from "../ui.tsx";
 import type { Act, AddPhoto } from "./Compose.tsx";
 import { PickPhoto } from "./Compose.tsx";
 import { OnSkin, PlacementSliders } from "./OnSkin.tsx";
-import { currentDesign, type Placement, type RoomData } from "./types.ts";
+import { currentDesign, type Age, type Design, type RoomData } from "./types.ts";
+
+const AGES: [Age, string][] = [["fresh", "Just done"], ["healed", "Healed"], ["old", "After years"]];
+
+/* What the artist plans, in one line. */
+function plan({ style, needles, sessions, hours }: Design) {
+  return [
+    style,
+    sessions && `${sessions} ${sessions === 1 ? "session" : "sessions"}`,
+    hours && `about ${hours} ${hours === 1 ? "hour" : "hours"}`,
+    needles && `needles: ${needles}`,
+  ].filter(Boolean).join(" · ");
+}
 
 const WISHES = ["Make it smaller", "Make it bigger", "Fewer details", "More details", "Thinner lines"];
 
@@ -26,7 +38,8 @@ export function Stage({
 }) {
   const [mode, setMode] = useState<"look" | "sure" | "change">("look");
   const [isBare, setBare] = useState(false);
-  const [moved, setMoved] = useState<Placement>();
+  const [age, setAge] = useState<Age>("healed");
+  const [moved, setMoved] = useState<Design>();
   const [wish, setWish] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -97,13 +110,22 @@ export function Stage({
         {state === "waiting" && <span className="badge badge--quoted">{isClient ? "Your answer?" : "Waiting for the client"}</span>}
         {facts && <strong>{facts}</strong>}
       </header>
-      {photo && <OnSkin url={url} body={body} design={photo} at={shown} isBare={isBare} onMove={mode === "change" && body ? setMoved : undefined} />}
+      {photo && <OnSkin url={url} body={body} design={photo} at={shown} isBare={isBare} age={mode === "change" ? "healed" : age} onMove={mode === "change" && body ? setMoved : undefined} />}
+      {body && photo && mode !== "change" && !isBare && (
+        <div className="ages">
+          <div className="choices" role="group" aria-label="How it looks over time">
+            {AGES.map(([value, name]) => <button key={value} type="button" aria-pressed={age === value} onClick={() => setAge(value)}>{name}</button>)}
+          </div>
+          {age === "old" && <small>An idea of how ink softens. Skin, sun and care make it different for everyone.</small>}
+        </div>
+      )}
       {body && mode !== "change" && (
         <button type="button" className="link" aria-pressed={isBare} onClick={() => setBare(!isBare)}>
           {isBare ? "Show with the tattoo" : "Show without the tattoo"}
         </button>
       )}
 
+      {plan(design) && <p className="plan">{plan(design)}</p>}
       {state === "approved" && (
         <p className="agreed">
           {isClient ? <FillingHeart /> : <DrawnCheck />}

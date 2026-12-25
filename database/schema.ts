@@ -391,8 +391,18 @@ export interface Placement {
 }
 
 export interface RoomDesign extends Placement {
+  // How the artist tattoos it. Older designs have none of this.
   curve?: number; // How far it bends around the arm, 0 is flat
-  isGrey?: boolean; // Black and grey ink instead of colours
+  strength?: number;
+  isFlipped?: boolean;
+  ink?: string;
+  fill?: string;
+  line?: string;
+  shade?: string;
+  style?: string;
+  needles?: string;
+  sessions?: number | null;
+  hours?: number | null;
   photoId: string;
   bodyId: string | null; // Empty: the design by itself
   size: string;
