@@ -192,5 +192,7 @@ want to be in it.
    `MSG91_WIDGET_ID` and `MSG91_WIDGET_TOKEN`, and the Interakt settings. Do
    **not** put `DATABASE_ADMIN_URL` there. The host must keep the app running all
    day, or messages go out late.
-4. Build with `npm install && npm run build`. Start with `npm start`.
-5. `https://your-domain/api/health` should show `{"ok":true}`.
+4. Commit `database/supabase-ca.crt`: the host needs it to check the database. It
+   is a public certificate, not a password.
+5. Build with `npm install && npm run build`. Start with `npm start`.
+6. `https://your-domain/api/health` should show `{"ok":true}`.
