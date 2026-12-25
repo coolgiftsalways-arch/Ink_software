@@ -19,7 +19,7 @@ export default function Artists() {
       keyExtractor={(artist) => artist.slug}
       contentContainerStyle={styles.list}
       refreshControl={<RefreshControl refreshing={isLoading} onRefresh={load} tintColor={color.coral} />}
-      ListEmptyComponent={<Text style={styles.empty}>No artist shows their work yet. Add a photo in My studio.</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>No artist shows their work yet.</Text>}
       renderItem={({ item }) => <Card artist={item} />}
     />
   );

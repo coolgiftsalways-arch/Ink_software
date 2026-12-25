@@ -18,7 +18,14 @@ export class ApiError extends Error {
   }
 }
 
+/* The two apps of this project. */
+export const IS_PRO = process.env.EXPO_PUBLIC_APP === "pro";
+
 let token = "";
+let onLoggedOut = () => {};
+export const whenLoggedOut = (work: () => void) => {
+  onLoggedOut = work;
+};
 export const setToken = (value: string) => {
   token = value;
 };
@@ -39,6 +46,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await response.json().catch(() => ({}));
+    if (response.status === 401 && token) onLoggedOut(); // Logged out from another device
     if (!response.ok) throw new ApiError(data.message ?? "Something went wrong. Try again.", response.status);
     return data as T;
   } catch (error) {
@@ -48,6 +56,10 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
     clearTimeout(timer);
   }
 }
+
+/* Photos in a chat are private, so they need the login too. */
+export const roomPhotoUrl = (enquiryId: string, id: string) => `${SERVER}/api/rooms/${enquiryId}/photos/${id}`;
+export const loginHeader = () => ({ Authorization: `Bearer ${token}` });
 
 export const photoUrl = (slug: string, id: string, size: "small" | "large" = "small") =>
   `${SERVER}/api/book/${slug}/photos/${id}/${size}.jpg`;
@@ -88,5 +100,191 @@ export interface ArtistPage {
 export interface Studio {
   name: string;
   city: string;
+  address: string;
   slug: string;
+  upiId: string;
+  depositPaise: number;
+}
+
+/* ---------- For the artist ---------- */
+
+export type Status = "new" | "quoted" | "booked" | "completed" | "declined";
+
+export const STATUS_LABELS: Record<Status, string> = {
+  new: "New",
+  quoted: "Quoted",
+  booked: "Booked",
+  completed: "Completed",
+  declined: "Declined",
+};
+
+export interface EnquiryRow {
+  id: string;
+  status: Status;
+  idea: string;
+  budget: string;
+  createdAt: string;
+  clientName: string;
+  pricePaise?: number | null;
+  isDue: boolean;
+  unread: number;
+}
+
+export interface EnquiryPage {
+  enquiries: EnquiryRow[];
+  hasMore: boolean;
+  counts: Partial<Record<Status, number>>;
+  dueCount: number;
+}
+
+export interface Quote {
+  id: string;
+  amountPaise: number;
+  offeredDate: string | null;
+  offeredTime: string;
+  message: string;
+}
+
+export interface Deposit {
+  number: number; // The post that asked for it
+  amountPaise: number;
+  state: "asked" | "paid" | "received" | "waived"; // "paid": the client says so
+  isMissing: boolean;
+  note: string;
+}
+
+export interface Enquiry extends EnquiryRow {
+  room: string; // The end of the client's private link
+  design: "design" | "approved" | "change" | null;
+  deposit: Deposit | null;
+  placement: string;
+  size: string;
+  preferredDate: string | null;
+  clientPhone: string;
+  photoId: string | null; // "I want something like this"
+  photoTitle: string | null;
+  followUpOn: string | null;
+  startsAt: string | null; // The booking
+  endsAt: string | null;
+  quotes: Quote[]; // Newest first
+}
+
+export interface Appointment {
+  enquiryId: string;
+  startsAt: string;
+  endsAt: string;
+  clientName: string;
+  idea: string;
+  placement: string;
+  isDone: boolean;
+}
+
+export interface Portfolio {
+  details: {
+    bio: string;
+    startedYear: number | null;
+    styles: string[];
+    startingPricePaise: number | null;
+    instagram: string;
+    hours: string;
+    showAddress: boolean;
+    questions: { question: string; answer: string }[];
+  };
+  photos: Photo[];
+  profilePhotoId: string | null;
+  allStyles: string[];
+}
+
+/* ---------- The Design Room ---------- */
+
+export interface Placement {
+  x: number; // The middle of the design, as a share of the photo
+  y: number;
+  width: number;
+  angle: number;
+}
+
+export interface Design extends Placement {
+  photoId: string;
+  bodyId: string | null;
+  size: string;
+  pricePaise: number | null;
+  // Set on the website. The app keeps them, but shows the design without them.
+  curve?: number;
+  strength?: number;
+  isFlipped?: boolean;
+  ink?: string;
+  fill?: string;
+  line?: string;
+  shade?: string;
+  style?: string;
+  needles?: string;
+  sessions?: number | null;
+  hours?: number | null;
+}
+
+export type PostKind =
+  | "text" | "photo" | "design" | "approved" | "change"
+  | "deposit" | "paid" | "received" | "missing" | "waived";
+
+export interface Post {
+  number: number;
+  author: "artist" | "client";
+  kind: PostKind;
+  text: string;
+  photoId: string | null;
+  design: Design | null;
+  about: number | null;
+  amountPaise: number | null;
+  createdAt: string;
+}
+
+export interface RoomPhoto {
+  id: string;
+  author: "artist" | "client";
+  kind: "body" | "design" | "other";
+  width: number;
+  height: number;
+}
+
+export interface Room {
+  version: string;
+  studioName: string;
+  idea: string;
+  status: Status;
+  posts: Post[];
+  photos: RoomPhoto[];
+  deposit: Deposit | null;
+  upiId: string;
+  depositPaise: number;
+  seen: number; // The last post the client saw
+  client: { name: string; phone: string; isLockedOut: boolean };
+  added?: string;
+}
+
+export interface Chat {
+  id: string;
+  clientName: string;
+  idea: string;
+  at: string;
+  unread: number;
+  last: Pick<Post, "author" | "kind" | "text"> | null;
+}
+
+/* The newest message, in one line of a list. */
+export function lastWords(last: Chat["last"]) {
+  if (!last) return "";
+  const words = {
+    text: last.text,
+    photo: "Photo",
+    design: last.text ? `Design: ${last.text}` : "Design",
+    approved: "Approved the design",
+    change: last.text ? `Please change: ${last.text}` : "Moved the design",
+    deposit: "Asked for the deposit",
+    paid: "Paid the deposit",
+    received: "Deposit received",
+    missing: "The deposit hasn’t arrived yet",
+    waived: "No deposit needed",
+  }[last.kind];
+  return last.author === "artist" ? `You: ${words}` : words;
 }

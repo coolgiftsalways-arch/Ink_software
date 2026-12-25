@@ -148,28 +148,39 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
    key after `INTERAKT_WEBHOOK_SECRET`. Do this before messaging real clients, then
    reply STOP from your own phone and check that the next message is not sent.
 
-## The phone app (a first test)
+## The phone apps
 
-`mobile/` is a small Android and iPhone app, made with Expo and React Native.
-It uses this backend: artists log in with the same mobile number and password.
+`mobile/` holds two Android and iPhone apps, made with Expo and React Native.
+Both use this backend.
+
+| App | For | In a browser | On a phone |
+| --- | --- | --- | --- |
+| Ink Convention Pro | Tattoo artists | `npm run artist:web` | `npm run artist` |
+| Ink Convention | Customers | `npm run customer:web` | `npm run customer` |
 
 1. Start the backend: `npm run dev`.
-2. In a second terminal: `cd mobile`, then `npm install` (only the first time).
-3. `npm run web` opens the app in a browser, or `npm start` shows a QR code.
-   On Android, install Expo Go and scan it. The phone and the computer need the
-   same Wi-Fi. Expo Go on an iPhone needs a paid Apple Developer account.
+2. In a second terminal: `cd mobile`, then `npm install`.
+3. Run one of the commands above. For a phone, scan the QR code with Expo Go on
+   Android. The phone and the computer need the same Wi-Fi. Expo Go on an iPhone
+   needs a paid Apple Developer account.
+
+Artists log in with the same mobile number and password as on the website.
 
 | Where | What |
 | --- | --- |
-| `mobile/src/app` | One file for each screen |
+| `mobile/app.config.ts` | The name and settings of each app |
+| `mobile/src/app/(artist)` | The tabs for artists: Today, Enquiries, Inbox, Calendar, My page |
+| `mobile/src/app/(customer)` | The tabs for customers: Artists, Try a tattoo |
+| `mobile/src/app/enquiry`, `chat`, `design` | One client: details, chat, a new design |
+| `mobile/src/artist` | Forms and pictures for the artist's screens |
 | `mobile/src/Movable.tsx` | The tattoo that fingers move, resize and turn |
-| `mobile/src/api.ts` | Talks to the backend |
 | `mobile/src/session.tsx` | Keeps the login token encrypted on the phone |
 
 The app logs in with a token instead of a cookie. For a live app, set
-`EXPO_PUBLIC_API_URL` to the website's https address before building it. The
-artist list shows every studio with a photo on its page. Before going live, let
-artists choose whether they want to be in it.
+`EXPO_PUBLIC_APP` (`pro` or `customer`) and `EXPO_PUBLIC_API_URL` (the
+website's https address) before building it. The artist list shows every studio
+with a photo on its page. Before going live, let artists choose whether they
+want to be in it.
 
 ## Going live
 

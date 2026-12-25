@@ -1,10 +1,12 @@
 import { useImperativeHandle, type Ref } from "react";
+import type { Placement } from "./api";
 import { StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { GestureDetector, usePanGesture, usePinchGesture, useRotationGesture, useSimultaneousGestures } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 const MIN = 0.25;
-const MAX = 4;
+const MAX = 5;
+const START: Placement = { x: 0.5, y: 0.5, width: 0.42, angle: 0 };
 const limit = (value: number) => {
   "worklet";
   return Math.min(MAX, Math.max(MIN, value));
@@ -14,6 +16,7 @@ export interface MovableActions {
   resize: (by: number) => void;
   turn: (degrees: number) => void;
   reset: () => void;
+  place: () => Placement; // Where the design is now
 }
 
 /*
@@ -27,17 +30,28 @@ export function Movable({
   width,
   height,
   actions,
+  start = START,
+  aspect = 1,
 }: {
   photo: ImageSourcePropType;
   design: ImageSourcePropType;
   width: number;
   height: number;
   actions: Ref<MovableActions>;
+  start?: Placement;
+  aspect?: number; // Width of the design divided by its height
 }) {
-  const x = useSharedValue(0); // From the middle of the photo
-  const y = useSharedValue(0);
-  const scale = useSharedValue(1);
-  const angle = useSharedValue(0);
+  const size = Math.min(width, height) * 0.42;
+  const first = {
+    x: (start.x - 0.5) * width, // From the middle of the photo
+    y: (start.y - 0.5) * height,
+    scale: start === START ? 1 : limit((start.width * width) / size),
+    angle: (start.angle * Math.PI) / 180,
+  };
+  const x = useSharedValue(first.x);
+  const y = useSharedValue(first.y);
+  const scale = useSharedValue(first.scale);
+  const angle = useSharedValue(first.angle);
 
   const pan = usePanGesture({
     minDistance: 2,
@@ -70,14 +84,20 @@ export function Movable({
       angle.value = withSpring(angle.value + (degrees * Math.PI) / 180);
     },
     reset: () => {
-      x.value = withSpring(0);
-      y.value = withSpring(0);
-      scale.value = withSpring(1);
-      angle.value = withSpring(0);
+      x.value = withSpring(first.x);
+      y.value = withSpring(first.y);
+      scale.value = withSpring(first.scale);
+      angle.value = withSpring(first.angle);
     },
+    place: () => ({
+      x: x.value / width + 0.5,
+      y: y.value / height + 0.5,
+      width: Math.min(2, Math.max(0.03, (size * scale.value) / width)),
+      angle: ((((angle.value * 180) / Math.PI + 180) % 360) + 360) % 360 - 180,
+    }),
   }));
 
-  const size = Math.min(width, height) * 0.42;
+  const tall = size / aspect;
   const place = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }, { translateY: y.value }, { rotate: `${angle.value}rad` }, { scale: scale.value }],
   }));
@@ -94,7 +114,7 @@ export function Movable({
           testID="tattoo"
           source={design}
           resizeMode="contain"
-          style={[styles.design, { width: size, height: size, left: (width - size) / 2, top: (height - size) / 2 }, place]}
+          style={[styles.design, { width: size, height: tall, left: (width - size) / 2, top: (height - tall) / 2 }, place]}
         />
       </View>
     </GestureDetector>

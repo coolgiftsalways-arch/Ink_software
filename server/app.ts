@@ -31,11 +31,12 @@ const sameSiteOnly: RequestHandler = (req, _res, next) => {
 };
 
 /* While developing, the phone app can also run in a browser, from Expo's own
-   address (port 8081). The live site never allows this. */
+   address (port 8081 for customers, 8082 for artists). The live site never allows this. */
+const EXPO_PORTS = ["8081", "8082"];
 const allowExpo: RequestHandler = (req, res, next) => {
   const { origin } = req.headers;
   res.set("Cross-Origin-Resource-Policy", "cross-origin"); // Photos
-  if (!origin || !URL.canParse(origin) || new URL(origin).port !== "8081") return next();
+  if (!origin || !URL.canParse(origin) || !EXPO_PORTS.includes(new URL(origin).port)) return next();
   res.set({
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Ink-App",

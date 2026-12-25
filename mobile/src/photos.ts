@@ -5,6 +5,7 @@ export interface Picked {
   uri: string;
   width: number;
   height: number;
+  isJpeg?: boolean;
 }
 
 /* From the gallery or the camera. Null when the person changed their mind. */
@@ -18,7 +19,7 @@ export async function pickPhoto(from: "gallery" | "camera"): Promise<Picked | nu
     ? ImagePicker.launchCameraAsync(options)
     : ImagePicker.launchImageLibraryAsync(options));
   const photo = result.canceled ? undefined : result.assets[0];
-  return photo ? { uri: photo.uri, width: photo.width, height: photo.height } : null;
+  return photo ? { uri: photo.uri, width: photo.width, height: photo.height, isJpeg: photo.mimeType === "image/jpeg" } : null;
 }
 
 /* Saves the photo again at a smaller size. That also leaves out details that
@@ -42,4 +43,10 @@ export async function prepare(photo: Picked) {
   const small = await shrink(photo, 700, 180_000);
   const large = await shrink(photo, 1600, 550_000);
   return { small: small.text, large: large.text, width: large.width, height: large.height };
+}
+
+/* One size is enough for a chat. */
+export async function prepareForRoom(photo: Picked) {
+  const { text, width, height } = await shrink(photo, 1400, 450_000);
+  return { data: text, width, height };
 }

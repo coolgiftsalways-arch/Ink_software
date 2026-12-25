@@ -46,7 +46,9 @@ test("the app lists artists who show their work", async () => {
 
 test("while developing, Expo’s own address may use the API, others may not", async () => {
   const send = app.browser();
-  const expo = await send("POST", "/auth/login", login, { Origin: "http://localhost:8081", "X-Ink-App": "Browser" });
-  assert.ok(expo.data.token);
+  for (const port of [8081, 8082]) {
+    const expo = await send("POST", "/auth/login", login, { Origin: `http://localhost:${port}`, "X-Ink-App": "Browser" });
+    assert.ok(expo.data.token);
+  }
   assert.equal((await send("POST", "/auth/login", login, { Origin: "https://evil.example" })).status, 403);
 });
