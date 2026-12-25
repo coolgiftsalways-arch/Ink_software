@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useOutletContext } from "react-router";
 import { BarChart3, CalendarDays, ClipboardList, Images, MessagesSquare, Settings as SettingsIcon, Zap } from "lucide-react";
 
@@ -15,6 +15,9 @@ import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
 import Settings from "./pages/Settings.tsx";
 import StatsPage from "./pages/Stats.tsx";
 import { Button, Glide, Loading, Logo, Notice } from "./ui.tsx";
+
+// Its photos and fonts only load on the first page.
+const Cover = lazy(() => import("./cover/Cover.tsx"));
 
 interface StudioContext {
   studio: Studio;
@@ -128,6 +131,7 @@ function NotFound() {
 export default function App() {
   return (
     <Routes>
+      <Route index element={<Suspense fallback={null}><Cover /></Suspense>} />
       <Route path="/book/:slug" element={<Booking />} />
       <Route path="/my-chats" element={<MyChats />} />
       <Route path="/room/:token" element={<ClientRoom />} />
@@ -135,7 +139,6 @@ export default function App() {
       <Route path="/signup" element={<SignUp />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<StudioApp />}>
-        <Route index element={<Navigate to="/enquiries" replace />} />
         <Route path="/enquiries" element={<Enquiries />}>
           <Route index element={<PickEnquiry />} />
           <Route path=":id" element={<EnquiryPanel />} />

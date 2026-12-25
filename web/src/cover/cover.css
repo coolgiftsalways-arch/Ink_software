@@ -1,0 +1,195 @@
+.front {
+  --black: #0e0f10;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: #f8f7f3;
+  color: var(--black);
+  font-family: "Manrope Variable", system-ui, sans-serif;
+}
+.front i { font-style: normal; opacity: 0.45; }
+
+.front-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px max(18px, env(safe-area-inset-left));
+  border-bottom: 1px solid #dfddd6;
+}
+.front-logo {
+  margin-right: auto;
+  font-size: clamp(16px, 4.6vw, 21px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.06em;
+}
+.front-logo small {
+  display: none;
+  color: #55575a;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.front-round {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #fff;
+  border: 1px solid #dfddd6;
+  border-radius: 50%;
+}
+.front-login, .front-join {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.front-join { padding: 0 16px; background: var(--black); border-radius: 5px; color: #fff; }
+
+.front-main { display: flex; flex: 1; flex-direction: column; }
+.front-photos {
+  position: relative;
+  flex: 1 0 min(38svh, 340px);
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+.front-photos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+.front-photos img.is-shown { opacity: 1; }
+.front-photos::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0000 45%, #000b);
+}
+.front-more {
+  position: absolute;
+  z-index: 1;
+  top: 18px;
+  right: 20px;
+  font: italic 900 clamp(40px, 6vw, 84px) / 0.86 "Barlow Condensed", Impact, sans-serif;
+  letter-spacing: -0.03em;
+  text-align: right;
+  text-shadow: 0 2px 18px #0009;
+  text-transform: uppercase;
+}
+.front-steps {
+  position: absolute;
+  z-index: 1;
+  right: 20px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 750;
+}
+.front-steps button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #0005;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+}
+.front-steps button:hover { background: #fff; color: #000; }
+
+.front-text { padding: 22px 18px calc(24px + env(safe-area-inset-bottom)); }
+.front h1 {
+  display: grid;
+  justify-items: start;
+  font: 400 clamp(64px, 24vw, 130px) / 1 "Anton", Impact, sans-serif;
+  letter-spacing: -0.03em;
+}
+.front-cut {
+  padding: 0 0.08em 0.04em 0;
+  background: #222 center 35% / cover;
+  background-clip: text;
+  color: transparent;
+  font: italic 900 0.74em / 0.95 "Barlow Condensed", Impact, sans-serif;
+  letter-spacing: -0.05em;
+}
+.front-words {
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.front-words i { margin: 0 0.4em; }
+.front-about { max-width: 46ch; margin-top: 12px; color: #3f4246; font-size: 16px; }
+.front-actions { display: grid; gap: 10px; margin-top: 20px; }
+.front-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 8px 16px;
+  background: #fffefb;
+  border: 1px solid #55575a;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.front-actions a:hover, .front-actions .is-dark { background: var(--black); border-color: var(--black); color: #fff; }
+.front-actions .is-dark:hover { background: #33363a; }
+.front-actions svg { flex: none; transition: translate 0.2s; }
+.front-actions a:hover svg { translate: 4px; }
+
+@media (min-width: 640px) {
+  .front-round { display: grid; }
+  .front-logo small { display: block; }
+  .front-login { padding: 0 14px; }
+}
+
+@media (min-width: 900px) {
+  .front-top { padding: 14px 40px; }
+  .front-main { position: relative; justify-content: center; }
+  .front-photos {
+    position: absolute;
+    inset: 0 0 0 44%;
+    clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .front-more { top: 48px; right: 56px; }
+  .front-steps { right: 56px; bottom: 40px; }
+  .front-text { position: relative; width: 50%; padding: 28px 0 28px clamp(40px, 5.5vw, 100px); }
+  .front h1 { font-size: clamp(90px, min(11vw, 20svh), 200px); }
+  .front-actions { max-width: 380px; margin-top: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .front-photos img, .front-actions svg { transition: none; }
+}
+
+@media (max-width: 359px) {
+  .front-top { gap: 4px; padding: 10px 14px; }
+  .front-join { padding: 0 12px; }
+  .front-join svg { display: none; }
+}
+/* A low laptop window: everything still fits without scrolling. */
+@media (min-width: 900px) and (max-height: 740px) {
+  .front-words { margin-top: 8px; }
+  .front-about { margin-top: 6px; }
+  .front-actions { gap: 8px; margin-top: 14px; }
+  .front-actions a { min-height: 46px; }
+}
