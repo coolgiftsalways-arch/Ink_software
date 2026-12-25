@@ -11,7 +11,7 @@
     "db:generate": "drizzle-kit generate",
     "dev": "tsx watch --clear-screen=false --include \"server/**\" server/index.ts --dev",
     "build": "vite build && tsc -p tsconfig.server.json",
-    "start": "node dist/server/server/index.js",
+    "start": "node server.js",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "tsx --test tests/*.test.ts"
   },

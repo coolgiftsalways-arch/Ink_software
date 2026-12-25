@@ -5,7 +5,7 @@ import express from "express";
 
 import { createPool } from "../database/connect.ts";
 import { createApp } from "./app.ts";
-import { loadConfig } from "./config.ts";
+import { hasOtp, loadConfig } from "./config.ts";
 import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
 import { artistHtml, coverHtml } from "./share.ts";
@@ -68,6 +68,9 @@ async function start() {
     }
     console.log(`✅ Ink Studio: http://localhost:${config.port}`);
     console.log(`   AI assistant: ${config.ai.apiKey ? `on (${config.ai.model})` : "off, fixed answers only"}`);
+    if (!config.isDev && !hasOtp(config)) {
+      console.warn("   ⚠ Sign-up is off: set MSG91_AUTH_KEY, MSG91_WIDGET_ID and MSG91_WIDGET_TOKEN.");
+    }
     if (config.isDev) console.log(`   Test mode: the OTP is always ${TEST_CODE}`);
   });
 

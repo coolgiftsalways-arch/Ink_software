@@ -188,11 +188,21 @@ want to be in it.
    with daily backups.
 2. Run `npm run db:setup` once with that project's address in `.env`. Empty
    `DATABASE_URL` first, so it gets its own login.
-3. On the host, set `DATABASE_URL`, `APP_SECRET`, `MSG91_AUTH_KEY`,
-   `MSG91_WIDGET_ID` and `MSG91_WIDGET_TOKEN`, and the Interakt settings. Do
-   **not** put `DATABASE_ADMIN_URL` there. The host must keep the app running all
-   day, or messages go out late.
-4. Commit `database/supabase-ca.crt`: the host needs it to check the database. It
-   is a public certificate, not a password.
-5. Build with `npm install && npm run build`. Start with `npm start`.
+3. On the host, make a Node.js app from this repository. One app serves the website
+   and the API on one domain:
+
+   | Setting | Value |
+   | --- | --- |
+   | Framework | Express, or "Other" |
+   | Root folder | `./` |
+   | Node version | 22.12 or newer |
+   | Build command | `npm install && npm run build` |
+   | Start command | `npm start` |
+   | Startup file | `server.js` |
+
+4. Set `DATABASE_URL`, `APP_SECRET`, `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID` and
+   `MSG91_WIDGET_TOKEN` there, and the Interakt settings. Do **not** set
+   `DATABASE_ADMIN_URL`. Without the MSG91 settings the site works, but nobody can
+   sign up or reset a password. The host sets `PORT` itself.
+5. The host must keep the app running all day, or messages go out late.
 6. `https://your-domain/api/health` should show `{"ok":true}`.

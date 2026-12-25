@@ -10,7 +10,7 @@ import {
   studios,
   users,
 } from "../../database/schema.ts";
-import type { Config } from "../config.ts";
+import { hasOtp, type Config } from "../config.ts";
 import { errorCode, withStudio, type Database } from "../db.ts";
 import { HttpError, limiter, parse } from "../http.ts";
 import { isPhoneProven } from "../otp.ts";
@@ -74,8 +74,15 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
     return proven;
   };
 
+  const needOtp = () => {
+    if (!config.isDev && !hasOtp(config)) {
+      throw new HttpError(503, "New accounts and new passwords aren’t open yet. Please try again later.");
+    }
+  };
+
   /* What the browser needs to show the right OTP screen. */
   router.get("/otp-settings", (_req, res) => {
+    needOtp();
     res.json(
       config.isDev
         ? { testMode: true }
@@ -88,6 +95,7 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
   });
 
   router.post("/verify-phone", perIp, perPhone, async (req, res) => {
+    needOtp();
     const body = parse(
       z.object({ phone, proof: z.string("Enter the OTP.").max(5000) }),
       req.body,

@@ -28,14 +28,14 @@ export interface Config {
   };
 }
 
+/* Without these nobody can sign up or reset a password. Logging in still works. */
+export const hasOtp = ({ msg91 }: Config) =>
+  Boolean(msg91.authKey && msg91.widgetId && msg91.widgetToken);
+
 export function loadConfig(): Config & { databaseUrl: string; port: number } {
-  const required = ["DATABASE_URL", "APP_SECRET"];
-  if (!isDev) {
-    required.push("MSG91_AUTH_KEY", "MSG91_WIDGET_ID", "MSG91_WIDGET_TOKEN");
-  }
-  const missing = required.filter((name) => !read(name));
+  const missing = ["DATABASE_URL", "APP_SECRET"].filter((name) => !read(name));
   if (missing.length) {
-    throw new Error(`Missing in .env: ${missing.join(", ")}`);
+    throw new Error(`Missing in .env or in the host's environment variables: ${missing.join(", ")}`);
   }
   return {
     isDev,
