@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { CircleCheck, Copy, IndianRupee } from "lucide-react";
+import { Copy, IndianRupee } from "lucide-react";
 import qrcode from "qrcode-generator";
 
 import { rupees } from "../api.ts";
-import { Button, Field, Notice } from "../ui.tsx";
+import { Button, DrawnCheck, Field, Notice } from "../ui.tsx";
 import type { Act } from "./Compose.tsx";
 import type { RoomData } from "./types.ts";
 
@@ -74,7 +74,7 @@ export function Deposit({ room, act, enquiryId }: { room: RoomData; act: Act; en
   if (deposit?.state === "received") {
     return (
       <p className="agreed deposit-done">
-        <CircleCheck size={22} aria-hidden="true" />
+        <DrawnCheck />
         <span>
           Deposit of {rupees(deposit.amountPaise)} received.{" "}
           {side === "artist" && enquiryId && room.status === "quoted" && <Link to={`/enquiries/${enquiryId}`}>Book the date</Link>}

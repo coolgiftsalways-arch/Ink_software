@@ -23,8 +23,11 @@ export default function Automations() {
   }, []);
 
   async function toggle({ kind, enabled }: Automation) {
+    const show = (value: boolean) =>
+      setAutomations((old) => old?.map((item) => (item.kind === kind ? { ...item, enabled: value } : item)));
     setSaving(kind);
     setError("");
+    show(!enabled); // Moves at once, and goes back if saving fails
     try {
       const data = await api<{ automations: Automation[] }>("/automations", {
         method: "PATCH",
@@ -32,6 +35,7 @@ export default function Automations() {
       });
       setAutomations(data.automations);
     } catch (saveError) {
+      show(enabled);
       setError((saveError as Error).message);
     } finally {
       setSaving("");

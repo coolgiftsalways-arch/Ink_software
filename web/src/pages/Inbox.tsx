@@ -7,7 +7,7 @@ import { useStudio } from "../App.tsx";
 import { Deposit } from "../room/Deposit.tsx";
 import { Talk } from "../room/Talk.tsx";
 import { lastWords, type LastPost } from "../room/types.ts";
-import { Button, Loading, Notice, useReveal } from "../ui.tsx";
+import { Button, Loading, LoadingRows, Notice, useReveal } from "../ui.tsx";
 import { TellThem, useRoom } from "./Room.tsx";
 
 const REFRESH_MS = 5_000;
@@ -69,7 +69,7 @@ export default function Inbox() {
       <section className="inbox-list chat-list" ref={scope}>
         <h1>Inbox</h1>
         <Notice>{error}</Notice>
-        {!chats && !error && <Loading />}
+        {!chats && !error && <LoadingRows faces />}
         {chats?.length === 0 && <p className="empty">Your chats with clients appear here after their first request.</p>}
         <ul>
           {chats?.map((chat) => {

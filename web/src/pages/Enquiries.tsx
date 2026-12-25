@@ -20,7 +20,7 @@ import {
 } from "../api.ts";
 import { useStudio } from "../App.tsx";
 import { photoUrl } from "../photo.ts";
-import { Button, Loading, Notice, useReveal } from "../ui.tsx";
+import { Button, collapse, Glide, HoldButton, Loading, LoadingRows, Notice, useReveal } from "../ui.tsx";
 import Bookings from "./Bookings.tsx";
 import { AppointmentForm } from "./Appointment.tsx";
 import { AutoMessages, firstName, QuoteForm, WhatsApp } from "./Quote.tsx";
@@ -262,16 +262,23 @@ export default function Enquiries() {
     document.title = `${todo ? `(${todo}) ` : ""}Enquiries | Ink Studio`;
   }, [waiting, due]);
 
+  /* The enquiry is deleted: back to the list, where its row closes. */
+  async function dropRow(gone: string) {
+    if (id === gone) {
+      navigate({ pathname: "/enquiries", search: params.toString() }, { replace: true });
+      await new Promise((done) => setTimeout(done, 60)); // On phones the list has to appear first
+    }
+    await collapse(scope.current?.querySelector<HTMLElement>(`[data-row="${gone}"]`));
+    setPage((old) => old && { ...old, enquiries: old.enquiries.filter((item) => item.id !== gone) });
+    void refresh();
+  }
+
   async function removeEnquiry(row: EnquiryRow) {
     setDeleting(row.id);
     setError("");
     try {
       await api(`/enquiries/${row.id}`, { method: "DELETE" });
-      setPage((old) =>
-        old && { ...old, enquiries: old.enquiries.filter((item) => item.id !== row.id) },
-      );
-      if (id === row.id) navigate({ pathname: "/enquiries", search: params.toString() });
-      void refresh();
+      await dropRow(row.id);
     } catch (deleteError) {
       setError((deleteError as Error).message);
     } finally {
@@ -341,6 +348,7 @@ export default function Enquiries() {
         </p>
         <TodayBanner due={due} schedule={schedule} />
         <div className="filters" role="group" aria-label="Filter">
+          <Glide at={status} />
           {filters.map(([value, label, amount]) => (
             <button
               key={value}
@@ -355,14 +363,14 @@ export default function Enquiries() {
         <Upcoming schedule={schedule} />
         <Bookings />
         <Notice>{error}</Notice>
-        {!ready && !error && <Loading />}
+        {!ready && !error && <LoadingRows />}
         {ready && page.enquiries.length === 0 && (
           <p className="empty">{status === "due" ? "Nobody to follow up today." : "No enquiries here."}</p>
         )}
         {ready && (
           <ul>
             {page.enquiries.map((row) => (
-              <li key={row.id} data-reveal>
+              <li key={row.id} data-row={row.id} data-reveal>
                 <NavLink to={{ pathname: `/enquiries/${row.id}`, search: params.toString() }}>
                   <span className="row-top">
                     <strong>{row.clientName}</strong>
@@ -410,7 +418,7 @@ export default function Enquiries() {
         )}
       </section>
       <section className="inbox-panel" aria-label="Enquiry">
-        <Outlet context={{ refresh, studio, testMode }} />
+        <Outlet context={{ refresh, dropRow, studio, testMode }} />
       </section>
     </div>
   );
@@ -458,11 +466,11 @@ function eventLabel({ events }: Enquiry, index: number) {
 }
 
 export function EnquiryPanel() {
-  const navigate = useNavigate();
   const { id } = useParams();
   const [params] = useSearchParams();
-  const { refresh, studio, testMode } = useOutletContext<{
+  const { refresh, dropRow, studio, testMode } = useOutletContext<{
     refresh: () => Promise<void>;
+    dropRow: (id: string) => Promise<void>;
     studio: Studio;
     testMode: boolean;
   }>();
@@ -522,13 +530,11 @@ export function EnquiryPanel() {
     if (window.confirm(question)) void change("quoted");
   }
   async function remove() {
-    if (!window.confirm("Delete this enquiry for good, with its booking, chat and photos?")) return;
     setBusy(true);
     setError("");
     try {
       await api(`/enquiries/${id}`, { method: "DELETE" });
-      void refresh();
-      navigate({ pathname: "/enquiries", search: params.toString() }, { replace: true });
+      await dropRow(id!);
     } catch (deleteError) {
       setError((deleteError as Error).message);
       setBusy(false);
@@ -727,7 +733,11 @@ export function EnquiryPanel() {
             {quote ? "Move back to Quoted" : "Move back to New"}
           </Button>
         )}
-        <button type="button" className="link phone-only" disabled={busy} onClick={() => void remove()}>Delete this enquiry</button>
+        <div className="phone-only">
+          <HoldButton busy={busy} question="Delete this enquiry for good, with its booking, chat and photos?" onConfirm={() => void remove()}>
+            <Trash2 size={17} aria-hidden="true" /> Hold to delete
+          </HoldButton>
+        </div>
       </article>
     </>
   );

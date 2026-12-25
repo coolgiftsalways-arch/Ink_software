@@ -5,7 +5,7 @@ import { api, ApiError, timeAgo } from "../api.ts";
 import { photoUrl } from "../photo.ts";
 import { forgetRoom, savedRooms } from "../room/saved.ts";
 import { lastWords, type LastPost } from "../room/types.ts";
-import { Loading, Logo, Notice } from "../ui.tsx";
+import { LoadingRows, Logo, Notice } from "../ui.tsx";
 
 const REFRESH_MS = 10_000;
 
@@ -80,7 +80,7 @@ export default function MyChats() {
       <Logo />
       <h1>My chats</h1>
       <Notice>{error}</Notice>
-      {!chats && <Loading />}
+      {!chats && <LoadingRows faces />}
       {chats?.length === 0 && !error && (
         <div className="card">
           <h2>No chats here yet</h2>

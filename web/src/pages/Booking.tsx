@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link, useParams } from "react-router";
-import { CircleCheck, Clock, IndianRupee, MapPin, Sparkles, X } from "lucide-react";
+import { Clock, IndianRupee, MapPin, Sparkles, X } from "lucide-react";
 
 import { clientPhone } from "../../../server/phone.ts";
 import { api, ApiError, rupees, type Photo, type PortfolioDetails } from "../api.ts";
@@ -10,7 +10,7 @@ import { NOT_SURE, type Plan } from "../assistant.ts";
 import { BUDGETS, SIZES } from "../options.ts";
 import { photoUrl } from "../photo.ts";
 import { savedRoom, savedRooms, saveRoom } from "../room/saved.ts";
-import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
+import { Button, DrawnCheck, Field, Glide, Loading, Notice, useReveal } from "../ui.tsx";
 import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
 
@@ -255,6 +255,7 @@ export default function Booking() {
               <h2>My work</h2>
               {usedStyles.length > 1 && (
                 <div className="filters" role="group" aria-label="Style">
+                  <Glide at={style} />
                   {["", ...usedStyles].map((item) => (
                     <button key={item} type="button" aria-pressed={style === item} onClick={() => setStyle(item)}>
                       {item || "All"}
@@ -332,7 +333,7 @@ export default function Booking() {
           <main className="card request" ref={request}>
             {sent ? (
               <div className="book-sent" role="status">
-                <CircleCheck size={46} aria-hidden="true" />
+                <DrawnCheck size={58} />
                 <h2>Request sent</h2>
                 <p>{name} will reply to you on WhatsApp with a price and a date.</p>
                 {room && (

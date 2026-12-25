@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { CircleCheck, Heart, Pencil } from "lucide-react";
+import { Heart, Pencil } from "lucide-react";
 
 import { rupees } from "../api.ts";
-import { Button, Notice } from "../ui.tsx";
+import { Button, DrawnCheck, FillingHeart, Notice } from "../ui.tsx";
 import type { Act, AddPhoto } from "./Compose.tsx";
 import { PickPhoto } from "./Compose.tsx";
 import { OnSkin, PlacementSliders } from "./OnSkin.tsx";
@@ -106,7 +106,7 @@ export function Stage({
 
       {state === "approved" && (
         <p className="agreed">
-          <CircleCheck size={22} aria-hidden="true" />
+          {isClient ? <FillingHeart /> : <DrawnCheck />}
           {isClient
             ? `You approved this design. ${room.studioName} will contact you about the date.`
             : "The client approved this design. Choose the date with them."}

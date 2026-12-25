@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { api, clock, indiaDay, longDay, monthName, type Schedule, type Stats } from "../api.ts";
-import { Button, Loading, Notice } from "../ui.tsx";
+import { Button, Loading, Notice, Rolling } from "../ui.tsx";
 
 const otherMonth = (month: string, step: number) => {
   const date = new Date(`${month}-01T00:00:00Z`);
@@ -38,8 +38,8 @@ function Glance({
       <span>{title}</span>
       <small>{label}</small>
       <div>
-        <p><strong>{enquiries}</strong> requests</p>
-        <p><strong>{sessions}</strong> bookings</p>
+        <p><strong><Rolling value={enquiries} /></strong> requests</p>
+        <p><strong><Rolling value={sessions} /></strong> bookings</p>
       </div>
     </>
   );
@@ -166,13 +166,13 @@ export default function StatsPage() {
           </Button>
         </div>
       </header>
-      {!ready && !error && <Loading />}
-      {ready && totals && data && (
-        <>
+      {!data && !error && <Loading />}
+      {totals && data && (ready || !error) && (
+        <div className="numbers" aria-busy={!ready}>
           <div className="stat-cards">
-            <div><strong>{totals.total}</strong><span>New requests</span></div>
-            <div><strong>{data.bookings}</strong><span>Bookings</span></div>
-            <div><strong>{rate}%</strong><span>Requests that got booked</span></div>
+            <div><strong><Rolling value={totals.total} /></strong><span>New requests</span></div>
+            <div><strong><Rolling value={data.bookings} /></strong><span>Bookings</span></div>
+            <div><strong><Rolling value={rate} />%</strong><span>Requests that got booked</span></div>
           </div>
           <section className="trend" aria-label="Last 12 months">
             <h2>Last 12 months</h2>
@@ -189,7 +189,7 @@ export default function StatsPage() {
               ))}
             </div>
           </section>
-        </>
+        </div>
       )}
     </div>
   );

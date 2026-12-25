@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, Route, Routes, useOutletContext } from "react-router";
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useOutletContext } from "react-router";
 import { BarChart3, CalendarDays, ClipboardList, Images, MessagesSquare, Settings as SettingsIcon, Zap } from "lucide-react";
 
 import { api, ApiError, LOGGED_OUT, type Studio } from "./api.ts";
@@ -14,7 +14,7 @@ import MyPage from "./pages/MyPage.tsx";
 import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
 import Settings from "./pages/Settings.tsx";
 import StatsPage from "./pages/Stats.tsx";
-import { Button, Loading, Logo, Notice } from "./ui.tsx";
+import { Button, Glide, Loading, Logo, Notice } from "./ui.tsx";
 
 interface StudioContext {
   studio: Studio;
@@ -29,6 +29,7 @@ const UNREAD_MS = 15_000;
 
 /* Everything behind the login. */
 function StudioApp() {
+  const { pathname } = useLocation();
   const [studio, setStudio] = useState<Studio>();
   const [testMode, setTestMode] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -82,6 +83,7 @@ function StudioApp() {
         <span>{studio.name}</span>
       </header>
       <nav className="nav" aria-label="Main">
+        <Glide at={pathname} />
         <Logo />
         <NavLink to="/enquiries">
           <ClipboardList size={21} aria-hidden="true" /> Enquiries
