@@ -194,7 +194,9 @@ yet: that needs an Expo account and a Firebase project.
 ## The phone apps
 
 `mobile/` holds two Android and iPhone apps, made with Expo and React Native.
-Both use this backend.
+Both use this backend. **Only the artist app is published.** Customers come through the
+artist's link and use the website, which does more than the customer app. Its code is
+kept for later.
 
 | App | For | In a browser | On a phone |
 | --- | --- | --- | --- |
@@ -222,9 +224,9 @@ Artists log in with the same mobile number and password as on the website.
 `npm run artist:live` and `npm run customer:live` use the live site instead of your
 computer. Be careful: everything there is real.
 
-**Android files.** GitHub builds both apps after a change in `mobile/`, or by hand
-under **Actions, Android apps, Run workflow**. Open the finished run and download them
-at the bottom. They use the live site. They are for testing: Google Play needs a file
+**Android file.** GitHub builds the artist app after a change in `mobile/`, or by hand
+under **Actions, Android app, Run workflow**. Open the finished run and download it
+at the bottom. It uses the live site. It is for testing: Google Play needs a file
 signed with your own key.
 
 The app logs in with a token instead of a cookie. The artist list shows every studio

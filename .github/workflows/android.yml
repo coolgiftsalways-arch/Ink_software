@@ -1,5 +1,5 @@
-# Builds both Android apps for testing. Download them at the bottom of a finished run.
-name: Android apps
+# Builds the artists' Android app for testing. Download it at the bottom of a finished run.
+name: Android app
 on:
   workflow_dispatch:
   push:
@@ -11,12 +11,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [pro, customer]
     env:
-      EXPO_PUBLIC_APP: ${{ matrix.app }}
+      EXPO_PUBLIC_APP: pro
       EXPO_NO_TELEMETRY: 1
     defaults:
       run:
@@ -38,9 +34,9 @@ jobs:
         working-directory: mobile/android
         # Nearly every Android phone since 2017 is arm64
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
-      - run: mv android/app/build/outputs/apk/release/app-release.apk ink-convention-${{ matrix.app }}.apk
+      - run: mv android/app/build/outputs/apk/release/app-release.apk ink-convention-pro.apk
       - uses: actions/upload-artifact@v7
         with:
-          name: ink-convention-${{ matrix.app }}
-          path: mobile/ink-convention-${{ matrix.app }}.apk
+          name: ink-convention-pro
+          path: mobile/ink-convention-pro.apk
           if-no-files-found: error
