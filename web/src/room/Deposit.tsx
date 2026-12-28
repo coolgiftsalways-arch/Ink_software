@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Copy, IndianRupee } from "lucide-react";
-import qrcode from "qrcode-generator";
 
 import { rupees } from "../api.ts";
+import { QrCode } from "../QrCode.tsx";
 import { Button, DrawnCheck, Field, Notice } from "../ui.tsx";
 import type { Act } from "./Compose.tsx";
 import type { RoomData } from "./types.ts";
@@ -11,28 +11,6 @@ import type { RoomData } from "./types.ts";
 /* What every UPI app understands, also as a QR code. */
 const upiLink = (upiId: string, name: string, paise: number) =>
   `upi://pay?pa=${encodeURIComponent(upiId).replace("%40", "@")}&pn=${encodeURIComponent(name)}&am=${(paise / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent("Tattoo deposit")}`;
-
-function QrCode({ text, label }: { text: string; label: string }) {
-  const { path, size } = useMemo(() => {
-    const code = qrcode(0, "M");
-    code.addData(text, "Byte");
-    code.make();
-    const count = code.getModuleCount();
-    let path = "";
-    for (let row = 0; row < count; row += 1) {
-      for (let column = 0; column < count; column += 1) {
-        if (code.isDark(row, column)) path += `M${column + 4} ${row + 4}h1v1h-1z`;
-      }
-    }
-    return { path, size: count + 8 }; // Scanners need the white edge
-  }, [text]);
-  return (
-    <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges">
-      <path fill="#fff" d={`M0 0h${size}v${size}H0z`} />
-      <path d={path} />
-    </svg>
-  );
-}
 
 /* The deposit. The money goes straight to the artist's UPI ID, so only the
    artist can say whether it arrived. */

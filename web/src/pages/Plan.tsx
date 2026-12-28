@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { ExternalLink, LoaderCircle, ShieldCheck, X } from "lucide-react";
 
 import { api, dateOf, rupees, type Plan, type PlanName } from "../api.ts";
 import { useStudio } from "../App.tsx";
+import { QrCode } from "../QrCode.tsx";
 import { Button, Loading, Notice } from "../ui.tsx";
 
 interface PlanPage {
@@ -22,6 +24,42 @@ export const planText = ({ state, until }: Plan) =>
 
 export const daysLeft = ({ until }: Pick<Plan, "until">) => Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 86_400_000));
 
+interface Wait {
+  url: string;
+  isAutomatic: boolean;
+  plan: PlanName;
+  before: number; // Payments until now
+}
+
+/* Our own window with the code to scan. The payment itself is on Razorpay's page. */
+function PayWindow({ url, isAutomatic, title, about, error, busy, onPaid, onClose }: Wait & {
+  title: string;
+  about: string;
+  error: string;
+  busy: boolean;
+  onPaid: () => void;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []); // Escape closes it
+  return (
+    <dialog ref={dialog} className="pay-window" aria-labelledby="pay-title" onClose={onClose}>
+      <button type="button" className="round" aria-label="Close" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true" /></button>
+      <h2 id="pay-title">{title}</h2>
+      <p>{about}</p>
+      <QrCode text={url} label="Code to open the payment page on your phone" />
+      <p className="pay-hint">Scan this with your phone’s camera, or pay on this device:</p>
+      <a className="button button--coral" href={url} target="_blank" rel="noreferrer">
+        {isAutomatic ? "Agree with Razorpay" : "Pay with Razorpay"} <ExternalLink size={17} aria-hidden="true" />
+      </a>
+      <Notice>{error}</Notice>
+      <p className="pay-status" role="status"><LoaderCircle className="spin" size={16} aria-hidden="true" /> Waiting for your payment</p>
+      <Button kind="light" busy={busy} onClick={onPaid}>I’ve paid</Button>
+      <small><ShieldCheck size={15} aria-hidden="true" /> Secure payment by Razorpay</small>
+    </dialog>
+  );
+}
+
 export function PlanCard() {
   const { setPlan } = useStudio();
   const [page, setPage] = useState<PlanPage>();
@@ -29,7 +67,7 @@ export function PlanCard() {
   const [busy, setBusy] = useState<"" | "auto" | "once" | "stop" | "check">("");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
-  const [waiting, setWaiting] = useState<{ url: string; isAutomatic: boolean; before: number }>();
+  const [waiting, setWaiting] = useState<Wait>();
 
   const show = useCallback((fresh: PlanPage) => {
     setPage(fresh);
@@ -53,28 +91,12 @@ export function PlanCard() {
     }
   }
 
-  /* Razorpay's page opens in its own tab, and this one stays. */
   async function pay(isAutomatic: boolean) {
     const before = page!.payments.length;
-    // Right at the tap, because browsers block tabs that open later.
-    const tab = window.open("", "_blank");
-    try {
-      const started = await api<PlanPage & { url?: string }>("/plan/pay", { method: "POST", body: { plan: wanted, isAutomatic } });
-      if (!started.url) {
-        tab?.close();
-        show(started); // It had arrived after all
-        setNote(started.plan.autopay ? "Automatic payment is already on." : "Your earlier payment has arrived. Thank you!");
-        return;
-      }
-      setWaiting({ url: started.url, isAutomatic, before });
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = started.url;
-      }
-    } catch (failure) {
-      tab?.close();
-      throw failure;
-    }
+    const started = await api<PlanPage & { url?: string }>("/plan/pay", { method: "POST", body: { plan: wanted, isAutomatic } });
+    if (started.url) return setWaiting({ url: started.url, isAutomatic, plan: wanted, before });
+    show(started); // It had arrived after all
+    setNote(started.plan.autopay ? "Automatic payment is already on." : "Your earlier payment has arrived. Thank you!");
   }
 
   const look = useCallback(async () => {
@@ -109,6 +131,13 @@ export function PlanCard() {
       if (!(await look())) setError("It hasn’t arrived yet. If you just paid, wait a minute. Please don’t pay twice.");
     });
 
+  /* They may have paid just before closing. */
+  const close = () => {
+    setWaiting(undefined);
+    setError("");
+    void look().catch(() => {});
+  };
+
   const stop = () => {
     if (!window.confirm("Stop automatic payment? You keep the days you already have.")) return;
     void run("stop", async () => {
@@ -132,7 +161,18 @@ export function PlanCard() {
           ? "Your page stays online, and you can still read everything and answer your chats. Pay to make quotes, designs and bookings again."
           : !autopay && "Paying early never costs you days."}
       </p>
-      <Notice>{error}</Notice>
+      {waiting && (
+        <PayWindow
+          {...waiting}
+          title={waiting.isAutomatic ? `${rupees(prices[waiting.plan])} every ${every(waiting.plan)}` : `Pay ${rupees(prices[waiting.plan])}`}
+          about={`Ink Studio, ${PLAN_NAMES[waiting.plan]}${waiting.isAutomatic ? ", paid automatically" : ""}`}
+          error={error}
+          busy={busy === "check"}
+          onPaid={() => void checkNow()}
+          onClose={close}
+        />
+      )}
+      <Notice>{waiting ? "" : error}</Notice>
       <Notice good>{note}</Notice>
       {autopay ? (
         <div className="autopay">
@@ -143,18 +183,6 @@ export function PlanCard() {
               : `${rupees(autopay.amountPaise)} every ${every(autopay.plan)}${autopay.nextChargeAt ? `, next on ${dateOf(autopay.nextChargeAt)}` : ""}.`}
           </p>
           <Button kind="light" busy={busy === "stop"} onClick={stop}>Stop</Button>
-        </div>
-      ) : waiting ? (
-        <div className="pay-wait">
-          <p role="status">
-            <strong>{waiting.isAutomatic ? "Agree on Razorpay’s page" : "Pay on Razorpay’s page"}</strong>
-            It opened in a new tab, with the QR code to scan. Come back here afterwards. This page notices your payment by itself.
-          </p>
-          <div className="actions">
-            <a className="button button--coral" href={waiting.url} target="_blank" rel="noreferrer">Open the payment page</a>
-            <Button kind="light" busy={busy === "check"} onClick={() => void checkNow()}>I’ve paid</Button>
-            <Button kind="light" onClick={() => { setWaiting(undefined); setError(""); }}>Back</Button>
-          </div>
         </div>
       ) : (
         <>
@@ -177,7 +205,7 @@ export function PlanCard() {
             <b>Automatically:</b> you agree once on Razorpay’s page, in your UPI app or with a card. Then {price} is taken every {every(wanted)}, {isLater ? `for the first time on ${dateOf(plan.until)}` : "starting today"}, until you stop it here. Your bank may take a small amount to check, and gives it back.
           </small>
           <small className="small-print">
-            <b>Once:</b> Razorpay’s page opens. Scan the QR code there, or use a UPI app, a card or net banking. Nothing more is taken. <Link to="/refund-policy">Refunds</Link>
+            <b>Once:</b> scan the code, or tap Pay with Razorpay. Use a UPI app, a card or net banking. Nothing more is taken. <Link to="/refund-policy">Refunds</Link>
           </small>
         </>
       )}

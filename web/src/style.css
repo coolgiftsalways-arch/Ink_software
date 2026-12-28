@@ -1548,9 +1548,15 @@ textarea.input { resize: vertical; }
 .autopay { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 16px; background: var(--mint-soft); border-radius: 14px; }
 .autopay p { flex: 1 1 220px; margin: 0; }
 .autopay strong { display: block; }
-.pay-wait { margin-top: 14px; padding: 18px; background: var(--mint-soft); border-radius: 14px; }
-.pay-wait p { margin: 0 0 14px; }
-.pay-wait strong { display: block; }
+.pay-window { width: min(400px, calc(100% - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 26px 24px 22px; overflow-y: auto; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 22px; text-align: center; }
+.pay-window[open] { display: grid; gap: 12px; }
+.pay-window::backdrop { background: rgb(10 12 16 / 0.72); }
+.pay-window > * { margin: 0; }
+.pay-window .round { position: absolute; top: 14px; right: 14px; }
+.pay-window h2 { padding: 0 44px; }
+.pay-window .qr { width: min(100%, 230px); justify-self: center; border: 1px solid var(--line); border-radius: 14px; }
+.pay-window .pay-hint, .pay-window small { color: var(--muted); }
+.pay-window .pay-status, .pay-window small { display: flex; align-items: center; justify-content: center; gap: 7px; }
 
 .plain-list { display: grid; margin-top: 14px; }
 .plain-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }

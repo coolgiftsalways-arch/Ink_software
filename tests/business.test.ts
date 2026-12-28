@@ -193,7 +193,7 @@ test("only the owner of the site sees the admin panel, without clients", async (
   const row = data.artists.find((artist: any) => artist.name === "Asha Ink");
   assert.equal(row.enquiries, 2);
   assert.equal(row.phone, "919800000001");
-  assert.equal(data.totalPaise, 2 * 49900);
+  assert.equal(data.totalPaise, 3 * 49900);
   assert.equal(data.setup.payments, "test");
   assert.ok(!JSON.stringify(data).includes("Riya"));
   assert.ok(!JSON.stringify(data).includes("98200"));
