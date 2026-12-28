@@ -10,16 +10,10 @@ import { auditLog, autopays, payments, studioPlans } from "../database/schema.ts
 import type { Config } from "./config.ts";
 import { withStudio, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
+import { PLANS, PRICES, TRIAL_DAYS, type PlanName } from "./prices.ts";
 import { ask, razorpay, RazorpayError } from "./razorpay.ts";
 import { modeOf, readKeys, type Keys } from "./razorpay-keys.ts";
 
-export const TRIAL_DAYS = 15;
-export const PLANS = {
-  month: { pricePaise: 499_00, months: 1, name: "monthly plan" },
-  year: { pricePaise: 4_990_00, months: 12, name: "yearly plan" }, // Two months free
-};
-export type PlanName = keyof typeof PLANS;
-export const PRICES = { month: PLANS.month.pricePaise, year: PLANS.year.pricePaise };
 const DAY_MS = 86_400_000;
 const GRACE_DAYS = 3; // A bank can need this long for an automatic payment
 

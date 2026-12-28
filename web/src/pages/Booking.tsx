@@ -43,7 +43,7 @@ function Select({ label, name, options }: { label: string; name: string; options
   );
 }
 
-interface Artist extends PortfolioDetails {
+export interface Artist extends PortfolioDetails {
   name: string;
   city: string;
   slug: string;
@@ -56,11 +56,11 @@ interface Artist extends PortfolioDetails {
 
 /* The artist's own website: their work, who they are, and the request form.
    Clients open it from the link in the artist's bio. */
-export default function Booking() {
+export default function Booking({ example }: { example?: Artist }) {
   const { slug } = useParams();
   const path = `/book/${encodeURIComponent(slug ?? "")}`;
   const drawn = useStart<Artist>(path); // The server already looked it up
-  const [artist, setArtist] = useState(drawn);
+  const [artist, setArtist] = useState(example ?? drawn);
   const [missing, setMissing] = useState("");
   const [style, setStyle] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -80,6 +80,7 @@ export default function Booking() {
   const chat = useRef<ChatHandle>(null);
 
   useEffect(() => {
+    if (example) return;
     (drawn ? Promise.resolve(drawn) : api<Artist>(path))
       .then((data) => {
         setArtist(data);
@@ -88,7 +89,7 @@ export default function Booking() {
         document.title = `${data.name}, tattoo artist in ${data.city}`;
       })
       .catch((loadError: ApiError) => setMissing(loadError.message));
-  }, [path, drawn]);
+  }, [path, drawn, example]);
 
   // The button at the bottom of a phone is only there between the top, which
   // has the same button, and the form.
@@ -162,6 +163,11 @@ export default function Booking() {
 
   /* Sends the form. Returns what went wrong, or "". */
   async function deliver(filled: HTMLFormElement) {
+    if (example) {
+      const nothing = "This is an example page, so nothing was sent. On your own page, this request goes to your dashboard.";
+      setError(nothing);
+      return nothing;
+    }
     const values = new FormData(filled);
     setBusy(true);
     setError("");

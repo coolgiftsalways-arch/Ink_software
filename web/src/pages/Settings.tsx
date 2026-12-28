@@ -214,7 +214,7 @@ function Listing() {
       <h2>Find an artist</h2>
       <p>
         {isListed
-          ? "Clients can find you by city and style, as soon as your page has a photo of your work."
+          ? "Clients can find you by city and style, as soon as your page is finished. My page shows what’s still missing."
           : "You’re not in the list. Clients only find you through your own link."}
       </p>
       <Notice>{error}</Notice>

@@ -7,7 +7,7 @@ import { toMarkdown } from "../server/markdown.ts";
 import { APP_PAGES } from "../server/routes/pages.ts";
 import { SITE_PAGES, withContent } from "../server/share.ts";
 import { siteData } from "../server/structured.ts";
-import { startApp } from "./helpers.ts";
+import { finishPage, startApp } from "./helpers.ts";
 
 let app: Awaited<ReturnType<typeof startApp>>;
 let site: string;
@@ -22,9 +22,11 @@ before(async () => {
   site = app.base.replace(/\/api$/, "");
   const asha = await app.signUp("98765 43210", "Asha [Ink](x)");
   slug = asha.slug;
+  await finishPage(asha);
   const jpeg = (size: number) => Buffer.concat([Buffer.from("ffd8ff", "hex"), Buffer.alloc(size, 1)]).toString("base64");
   await asha.send("POST", "/portfolio/photos", { kind: "work", title: "Fern", style: "Fine line", width: 800, height: 1000, small: jpeg(500), large: jpeg(900) });
-  await app.signUp("98765 43211", "No photos yet");
+  const empty = await app.signUp("98765 43211", "No photos yet");
+  await empty.send("POST", "/portfolio/photos", { kind: "work", width: 800, height: 1000, small: jpeg(500), large: jpeg(900) });
 });
 after(() => app.stop());
 

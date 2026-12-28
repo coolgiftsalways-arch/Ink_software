@@ -30,7 +30,7 @@ export async function loadDraw(): Promise<{ draw: Draw; stylesOf: (file: string)
 
 /* Pages that need a login or a private link. The browser draws them. */
 export const APP_PAGES = [
-  "/admin{/*rest}", "/login", "/reset-password", "/my-chats", "/room/:token",
+  "/admin{/*rest}", "/example", "/login", "/reset-password", "/my-chats", "/room/:token",
   "/enquiries{/:id}", "/inbox{/:id}", "/rooms/:id", "/clients{/:id}", "/consents/:id",
   "/reviews", "/calendar", "/my-page", "/automations", "/stats", "/settings{/:part}",
 ];

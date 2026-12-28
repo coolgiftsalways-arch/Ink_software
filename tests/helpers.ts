@@ -143,3 +143,14 @@ export const booking = (change = {}) => ({
   minutes: 120,
   ...change,
 });
+
+/* Everything "Find an artist" asks for: photos, a text and a price. */
+export async function finishPage({ send }: { send: (method: string, path: string, body?: unknown) => Promise<{ status: number }> }, change = {}, photos: string[] = []) {
+  const picture = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(300, 7)]).toString("base64");
+  const details = { bio: "I tattoo slowly and carefully. Every design is drawn for one person.", startedYear: null, styles: [], startingPrice: 3000, instagram: "", hours: "", showAddress: false, questions: [], ...change };
+  if ((await send("PUT", "/portfolio", details)).status !== 200) throw new Error("The details were refused");
+  for (const style of [...Array(Math.max(0, 6 - photos.length)).fill(""), ...photos]) {
+    const added = await send("POST", "/portfolio/photos", { kind: "work", title: "", style, width: 10, height: 10, small: picture, large: picture });
+    if (added.status !== 201) throw new Error("The photo was refused");
+  }
+}

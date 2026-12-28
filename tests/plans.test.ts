@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { startApp } from "./helpers.ts";
+import { isFinished } from "../server/finished.ts";
+import { finishPage, startApp } from "./helpers.ts";
 
 /* ---------- A small Razorpay with subscriptions ---------- */
 
@@ -56,7 +57,6 @@ const charge = (id: string, payment: string, amount = 49900, status = "paid") =>
   invoices.set(id, [...(invoices.get(id) ?? []), { id: `inv_${payment}`, order_id: `order_${payment}`, payment_id: payment, status, amount, currency: "INR", paid_at: Math.floor(Date.now() / 1000) }]);
 
 const admin = { email: "owner@example.com", password: "a long password" };
-const JPEG = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(400, 7)]).toString("base64");
 let app: Awaited<ReturnType<typeof startApp>>;
 type Artist = Awaited<ReturnType<typeof app.signUp>>;
 let asha: Artist, kabir: Artist, meera: Artist;
@@ -274,8 +274,7 @@ test("clients find artists by city, style and name, with a photo in that style",
   assert.equal((await find()).artists.length, 0); // Nobody shows work yet
   const show = async (artist: Artist, city: string, styles: string[], photos: string[]) => {
     assert.equal((await artist.send("PATCH", "/studio", { name: (await artist.send("GET", "/me")).data.studio.name, city, address: "" })).status, 200);
-    assert.equal((await artist.send("PUT", "/portfolio", { bio: "", startedYear: null, styles, startingPrice: null, instagram: "", hours: "", showAddress: false, questions: [] })).status, 200);
-    for (const style of photos) assert.equal((await artist.send("POST", "/portfolio/photos", { kind: "work", title: "", style, width: 10, height: 10, small: JPEG, large: JPEG })).status, 201);
+    await finishPage(artist, { styles }, photos);
   };
   await show(asha, "Mumbai", ["Fine line", "Realism"], ["Fine line", "Realism"]);
   await show(kabir, "mumbai ", ["Mandala"], ["Mandala"]);
@@ -302,4 +301,29 @@ test("clients find artists by city, style and name, with a photo in that style",
   await asha.send("PUT", "/listing", { isListed: true });
   await owner("POST", `/admin/artists/${(await inAdmin("Kabir Tattoo")).id}`, { action: "block" });
   assert.deepEqual(names(await find("?city=mumbai")), ["Asha Ink"]);
+});
+
+test("a page is only listed when it is finished, and My page says the same", async () => {
+  const guest = app.browser();
+  const listed = async () => (await guest("GET", "/artists")).data.artists.some(({ slug }: any) => slug === meera.slug);
+  const about = "I tattoo slowly and carefully. Every design is drawn for one person.";
+  const mine = async () => {
+    const { data } = await meera.send("GET", "/portfolio");
+    assert.equal(isFinished(data), await listed());
+    return data;
+  };
+  assert.ok(isFinished(await mine()));
+  const save = (change: object) => finishPage({ send: async (method, path, body) => (path.endsWith("photos") ? { status: 201 } : meera.send(method, path, body)) }, change);
+  for (const change of [{ startingPrice: null }, { bio: "Hi" }, { bio: "🌹".repeat(40) }, { bio: "" }]) {
+    await save(change);
+    assert.ok(!isFinished(await mine()));
+    await save({ bio: about });
+    assert.ok(isFinished(await mine()));
+  }
+  const [photo] = (await mine()).photos;
+  await meera.send("DELETE", `/portfolio/photos/${photo.id}`);
+  assert.ok(!isFinished(await mine()));
+  assert.equal((await guest("GET", `/book/${meera.slug}`)).status, 200); // The link itself always works
+  const { cities } = (await guest("GET", "/artists")).data;
+  assert.ok(!cities.some(({ value }: any) => value === "Pune"));
 });

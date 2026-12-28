@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { Icon, SiteFooter, SiteTop } from "./Site.tsx";
+import Tour from "./Tour.tsx";
 import photo1 from "./photo-1.webp";
 import photo2 from "./photo-2.webp";
 import photo3 from "./photo-3.webp";
@@ -30,10 +31,9 @@ export default function Cover() {
 
   return (
     <div className="front">
-      <div className="front-screen">
-        <SiteTop />
-
-        <main className="front-main">
+      <SiteTop />
+      <main>
+        <div className="front-main">
           <section className="front-photos" aria-label="Photos">
             {PHOTOS.map((photo, index) => (
               <img key={photo} src={photo} alt="" className={index === shown ? "is-shown" : ""} />
@@ -64,8 +64,9 @@ export default function Cover() {
               <Link to="/my-chats">Client? Open my chats <Icon name="right" /></Link>
             </nav>
           </div>
-        </main>
-      </div>
+        </div>
+        <Tour />
+      </main>
       <SiteFooter />
     </div>
   );

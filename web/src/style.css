@@ -547,6 +547,20 @@ textarea.input { resize: vertical; }
 /* ---------- My page ---------- */
 
 .mypage { max-width: 860px; }
+.checklist header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0; }
+.checklist header span { color: var(--muted); font-weight: 600; }
+.checklist progress { display: block; width: 100%; height: 8px; margin: 14px 0; overflow: hidden; background: var(--bone); border: 0; border-radius: 9px; appearance: none; }
+.checklist progress::-webkit-progress-bar { background: var(--bone); }
+.checklist progress::-webkit-progress-value { background: var(--coral); border-radius: 9px; }
+.checklist progress::-moz-progress-bar { background: var(--coral); border-radius: 9px; }
+.checklist ul { display: grid; margin-top: 10px; }
+.checklist li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--line); }
+.checklist li i { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border: 2px solid var(--edge); border-radius: 50%; }
+.checklist .is-done { color: var(--muted); }
+.checklist .is-done i { background: var(--mint); border-color: var(--mint); color: var(--mint-ink); }
+.checklist li a { padding: 11px 0; font-weight: 700; }
+.checklist li small { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.mypage .card { scroll-margin-top: 76px; }
 .upload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
 .work-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 18px; }
 .work-edit li { position: relative; display: grid; align-content: start; gap: 7px; min-width: 0; }
@@ -596,6 +610,9 @@ textarea.input { resize: vertical; }
 
 /* ---------- The artist's public page ---------- */
 
+.example-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; padding: 10px 16px; background: var(--glow); color: var(--black); }
+.example-bar strong { margin-right: 8px; }
+.example-bar a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; background: var(--black); border-radius: 9px; color: #fff; font-weight: 700; text-decoration: none; }
 .artist { --side: max(8px, calc((100vw - 1128px) / 2)); min-height: 100dvh; padding: 8px var(--side) 96px; background: var(--paper); }
 .artist h2 { font-size: 21px; }
 /* On a phone everything is one column: the facts come right after the top. */

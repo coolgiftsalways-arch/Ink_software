@@ -34,8 +34,11 @@ export async function preparePhoto(file: File) {
   }
 }
 
+// No real page can have this address: an @ is never in one.
+export const EXAMPLE_SLUG = "@example";
+
 export const photoUrl = (slug: string, id: string, size: "small" | "large" = "small") =>
-  `/api/book/${slug}/photos/${id}/${size}.jpg`;
+  slug === EXAMPLE_SLUG ? `/example-photos/${id}-${size}.webp` : `/api/book/${slug}/photos/${id}/${size}.jpg`;
 
 /* Makes the paper around a drawing pure white. In the Design Room white
    disappears, so only the ink stays on the skin. */

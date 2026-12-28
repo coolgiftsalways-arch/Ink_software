@@ -1,5 +1,5 @@
 import { COMPANY, PROFILES } from "./company.ts";
-import { PLANS } from "./plan.ts";
+import { PLANS } from "./prices.ts";
 import type { publicPage } from "./portfolio.ts";
 import type { FoundArtists } from "./search.ts";
 import { SITE_PAGES } from "./share.ts";

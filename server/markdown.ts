@@ -1,7 +1,7 @@
 import TurndownService from "turndown";
 
 import { COMPANY } from "./company.ts";
-import { PRICES } from "./plan.ts";
+import { INCLUDED, PRICES, TRIAL_DAYS } from "./prices.ts";
 import type { publicPage } from "./portfolio.ts";
 import type { FoundArtists } from "./search.ts";
 import { SITE_PAGES } from "./share.ts";
@@ -27,7 +27,7 @@ const contact = () => [
 const link = (site: string, path: string) => `- [${SITE_PAGES[path]!.title.split(" | ")[0]}](${site}${path}): ${SITE_PAGES[path]!.text}`;
 
 export const plans = () =>
-  `Artists try everything free for 15 days, without a card. After that a plan costs ${rupees(PRICES.month)} a month or ${rupees(PRICES.year)} a year. Clients never pay Ink Convention.`;
+  `Artists try everything free for ${TRIAL_DAYS} days, without a card. After that a plan costs ${rupees(PRICES.month)} a month or ${rupees(PRICES.year)} a year. Clients never pay Ink Convention.`;
 
 /* https://llmstxt.org */
 export const llmsText = (site: string) => [
@@ -75,9 +75,21 @@ export const homeMarkdown = (site: string) => [
   `- [Contact](${site}/contact)`,
   `- [Terms](${site}/terms), [Privacy Policy](${site}/privacy-policy), [Refund Policy](${site}/refund-policy)`,
   "",
+  "## How it works for artists",
+  "",
+  "1. Make your page with your photos, styles and prices.",
+  "2. Put the link in your Instagram bio. Clients send a request without a login.",
+  "3. Show the design on their skin, agree on the price and book the date.",
+  "",
+  `An [example of an artist’s page](${site}/example).`,
+  "",
   "## Price for artists",
   "",
   plans(),
+  "",
+  "Everything is included:",
+  "",
+  ...INCLUDED.map((item) => `- ${item}`),
   "",
   ...contact(),
   "",

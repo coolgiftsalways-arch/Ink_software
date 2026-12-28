@@ -25,6 +25,7 @@ import { Button, Loading, Notice } from "./ui.tsx";
 // Their photos and fonts only load on these pages.
 const Cover = lazy(() => import("./cover/Cover.tsx"));
 const FindArtist = lazy(() => import("./cover/FindArtist.tsx"));
+const Example = lazy(() => import("./pages/Example.tsx"));
 const Contact = lazy(() => import("./cover/Contact.tsx"));
 const About = lazy(() => import("./cover/About.tsx"));
 const Privacy = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Privacy })));
@@ -209,6 +210,7 @@ export default function App() {
         <Route path="/refund-policy" element={<Refunds />} />
       </Route>
       <Route path="/book/:slug" element={<Booking />} />
+      <Route path="/example" element={<Suspense fallback={<Loading />}><Example /></Suspense>} />
       <Route path="/my-chats" element={<MyChats />} />
       <Route path="/room/:token" element={<ClientRoom />} />
       <Route path="/login" element={<Login />} />

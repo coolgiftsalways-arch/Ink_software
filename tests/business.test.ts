@@ -7,7 +7,7 @@ import { after, before, test } from "node:test";
 
 import { pushKeys } from "../server/alerts.ts";
 import { indiaDay } from "../server/time.ts";
-import { booking, startApp, tattooRequest } from "./helpers.ts";
+import { booking, finishPage, startApp, tattooRequest } from "./helpers.ts";
 
 const realFetch = globalThis.fetch;
 /* A small Razorpay: orders, and what was paid for them. */
@@ -412,7 +412,7 @@ test("before db:setup, the live site keeps working without the new parts", async
     assert.equal((await artist.send("GET", "/clients")).data.clients.length, 1);
     assert.equal((await artist.send("GET", "/reviews")).data.reviews.length, 0);
     assert.equal((await artist.send("GET", "/alerts")).data.publicKey, "");
-    assert.equal((await artist.send("POST", "/portfolio/photos", { kind: "work", width: 10, height: 10, small: JPEG, large: JPEG })).status, 201);
+    await finishPage(artist);
     assert.equal((await old.browser()("GET", "/artists")).data.artists.length, 1);
     for (const url of ["/plan", "/admin", "/texts"]) assert.ok((await artist.send("GET", url)).status >= 404);
     assert.equal((await artist.send("POST", "/auth/logout")).status, 200);

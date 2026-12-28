@@ -8,7 +8,7 @@ import PDFDocument from "pdfkit";
 import { payments, studioMembers, studios, users } from "../database/schema.ts";
 import type { Database } from "./db.ts";
 import { HttpError } from "./http.ts";
-import { PLANS } from "./plan.ts";
+import { PLANS } from "./prices.ts";
 
 /* Who takes the money. The same as on the legal pages. */
 const SELLER = [

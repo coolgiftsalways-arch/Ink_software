@@ -68,6 +68,7 @@ export function SiteFooter() {
           <Link to="/artists">Find an artist</Link>
           <Link to="/about">About</Link>
           <Link to="/contact">Contact</Link>
+          <Link to="/example">Example page</Link>
           <Link to="/signup">Join as an artist</Link>
           <Link to="/enquiries">Artist log in</Link>
           <Link to="/my-chats">My chats</Link>

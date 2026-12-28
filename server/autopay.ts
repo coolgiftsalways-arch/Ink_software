@@ -10,7 +10,8 @@ import { auditLog, autopays, payments } from "../database/schema.ts";
 import type { Config } from "./config.ts";
 import { asAdmin, withStudio, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
-import { addMonths, LIVE, liveAutopay, nextReceipt, PLANS, planState, readPlan, type PlanName } from "./plan.ts";
+import { addMonths, LIVE, liveAutopay, nextReceipt, planState, readPlan } from "./plan.ts";
+import { PLANS, type PlanName } from "./prices.ts";
 import { ask, razorpay, RazorpayError } from "./razorpay.ts";
 import { modeOf, readKeys, type Keys } from "./razorpay-keys.ts";
 

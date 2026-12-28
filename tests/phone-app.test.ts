@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-import { startApp } from "./helpers.ts";
+import { finishPage, startApp } from "./helpers.ts";
 
 let app: Awaited<ReturnType<typeof startApp>>;
 let asha: Awaited<ReturnType<typeof app.signUp>>;
-const jpeg = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(300, 7)]).toString("base64");
 const login = { phone: "9876543210", password: "correct-horse" };
 
 before(async () => {
@@ -37,7 +36,7 @@ test("the phone app logs in with a token, and a browser never sees one", async (
 test("the app lists artists who show their work", async () => {
   const send = app.browser();
   assert.deepEqual((await send("GET", "/artists")).data.artists, []);
-  await asha.send("POST", "/portfolio/photos", { kind: "work", width: 800, height: 800, small: jpeg, large: jpeg });
+  await finishPage(asha);
   const { data } = await send("GET", "/artists");
   assert.deepEqual(data.artists.map((artist: { slug: string }) => artist.slug), [asha.slug]);
   assert.ok(data.artists[0].coverId);

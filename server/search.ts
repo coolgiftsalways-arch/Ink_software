@@ -4,6 +4,7 @@ import { z } from "zod";
 import { studios } from "../database/schema.ts";
 import { hasPlans, type Database } from "./db.ts";
 import { HttpError, parse } from "./http.ts";
+import { isFinished } from "./finished.ts";
 import { publicPage } from "./portfolio.ts";
 
 const NEWEST = 60;
@@ -27,7 +28,7 @@ interface Row {
 
 const ask = async <T>(db: Database, query: SQL) => ((await db.execute(query)) as unknown as { rows: T[] }).rows;
 
-/* "Find an artist": everybody who shows their work and didn't turn it off.
+/* "Find an artist": everybody with a finished page who didn't turn it off.
    One question to the database, for any number of artists. */
 export async function findArtists(db: Database, query: unknown) {
   if (!(await hasPlans(db))) return { artists: await newestArtists(db) };
@@ -68,7 +69,7 @@ async function newestArtists(db: Database) {
       if (error instanceof HttpError) return null; // Blocked
       throw error;
     });
-    if (!page?.photos.length) continue;
+    if (!page || !isFinished({ ...page, details: page })) continue;
     artists.push({
       slug,
       name: page.name,

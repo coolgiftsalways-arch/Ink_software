@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, Trash2, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ImagePlus, Trash2, UserRound } from "lucide-react";
 
+import { pageSteps } from "../../../server/finished.ts";
 import { api, type Photo, type PortfolioDetails } from "../api.ts";
 import { useStudio } from "../App.tsx";
 import { PhotoError, photoUrl, preparePhoto } from "../photo.ts";
@@ -235,6 +236,41 @@ function PhotoCard({
   );
 }
 
+/* What is still missing, and what the artist gets for it. */
+function Checklist({ portfolio }: { portfolio: Portfolio }) {
+  const steps = pageSteps(portfolio);
+  const left = steps.filter((step) => step.isNeeded && !step.isDone).length;
+  const done = steps.filter((step) => step.isDone).length;
+  if (done === steps.length) return null;
+  return (
+    <section className="card checklist" data-reveal aria-labelledby="checklist">
+      <header>
+        <h2 id="checklist">{left ? "Finish your page" : "Make your page even better"}</h2>
+        <span>{done} of {steps.length} done</span>
+      </header>
+      <progress max={steps.length} value={done} aria-label="Your page" />
+      <p>
+        {left
+          ? "Clients choose the artist who shows more. “Find an artist” only shows finished pages. Your own link always works."
+          : "Your page has everything it needs for “Find an artist”. These extras help clients trust you."}
+      </p>
+      <ul>
+        {steps.map((step) => (
+          <li key={step.id} className={step.isDone ? "is-done" : ""}>
+            <i aria-hidden="true">{step.isDone && <Check size={15} strokeWidth={3} />}</i>
+            {step.isDone ? (
+              <span>{step.name}<span className="sr"> (done)</span></span>
+            ) : (
+              <a href={step.id === "photos" ? "#my-work" : "#about-me"}>{step.name}</a>
+            )}
+            {!step.isDone && <small>{step.now || (step.isNeeded ? "Needed" : "Extra")}</small>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function MyPage() {
   const { studio } = useStudio();
   const [portfolio, setPortfolio] = useState<Portfolio>();
@@ -304,8 +340,9 @@ export default function MyPage() {
       <section className="card" data-reveal>
         <ShareLink slug={studio.slug} />
       </section>
+      <Checklist portfolio={portfolio} />
 
-      <section className="card" data-reveal>
+      <section className="card" id="my-work" data-reveal>
         <h2>Your work</h2>
         <p>
           The first photo is your cover. Only add tattoos you made, and photos your client
@@ -353,7 +390,7 @@ export default function MyPage() {
         )}
       </section>
 
-      <section className="card" data-reveal>
+      <section className="card" id="about-me" data-reveal>
         <h2>About you</h2>
         <div className="profile-edit">
           {profilePhotoId ? (
