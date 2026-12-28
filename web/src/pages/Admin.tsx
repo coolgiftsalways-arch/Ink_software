@@ -10,6 +10,8 @@ import {
   facesOf,
   Highlight,
   Nothing,
+  PayStatus,
+  PlanSplit,
   Setup,
   SetupCard,
   StateBadge,
@@ -25,7 +27,7 @@ import { WhatsApp } from "./Quote.tsx";
 const PARTS = {
   "": { name: "Overview", icon: LayoutDashboard, about: "" },
   artists: { name: "Artists", icon: Users, about: "Everybody who signed up, and how long their plan still runs." },
-  payments: { name: "Payments", icon: IndianRupee, about: "Every month that an artist paid for." },
+  payments: { name: "Payments", icon: IndianRupee, about: "Who is on which plan, and every month that an artist paid for." },
   reviews: { name: "Reviews", icon: Star, about: "What clients write. Hide one that is false or insulting." },
   setup: { name: "Setup", icon: Settings2, about: "What is ready, and what is still missing in the host’s settings." },
 } as const;
@@ -191,6 +193,7 @@ export default function Admin() {
               <Tile icon={BadgeCheck} tone="mint" value={count("paid")} label="paying" onClick={() => open("paid")} />
               <Tile icon={Inbox} tone="blue" value={requests} label="tattoo requests" onClick={() => open("all")} />
             </div>
+            <PlanSplit page={page} onOpen={open} />
 
             <section className="card" data-reveal>
               <header><h2>Newest artists</h2><button type="button" className="link" onClick={() => open("all")}>See all</button></header>
@@ -298,7 +301,10 @@ export default function Admin() {
               <p><span>This month</span><strong>{rupees(page.monthPaise)}</strong></p>
               <p><span>In total</span><strong>{rupees(page.totalPaise)}</strong></p>
             </div>
+            <PayStatus page={page} />
+            <PlanSplit page={page} onOpen={open} />
             <section className="card" data-reveal>
+              <header><h2>All payments</h2></header>
               <ul className="people">
                 {payments.map((payment) => (
                   <li key={payment.id}>

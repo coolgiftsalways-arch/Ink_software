@@ -96,7 +96,27 @@
 .ring strong { color: var(--ink); font-size: 24px; }
 @keyframes ring { from { stroke-dasharray: 0 100; } }
 
+.plans-bar { display: flex; gap: 2px; height: 16px; margin: 18px 0 12px; overflow: hidden; background: #e9e5da; border-radius: 99px; }
+.plans-bar i { min-width: 6px; }
+.plan-paid { background: var(--green); }
+.plan-trial { background: #f5b183; }
+.plan-over { background: var(--coral); }
+.plan-blocked { background: var(--ink); }
+.plans ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 14px; margin: 0 -10px -8px; }
+.plans li button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 10px; background: none; border: 0; border-radius: 12px; text-align: left; }
+.plans li button:hover { background: var(--paper); }
+.plans li i { flex: none; width: 12px; height: 12px; border-radius: 4px; }
+.plans li strong { margin-left: auto; font-size: 18px; }
+.plans li small { min-width: 38px; text-align: right; }
+
 /* ---------- The other pages ---------- */
+
+.pay-status > header { align-items: start !important; }
+.pay-status > header > div { flex: 1; min-width: 0; }
+.pay-status p { margin-top: 2px; color: var(--muted); }
+.pay-status ol { display: grid; gap: 8px; margin-top: 18px; padding: 18px 18px 18px 38px; background: var(--paper); border-radius: 14px; list-style: decimal; overflow-wrap: anywhere; }
+.pay-status li::marker { font-weight: 700; }
+.pay-status code { font-size: 14px; font-weight: 700; }
 
 .admin-search { position: relative; display: block; }
 .admin-search svg { position: absolute; top: 50%; left: 16px; color: var(--muted); translate: 0 -50%; }
@@ -140,6 +160,7 @@
 .admin-login > p { color: #c9ccd2; }
 
 @media (min-width: 600px) {
+  .plans ul { grid-template-columns: 1fr 1fr; }
   .artist-rows > li { grid-template-columns: 1fr 1fr; align-items: center; gap: 18px 24px; }
 }
 @media (min-width: 760px) {
@@ -152,9 +173,10 @@
   .nav-end button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; background: none; border: 0; border-radius: 12px; color: #c9ccd2; font-weight: 700; }
   .nav-end button:hover { background: var(--ink-soft); color: #fff; }
   .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
-  .highlight, .tiles { grid-column: 1 / -1; }
+  .highlight, .tiles, .plans { grid-column: 1 / -1; }
 }
 @media (min-width: 1180px) {
+  .plans ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .dash { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .highlight { grid-column: span 2; }
   .tile { grid-template-columns: auto 1fr; align-items: center; padding: 18px; }

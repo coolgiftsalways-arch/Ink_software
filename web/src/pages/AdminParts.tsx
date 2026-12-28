@@ -148,6 +148,67 @@ export function Highlight({ page }: { page: AdminPage }) {
   );
 }
 
+const PLANS = { paid: "Paid", trial: "Free trial", over: "Ended", blocked: "Blocked" } as const;
+type PlanKey = keyof typeof PLANS;
+
+/* How the artists are spread over the plans. */
+export function PlanSplit({ page, onOpen }: { page: AdminPage; onOpen: (plan: PlanKey) => void }) {
+  const all = page.artists.length;
+  const plans = (Object.keys(PLANS) as PlanKey[]).map((key) => ({
+    key,
+    count: page.artists.filter((artist) => (artist.isBlocked ? "blocked" : artist.state) === key).length,
+  }));
+  return (
+    <section className="card plans" data-reveal>
+      <header><h2>Plans</h2><small>{rupees(page.pricePaise)} a month, after {TRIAL_DAYS} free days</small></header>
+      <div className="plans-bar" aria-hidden="true">
+        {plans.map(({ key, count }) => count > 0 && <i key={key} className={`plan-${key}`} style={{ flexGrow: count }} />)}
+      </div>
+      <ul>
+        {plans.map(({ key, count }) => (
+          <li key={key}>
+            <button type="button" onClick={() => onOpen(key)}>
+              <i className={`plan-${key}`} aria-hidden="true" />
+              <span>{PLANS[key]}</span>
+              <strong>{count}</strong>
+              <small>{all ? Math.round((count / all) * 100) : 0}%</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* Whether artists can pay, and what to do when they can't. */
+export function PayStatus({ page: { setup: { payments }, pricePaise } }: { page: AdminPage }) {
+  const price = rupees(pricePaise);
+  return (
+    <section className="card pay-status" data-reveal>
+      <header>
+        <i className={`chip chip--${payments === "on" ? "mint" : "sand"}`} aria-hidden="true"><CreditCard size={21} /></i>
+        <div>
+          <h2>{payments === "on" ? "Artists can pay" : payments === "test" ? "Payments are in test mode" : "Artists can’t pay yet"}</h2>
+          <p>
+            {payments === "off"
+              ? "Everything is free for everybody, and the Pay button is hidden until you connect Razorpay."
+              : `Each artist has a “Pay ${price} for 1 month” button under Settings, Your plan. ${payments === "test" ? "No real money moves." : "The money goes to your Razorpay account."}`}
+          </p>
+        </div>
+        <span className={`badge ${payments === "on" ? "badge--booked" : payments === "test" ? "badge--new" : ""}`}>{payments === "on" ? "On" : payments === "test" ? "Test" : "Off"}</span>
+      </header>
+      {payments !== "on" && (
+        <ol>
+          {payments === "off" && <li>Make an account on <a href="https://razorpay.com" target="_blank" rel="noreferrer">razorpay.com</a>. Start in test mode.</li>}
+          <li>In Razorpay, open Account &amp; Settings, API Keys, and make a {payments === "test" ? "live" : "test"} key.</li>
+          <li>Put it in the host’s settings as <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code>.</li>
+          <li>Restart the site. {payments === "test" ? "From then on, payments are real." : "The Pay button appears by itself."}</li>
+        </ol>
+      )}
+    </section>
+  );
+}
+
 /* ---------- Setup ---------- */
 
 interface SetupItem {
