@@ -417,8 +417,24 @@
 .tour-pick button[aria-pressed="true"] { background: var(--black); border-color: var(--black); color: #fff; }
 
 .tour-sleeve { width: min(100%, 420px); margin: 0 auto; }
-.tour-sleeve img { display: block; width: 100%; height: auto; border-radius: 4px; }
 .tour-sleeve figcaption { margin-top: 12px; color: #a6a49d; font-size: 14px; }
+
+.tour-skin { position: relative; overflow: hidden; border-radius: 4px; }
+.tour-skin img { display: block; width: 100%; height: auto; }
+.tour-skin .is-before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--at)) 0 0); }
+.tour-skin input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.tour-line { position: absolute; inset: 0 auto 0 var(--at); width: 2px; margin-left: -1px; background: #fff; }
+.tour-line b {
+  position: absolute;
+  top: 78%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230e0f10' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5M16 7l5 5-5 5'/%3E%3C/svg%3E") center / 24px no-repeat;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.tour-skin input:focus-visible ~ .tour-line b { outline: 3px solid #f2634d; outline-offset: 2px; }
 
 .tour-steps { display: grid; gap: 26px; margin-top: 32px; padding: 0; counter-reset: step; list-style: none; }
 .tour-steps li { display: grid; grid-template-columns: 58px 1fr; padding-top: 18px; border-top: 2px solid var(--black); counter-increment: step; }

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { INCLUDED, PRICES, TRIAL_DAYS } from "../../../server/prices.ts";
 import { Icon } from "./Site.tsx";
 import sleeve from "./tour/sleeve.webp";
+import sketch from "./tour/sleeve-sketch.webp";
 import calendar from "./tour/calendar.webp";
 import calendarPhone from "./tour/calendar-phone.webp";
 import page from "./tour/page.webp";
@@ -13,7 +14,9 @@ import requestsPhone from "./tour/requests-phone.webp";
 import room from "./tour/room.webp";
 import roomPhone from "./tour/room-phone.webp";
 
+/* Drag the line: the sketch on one side, the finished tattoo on the other. */
 function OnSkin() {
+  const [at, setAt] = useState(50);
   return (
     <section className="tour tour--dark" aria-labelledby="tour-skin">
       <div className="tour-in tour-split">
@@ -25,8 +28,13 @@ function OnSkin() {
           </p>
         </div>
         <figure className="tour-sleeve">
-          <img src={sleeve} alt="Black and grey sleeve on an arm: a helmet, the Colosseum and a roaring lion" loading="lazy" width="672" height="992" />
-          <figcaption>A finished sleeve, in black and grey.</figcaption>
+          <div className="tour-skin" style={{ "--at": `${at}%` } as React.CSSProperties}>
+            <img src={sleeve} alt="Black and grey sleeve on an arm: a helmet, the Colosseum and a roaring lion" loading="lazy" width="672" height="992" />
+            <img className="is-before" src={sketch} alt="" loading="lazy" width="672" height="992" />
+            <input type="range" min="0" max="100" value={at} aria-label="From the sketch to the finished tattoo" aria-valuetext={`${100 - at}% finished tattoo`} onChange={(event) => setAt(Number(event.target.value))} />
+            <span className="tour-line" aria-hidden="true"><b /></span>
+          </div>
+          <figcaption>Drag the line: from a sketch to the finished sleeve.</figcaption>
         </figure>
       </div>
     </section>
