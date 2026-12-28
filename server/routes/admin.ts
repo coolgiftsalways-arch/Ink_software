@@ -12,6 +12,7 @@ import type { Files } from "../files.ts";
 import { HttpError, limiter, parse } from "../http.ts";
 import { checkKeys, LIVE, planState, readPlan } from "../plan.ts";
 import { PLANS, PRICES } from "../prices.ts";
+import { testKeys } from "../razorpay.ts";
 import { modeOf, readKeys, savedKeys, saveKeys } from "../razorpay-keys.ts";
 import { readReceipt, receiptNumber, sendReceipt } from "../receipt.ts";
 import type { Sessions } from "../session.ts";
@@ -187,6 +188,12 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
       });
     });
     res.json(await read());
+  });
+
+  router.post("/keys/test", limiter(30, 60), async (_req, res) => {
+    const keys = await readKeys(db, config);
+    if (!keys) throw new HttpError(404, "There are no keys yet.");
+    res.json(await testKeys(keys));
   });
 
   router.post("/keys", limiter(20, 60), async (req, res) => {

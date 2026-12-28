@@ -3,9 +3,9 @@ import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode
 import { Link } from "react-router";
 import { ArrowUpRight, Check, CreditCard, Database, Images, MessageCircle, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 
-import { dateOf, rupees, type PlanName } from "../api.ts";
+import { api, dateOf, rupees, type PlanName } from "../api.ts";
 import { photoUrl } from "../photo.ts";
-import { Button, Field } from "../ui.tsx";
+import { Button, Field, Notice } from "../ui.tsx";
 import { daysLeft } from "./Plan.tsx";
 
 export interface Artist {
@@ -195,9 +195,22 @@ export function PayKeys({ page: { keys, setup: { payments }, prices }, busy, onS
   onSave: (keys: { keyId: string; keySecret: string } | null) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [test, setTest] = useState<Record<"once" | "automatic", { isOk: boolean; reason: string }>>();
+  const [testing, setTesting] = useState(false);
+  const [problem, setProblem] = useState("");
+  async function runTest() {
+    setTesting(true);
+    setProblem("");
+    setTest(undefined);
+    await api<NonNullable<typeof test>>("/admin/keys/test", { method: "POST" }).then(setTest, (error: Error) => setProblem(error.message));
+    setTesting(false);
+  }
   const price = `${rupees(prices.month)} a month or ${rupees(prices.year)} a year`;
   // After saving, the form closes again.
-  useEffect(() => setIsOpen(false), [keys]);
+  useEffect(() => {
+    setIsOpen(false);
+    setTest(undefined);
+  }, [keys]);
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -221,6 +234,7 @@ export function PayKeys({ page: { keys, setup: { payments }, prices }, busy, onS
         <div className="pay-keys-now">
           <p><small>Key ID</small><strong>{keys.keyId}</strong></p>
           <div className="actions">
+            <Button kind="light" busy={testing} onClick={() => void runTest()}>Test payments</Button>
             <Button kind="light" onClick={() => setIsOpen(true)}>Change keys</Button>
             {keys.isFromPanel && (
               <Button kind="light" busy={busy} onClick={() => window.confirm("Remove the keys? Artists can’t pay with them any more, and all automatic payments stop.") && onSave(null)}>Remove</Button>
@@ -237,6 +251,12 @@ export function PayKeys({ page: { keys, setup: { payments }, prices }, busy, onS
           </div>
         </form>
       )}
+      <Notice>{problem}</Notice>
+      {test && !isOpen && (["once", "automatic"] as const).map((kind) => (
+        <Notice key={kind} good={test[kind].isOk}>
+          {kind === "once" ? "Paying once" : "Automatic payment"}: {test[kind].isOk ? "Razorpay answers, and your keys work." : test[kind].reason}
+        </Notice>
+      ))}
       <p className="card-note">You find both in Razorpay under Account &amp; Settings, API Keys. The secret is stored encrypted and never shown again. For automatic payments, also turn on Subscriptions in Razorpay.</p>
     </section>
   );

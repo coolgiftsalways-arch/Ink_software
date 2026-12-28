@@ -18,6 +18,7 @@ globalThis.fetch = async (input, init) => {
   if (![TEST, LIVE].some((keys) => keys.keyId === id && keys.keySecret === secret)) {
     return Response.json({ error: { description: "Authentication failed" } }, { status: 401 });
   }
+  if (new URL(url).pathname === "/v1/subscriptions") return Response.json({ error: { description: "Not enabled" } }, { status: 400 });
   const order = new URL(url).pathname.split("/")[3];
   if (order) {
     if (ownerOf.get(order) !== id) return Response.json({ error: { description: "The id provided does not exist" } }, { status: 400 });
@@ -120,5 +121,29 @@ test("before the last db:setup nothing breaks, and nobody has to pay", async () 
     assert.equal((await boss("GET", "/admin")).status, 503);
   } finally {
     await old.stop();
+  }
+});
+
+test("the owner can see why payments fail", async () => {
+  const site = await startApp({}, { admin, razorpay: { ...LIVE, keySecret: "replacedSecret123" } });
+  try {
+    const artist = await site.signUp("9800000009", "Zoya Ink");
+    const boss = site.browser();
+    await boss("POST", "/admin/login", admin);
+    const test = async () => (await boss("POST", "/admin/keys/test")).data;
+    const { once } = await test();
+    assert.equal(once.isOk, false);
+    assert.match(once.reason, /doesn’t accept these keys/);
+    assert.match((await artist.send("POST", "/plan/pay")).data.message, /aren’t set up correctly/);
+    isDown = true;
+    assert.match((await test()).once.reason, /problem itself/);
+    isDown = false;
+    await boss("POST", "/admin/keys", LIVE);
+    const { once: good, automatic } = await test();
+    assert.deepEqual(good, { isOk: true, reason: "" });
+    assert.match(automatic.reason, /Turn on Subscriptions/);
+    assert.ok((await artist.send("POST", "/admin/keys/test")).status >= 400);
+  } finally {
+    await site.stop();
   }
 });
