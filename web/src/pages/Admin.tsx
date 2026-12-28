@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router";
-import { BadgeCheck, CalendarCheck, ExternalLink, Hourglass, Inbox, IndianRupee, LayoutDashboard, LogOut, Search, Settings2, Star, Users } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router";
+import { BadgeCheck, CalendarCheck, Globe, Hourglass, Inbox, IndianRupee, LayoutDashboard, Search, Settings2, Star, Users } from "lucide-react";
 
 import { api, ApiError, dateOf, rupees, timeAgo } from "../api.ts";
+import { Shell } from "../Shell.tsx";
 import { Button, Field, Glide, Loading, Logo, Notice, Stars, useReveal } from "../ui.tsx";
 import "./admin.css";
 import {
@@ -32,6 +33,7 @@ const PARTS = {
   setup: { name: "Setup", icon: Settings2, about: "What is ready, and what is still missing in the host’s settings." },
 } as const;
 type Part = keyof typeof PARTS;
+const menuItem = (key: Part) => ({ name: PARTS[key].name, to: key ? `/admin/${key}` : "/admin", icon: PARTS[key].icon, isExact: true });
 const PART_KEYS = Object.keys(PARTS) as Part[];
 const SOON_DAYS = 5;
 const SHOW = { all: "All", trial: "Trial", paid: "Paid", over: "Ended", blocked: "Blocked" } as const;
@@ -78,7 +80,6 @@ export default function Admin() {
   const [isLoggedOut, setIsLoggedOut] = useState(false);
   const wanted = useParams()["*"] ?? "";
   const part = PART_KEYS.find((key) => key === wanted) ?? "";
-  const { pathname } = useLocation();
   const navigate = useNavigate();
   const scope = useReveal<HTMLDivElement>(`admin-${part}-${Boolean(page)}`);
   const [show, setShow] = useState<Show>("all");
@@ -155,28 +156,21 @@ export default function Admin() {
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <div className="shell admin-shell">
-      <header className="top">
-        <Logo />
-        <button type="button" onClick={() => void logOut()}><LogOut size={18} aria-hidden="true" /> Log out</button>
-      </header>
-      <nav className="nav" aria-label="Admin">
-        <Glide at={pathname} />
-        <Logo />
-        {PART_KEYS.map((key) => {
-          const { name, icon: Icon } = PARTS[key];
-          return (
-            <NavLink key={key} to={key ? `/admin/${key}` : "/admin"} end>
-              <Icon size={21} aria-hidden="true" /> {name}
-            </NavLink>
-          );
-        })}
-        <div className="nav-end">
-          <a href="/" target="_blank" rel="noreferrer"><ExternalLink size={19} aria-hidden="true" /> Open the website</a>
-          <button type="button" onClick={() => void logOut()}><LogOut size={19} aria-hidden="true" /> Log out</button>
-        </div>
-      </nav>
-      <main className="main admin" ref={scope}>
+    <Shell
+      className="admin"
+      label="Admin"
+      name="Admin"
+      home="/admin"
+      bar={["Overview", "Artists", "Payments", "Reviews"]}
+      onLogOut={() => void logOut()}
+      groups={[
+        { items: [menuItem("")] },
+        { name: "People", items: [menuItem("artists"), menuItem("reviews")] },
+        { name: "Money", items: [menuItem("payments")] },
+        { name: "Website", items: [menuItem("setup"), { name: "Open the website", to: "/", icon: Globe, isOutside: true }] },
+      ]}
+    >
+      <div className="admin" ref={scope}>
         <header className="admin-head">
           <h1>{part ? PARTS[part].name : greeting}</h1>
           <p>{part ? PARTS[part].about : today}</p>
@@ -219,7 +213,7 @@ export default function Admin() {
                     <WhatsApp
                       kind="light"
                       phone={artist.phone}
-                      text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.prices.month)} a month under Settings, Your plan: ${window.location.origin}/settings`}
+                      text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.prices.month)} a month under Settings, Your plan: ${window.location.origin}/settings/plan`}
                       label="Remind"
                     />
                   </li>
@@ -343,7 +337,7 @@ export default function Admin() {
         )}
 
         {part === "setup" && <Setup setup={setup} />}
-      </main>
-    </div>
+      </div>
+    </Shell>
   );
 }

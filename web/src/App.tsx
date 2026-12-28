@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useOutletContext } from "react-router";
-import { BarChart3, CalendarDays, ClipboardList, Images, MessagesSquare, Settings as SettingsIcon, ShieldCheck, Star, Users, Zap } from "lucide-react";
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useOutletContext } from "react-router";
+import { BarChart3, CalendarDays, ClipboardList, Eye, Images, MessagesSquare, Settings as SettingsIcon, ShieldCheck, Star, Users, Zap } from "lucide-react";
 
 import { api, ApiError, LOGGED_OUT, type Plan, type Studio } from "./api.ts";
 import { Login, ResetPassword, SignUp } from "./pages/Auth.tsx";
@@ -15,9 +15,10 @@ import MyPage from "./pages/MyPage.tsx";
 import { daysLeft, planText } from "./pages/Plan.tsx";
 import Reviews from "./pages/Reviews.tsx";
 import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
-import Settings from "./pages/Settings.tsx";
+import Settings, { CopyLink, settingsParts } from "./pages/Settings.tsx";
 import StatsPage from "./pages/Stats.tsx";
-import { Button, Glide, Loading, Logo, Notice } from "./ui.tsx";
+import { Shell } from "./Shell.tsx";
+import { Button, Loading, Notice } from "./ui.tsx";
 
 // Their photos and fonts only load on these pages.
 const Cover = lazy(() => import("./cover/Cover.tsx"));
@@ -89,6 +90,15 @@ function StudioApp() {
     return () => clearInterval(timer);
   }, []);
 
+  async function logOut() {
+    try {
+      await api("/auth/logout", { method: "POST" });
+      setLoggedOut(true);
+    } catch (failure) {
+      setError((failure as Error).message);
+    }
+  }
+
   if (loggedOut) return <Navigate to="/login" replace />;
   if (error) {
     return (
@@ -101,61 +111,59 @@ function StudioApp() {
   if (!studio) return <Loading />;
 
   return (
-    <div className="shell">
-      <header className="top">
-        <Logo />
-        <span>{studio.name}</span>
-      </header>
-      <nav className="nav" aria-label="Main">
-        <Glide at={pathname} />
-        <Logo />
-        <NavLink to="/enquiries">
-          <ClipboardList size={21} aria-hidden="true" /> Enquiries
-        </NavLink>
-        <NavLink to="/inbox">
-          <MessagesSquare size={21} aria-hidden="true" /> Inbox
-          {unread > 0 && <span className="unread">{unread}<span className="sr"> new messages</span></span>}
-        </NavLink>
-        <NavLink to="/calendar">
-          <CalendarDays size={21} aria-hidden="true" /> Calendar
-        </NavLink>
-        <NavLink className="wide-only" to="/clients">
-          <Users size={21} aria-hidden="true" /> Clients
-        </NavLink>
-        <NavLink to="/my-page">
-          <Images size={21} aria-hidden="true" /> My page
-        </NavLink>
-        {hasForms && (
-          <NavLink className="wide-only" to="/reviews">
-            <Star size={21} aria-hidden="true" /> Reviews
-          </NavLink>
-        )}
-        <NavLink className="wide-only" to="/automations">
-          <Zap size={21} aria-hidden="true" /> Automations
-        </NavLink>
-        <NavLink className="wide-only" to="/stats">
-          <BarChart3 size={21} aria-hidden="true" /> Stats
-        </NavLink>
-        <NavLink to="/settings">
-          <SettingsIcon size={21} aria-hidden="true" /> Settings
-        </NavLink>
-        {isAdmin && (
-          <NavLink className="wide-only" to="/admin">
-            <ShieldCheck size={21} aria-hidden="true" /> Admin
-          </NavLink>
-        )}
-        <p>{studio.name}</p>
-      </nav>
-      <main className="main">
-        {plan && pathname !== "/settings" && (plan.state === "over" || (daysLeft(plan) <= 5 && (!plan.autopay || plan.autopay.isRetrying))) && (
+    <Shell
+      label="Main"
+      name={studio.name}
+      home="/enquiries"
+      bar={["Enquiries", "Inbox", "Calendar", "My page"]}
+      top={<CopyLink slug={studio.slug} />}
+      onLogOut={() => void logOut()}
+      groups={[
+        {
+          items: [
+            { name: "Enquiries", to: "/enquiries", icon: ClipboardList },
+            { name: "Inbox", to: "/inbox", icon: MessagesSquare, count: unread },
+            { name: "Calendar", to: "/calendar", icon: CalendarDays },
+            { name: "Clients", to: "/clients", icon: Users },
+          ],
+        },
+        {
+          name: "Your page",
+          items: [
+            { name: "My page", to: "/my-page", icon: Images },
+            ...(hasForms ? [{ name: "Reviews", to: "/reviews", icon: Star }] : []),
+            { name: "See it as a client", to: `/book/${studio.slug}`, icon: Eye, isOutside: true },
+          ],
+        },
+        {
+          name: "Your business",
+          items: [
+            { name: "Automations", to: "/automations", icon: Zap },
+            { name: "Stats", to: "/stats", icon: BarChart3 },
+          ],
+        },
+        {
+          name: "Account",
+          items: [
+            {
+              name: "Settings",
+              to: "/settings",
+              icon: SettingsIcon,
+              parts: settingsParts({ plan, hasForms }).map(({ id, name }) => ({ name, to: id ? `/settings/${id}` : "/settings" })),
+            },
+            ...(isAdmin ? [{ name: "Admin", to: "/admin", icon: ShieldCheck }] : []),
+          ],
+        },
+      ]}
+    >
+        {plan && pathname !== "/settings/plan" && (plan.state === "over" || (daysLeft(plan) <= 5 && (!plan.autopay || plan.autopay.isRetrying))) && (
           <p className={`plan-bar ${plan.state === "over" ? "plan-bar--over" : ""}`}>
             <span>{planText(plan)}.{plan.state === "over" && " You can still read everything and answer your chats."}</span>
-            <Link to="/settings#plan">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
+            <Link to="/settings/plan">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
           </p>
         )}
         <Outlet context={{ studio, setStudio, testMode, setUnread, plan, setPlan, hasForms, isAdmin } satisfies StudioContext} />
-      </main>
-    </div>
+    </Shell>
   );
 }
 
@@ -203,7 +211,7 @@ export default function App() {
         <Route path="/my-page" element={<MyPage />} />
         <Route path="/automations" element={<Automations />} />
         <Route path="/stats" element={<StatsPage />} />
-        <Route path="/settings" element={<Settings />} />
+        <Route path="/settings/:part?" element={<Settings />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>

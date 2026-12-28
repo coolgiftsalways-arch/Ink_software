@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { Copy, ExternalLink, Monitor, Smartphone } from "lucide-react";
 
 import { api, ApiError, timeAgo, type Studio } from "../api.ts";
@@ -14,6 +14,25 @@ interface Device {
   device: string;
   lastSeenAt: string;
   current: boolean;
+}
+
+/* The booking link at the top of the menu. */
+export function CopyLink({ slug }: { slug: string }) {
+  const [status, setStatus] = useState("Tap to copy it");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/book/${slug}`);
+      setStatus("Copied. Now paste it anywhere");
+    } catch {
+      setStatus("Open your page and copy it there");
+    }
+  }
+  return (
+    <button type="button" className="side-card" onClick={() => void copy()}>
+      <Copy size={19} aria-hidden="true" />
+      <span><strong>Your booking link</strong><small role="status">{status}</small></span>
+    </button>
+  );
 }
 
 export function ShareLink({ slug }: { slug: string }) {
@@ -325,62 +344,45 @@ function Listing() {
   );
 }
 
-export default function Settings() {
-  const scope = useReveal<HTMLDivElement>("settings");
-  const { plan, hasForms, isAdmin } = useStudio();
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (hash) document.querySelector(hash)?.scrollIntoView();
-  }, [hash]);
-  useEffect(() => {
-    document.title = "Settings | Ink Studio";
-  }, []);
+/* Each part is a short page of its own, listed in the menu under Settings. */
+export const settingsParts = ({ plan, hasForms }: { plan?: object; hasForms: boolean }) =>
+  [
+    { id: "", name: "Your studio", isReady: true },
+    { id: "plan", name: "Your plan", isReady: Boolean(plan) },
+    { id: "deposit", name: "Deposit by UPI", isReady: true },
+    { id: "forms", name: "Consent and aftercare", isReady: hasForms },
+    { id: "alerts", name: "Alerts", isReady: hasForms },
+    { id: "devices", name: "Your devices", isReady: true },
+  ].filter((part) => part.isReady);
 
+export default function Settings() {
+  const { part = "" } = useParams();
+  const scope = useReveal<HTMLDivElement>(`settings-${part}`);
+  const studio = useStudio();
+  const { hash } = useLocation();
+  const parts = settingsParts(studio);
+  const here = parts.find(({ id }) => id === part);
+  useEffect(() => {
+    document.title = `${here?.name ?? "Settings"} | Ink Studio`;
+    window.scrollTo(0, 0);
+  }, [here?.name]);
+
+  // Older messages link to /settings#plan.
+  if (!part && hash === "#plan" && studio.plan) return <Navigate to="/settings/plan" replace />;
+  if (!here) return <Navigate to="/settings" replace />;
   return (
     <div className="settings" ref={scope}>
-      <h1>Settings</h1>
-      <section className="card phone-only" data-reveal>
-        <h2>More</h2>
-        <p>Your clients, their reviews, automatic messages and your numbers.</p>
-        <div className="actions">
-          <Link className="button button--light" to="/clients">Clients</Link>
-          {hasForms && <Link className="button button--light" to="/reviews">Reviews</Link>}
-          <Link className="button button--light" to="/automations">Automations</Link>
-          <Link className="button button--light" to="/stats">Stats</Link>
-          {isAdmin && <Link className="button button--light" to="/admin">Admin</Link>}
-        </div>
-      </section>
-      {plan && (
-        <section className="card" id="plan" data-reveal>
-          <h2>Your plan</h2>
-          <PlanCard />
+      <h1>{here.name}</h1>
+      {part === "" && <><section className="card" data-reveal><StudioForm /></section><Listing /></>}
+      {part !== "" && (
+        <section className="card" data-reveal key={part}>
+          {part === "plan" && <PlanCard />}
+          {part === "deposit" && <DepositForm />}
+          {part === "forms" && <TextsForm />}
+          {part === "alerts" && <Alerts />}
+          {part === "devices" && <Devices />}
         </section>
       )}
-      {hasForms && (
-        <section className="card" data-reveal>
-          <h2>Alerts</h2>
-          <Alerts />
-        </section>
-      )}
-      <section className="card" data-reveal>
-        <h2>Your studio</h2>
-        <StudioForm />
-      </section>
-      <Listing />
-      <section className="card" data-reveal>
-        <h2>Deposit by UPI</h2>
-        <DepositForm />
-      </section>
-      {hasForms && (
-        <section className="card" data-reveal>
-          <h2>Consent form and aftercare</h2>
-          <TextsForm />
-        </section>
-      )}
-      <section className="card" data-reveal>
-        <h2>Where you’re logged in</h2>
-        <Devices />
-      </section>
     </div>
   );
 }

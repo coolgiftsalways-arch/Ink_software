@@ -55,7 +55,7 @@ export function createBilling(db: Database, config: Config, alerts: Alerts) {
         body: kind === "ended"
           ? "Your page stays online. Continue to make quotes, designs and bookings again."
           : `Continue for ${rupees(PRICES.month)} a month. The days you have left are never lost.`,
-        url: "/settings#plan",
+        url: "/settings/plan",
         tag: "plan",
       });
       const template = config.interakt.templates.plan_reminder;
@@ -65,7 +65,7 @@ export function createBilling(db: Database, config: Config, alerts: Alerts) {
         phone,
         template,
         // The text of the template is in README.md.
-        values: [name.replace(/\s+/g, " ").slice(0, 60), readableDay(until), rupees(PRICES.month), `${config.siteUrl}/settings`],
+        values: [name.replace(/\s+/g, " ").slice(0, 60), readableDay(until), rupees(PRICES.month), `${config.siteUrl}/settings/plan`],
       });
       // Nothing went out at all: the next hour tries again.
       if (status === "retry" && !devices) {

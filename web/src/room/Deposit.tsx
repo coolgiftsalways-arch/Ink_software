@@ -167,7 +167,7 @@ export function Deposit({ room, act, enquiryId }: { room: RoomData; act: Act; en
   if (room.status !== "new" && room.status !== "quoted" && room.status !== "booked") return null;
   if (!upiId) {
     return (
-      <p className="deposit-ask"><IndianRupee size={17} aria-hidden="true" /> <span>Want a deposit? <Link to="/settings">Add your UPI ID</Link></span></p>
+      <p className="deposit-ask"><IndianRupee size={17} aria-hidden="true" /> <span>Want a deposit? <Link to="/settings/deposit">Add your UPI ID</Link></span></p>
     );
   }
   if (!isAsking) {
