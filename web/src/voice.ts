@@ -31,9 +31,11 @@ const speakable = (text: string) =>
   text.replace(/₹\s?([\d,]+)/g, "$1 rupees").replace(/^\d\. /gm, "").split(/\n|(?<=[.?!।])\s+/).filter(Boolean);
 
 export function useVoice(onHeard: (text: string) => void) {
-  const Recognizer = (window as SpeechWindow).SpeechRecognition ?? (window as SpeechWindow).webkitSpeechRecognition;
-  const canListen = Boolean(Recognizer) && window.isSecureContext;
-  const canSpeak = "speechSynthesis" in window;
+  const [here, setHere] = useState<SpeechWindow>(); // The server has no window
+  useEffect(() => setHere(window as SpeechWindow), []);
+  const Recognizer = here?.SpeechRecognition ?? here?.webkitSpeechRecognition;
+  const canListen = Boolean(Recognizer && here?.isSecureContext);
+  const canSpeak = Boolean(here && "speechSynthesis" in here);
   const [listening, setListening] = useState(false);
   const [hearing, setHearing] = useState(""); // Words so far
   const [problem, setProblem] = useState("");

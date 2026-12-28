@@ -22,6 +22,7 @@ import { Button, Glide, Loading, Logo, Notice } from "./ui.tsx";
 // Their photos and fonts only load on these pages.
 const Cover = lazy(() => import("./cover/Cover.tsx"));
 const FindArtist = lazy(() => import("./cover/FindArtist.tsx"));
+const Contact = lazy(() => import("./cover/Contact.tsx"));
 const About = lazy(() => import("./cover/About.tsx"));
 const Privacy = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Privacy })));
 const DataDeletion = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.DataDeletion })));
@@ -174,6 +175,7 @@ export default function App() {
         <Route index element={<Cover />} />
         <Route path="/artists" element={<FindArtist />} />
         <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
         <Route path="/privacy-policy" element={<Privacy />} />
         <Route path="/data-deletion" element={<DataDeletion />} />
         <Route path="/admin/*" element={<Admin />} />

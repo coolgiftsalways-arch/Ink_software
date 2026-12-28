@@ -1,23 +1,26 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, Mail, MessageCircle } from "lucide-react";
 
+import { COMPANY } from "../../../server/company.ts";
 import "@fontsource/anton/latin-400.css";
 import "@fontsource/barlow-condensed/latin-900-italic.css";
 import "@fontsource-variable/manrope";
 import "./cover.css";
 
-export const EMAIL = "ink.convention.expo@gmail.com";
-const WHATSAPP = "https://wa.me/message/U536VCYKIRWMA1";
+export const EMAIL = COMPANY.email;
+const WHATSAPP = COMPANY.whatsapp;
+
+/* Drawn by the CSS, so the HTML of these pages stays short for AI agents. */
+export const Icon = ({ name }: { name: "left" | "right" | "up" | "mail" | "chat" }) => <i className={`icon icon-${name}`} />;
 
 function Contacts() {
   return (
     <>
       <a className="front-round" href={WHATSAPP} target="_blank" rel="noreferrer" aria-label="WhatsApp">
-        <MessageCircle size={18} />
+        <Icon name="chat" />
       </a>
       <a className="front-round" href={`mailto:${EMAIL}`} aria-label="Email">
-        <Mail size={18} />
+        <Icon name="mail" />
       </a>
     </>
   );
@@ -34,7 +37,7 @@ export function SiteTop() {
       <Contacts />
       <Link className="front-login" to="/enquiries">Log in</Link>
       <Link className="front-join" to="/signup">
-        Join free <ArrowUpRight size={17} aria-hidden="true" />
+        Join free <Icon name="up" />
       </Link>
     </header>
   );
@@ -64,6 +67,7 @@ export function SiteFooter() {
           <Link to="/" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>Home</Link>
           <Link to="/artists">Find an artist</Link>
           <Link to="/about">About</Link>
+          <Link to="/contact">Contact</Link>
           <Link to="/signup">Join as an artist</Link>
           <Link to="/enquiries">Artist log in</Link>
           <Link to="/my-chats">My chats</Link>

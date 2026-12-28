@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { COMPANY } from "../../../server/company.ts";
 import { EMAIL, SitePage } from "./Site.tsx";
 
 const UPDATED = "28 December 2026";
-const PHONE = "+91 70392 35169";
+const PHONE = COMPANY.phone;
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (

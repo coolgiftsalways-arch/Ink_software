@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 
-import { SiteFooter, SiteTop } from "./Site.tsx";
+import { Icon, SiteFooter, SiteTop } from "./Site.tsx";
 import photo1 from "./photo-1.webp";
 import photo2 from "./photo-2.webp";
 import photo3 from "./photo-3.webp";
@@ -42,13 +41,14 @@ export default function Cover() {
             <p className="front-more" aria-hidden="true">More<br />than<br />ink.</p>
             <div className="front-steps">
               <span>{two(shown + 1)} / {two(PHOTOS.length)}</span>
-              <button type="button" onClick={() => step(-1)} aria-label="Previous photo"><ArrowLeft size={19} /></button>
-              <button type="button" onClick={() => step(1)} aria-label="Next photo"><ArrowRight size={19} /></button>
+              <button type="button" onClick={() => step(-1)} aria-label="Previous photo"><Icon name="left" /></button>
+              <button type="button" onClick={() => step(1)} aria-label="Next photo"><Icon name="right" /></button>
             </div>
           </section>
 
           <div className="front-text">
-            <h1 aria-label="Ink Convention">
+            <h1>
+              <span className="sr">Ink Convention, for tattoo artists and their clients</span>
               <span aria-hidden="true">INK</span>
               <span aria-hidden="true" className="front-cut" style={{ backgroundImage: `url("${photo3}")` }}>CONVENTION</span>
             </h1>
@@ -58,10 +58,10 @@ export default function Cover() {
               bookings, and designs shown on your client’s skin.
             </p>
             <nav className="front-actions" aria-label="Start here">
-              <Link className="is-dark" to="/signup">Join free as an artist <ArrowRight size={17} aria-hidden="true" /></Link>
-              <Link to="/artists">Find an artist <ArrowRight size={17} aria-hidden="true" /></Link>
-              <Link to="/enquiries">Artist log in <ArrowRight size={17} aria-hidden="true" /></Link>
-              <Link to="/my-chats">Client? Open my chats <ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link className="is-dark" to="/signup">Join free as an artist <Icon name="right" /></Link>
+              <Link to="/artists">Find an artist <Icon name="right" /></Link>
+              <Link to="/enquiries">Artist log in <Icon name="right" /></Link>
+              <Link to="/my-chats">Client? Open my chats <Icon name="right" /></Link>
             </nav>
           </div>
         </main>

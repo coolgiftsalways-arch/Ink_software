@@ -1,6 +1,4 @@
-import type { Database } from "./db.ts";
-import { HttpError } from "./http.ts";
-import { publicPage } from "./portfolio.ts";
+import type { publicPage } from "./portfolio.ts";
 
 const escape = (text: string) =>
   text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -24,6 +22,14 @@ export const SITE_PAGES: Record<string, { title: string; text: string }> = {
     title: "About | Ink Convention",
     text: "Ink Convention brings tattoo artists and the people who love their work together.",
   },
+  "/contact": {
+    title: "Contact | Ink Convention",
+    text: "Email, phone, WhatsApp and office address of Ink Convention.",
+  },
+  "/signup": {
+    title: "Join as a tattoo artist | Ink Convention",
+    text: "Make your own page in a few minutes. Free for 15 days, without a card.",
+  },
   "/artists": {
     title: "Find a tattoo artist | Ink Convention",
     text: "Search tattoo artists by city and style, see their work and send a request. No login needed.",
@@ -46,10 +52,35 @@ export const SITE_PAGES: Record<string, { title: string; text: string }> = {
   },
 };
 
+/* Text inside a <script>. A name with "</script>" in it can't end it. */
+const json = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
+
+/* What the browser shows before any JavaScript runs, and what search engines
+   and AI agents read. `start` is what the page already knows, by API address. */
+export interface Drawn {
+  body: string;
+  styles: string[]; // CSS files of this page
+  start: Record<string, unknown>;
+}
+
+export function withContent(html: string, { body, styles, start }: Drawn, structured?: unknown) {
+  const head = [
+    ...styles.map((file) => `<link rel="stylesheet" href="/${file}" />`),
+    ...(structured ? [`<script type="application/ld+json">${json(structured)}</script>`] : []),
+  ].join("\n    ");
+  const data = Object.keys(start).length ? `<script type="application/json" id="start">${json(start)}</script>` : "";
+  return html
+    .replace("</head>", () => `  ${head}\n  </head>`)
+    .replace('<div id="root"></div>', () => `<div id="root" data-drawn>${body}</div>${data}`);
+}
+
+const markdownLink = (url: string) => `<link rel="alternate" type="text/markdown" href="${escape(url)}" />`;
+
 export function siteHtml(origin: string, path: string, html: string) {
   const { title, text } = SITE_PAGES[path]!;
   return withTags(html, title, [
     `<link rel="canonical" href="${escape(origin + path)}" />`,
+    markdownLink(`${origin}${path === "/" ? "/index" : path}.md`),
     metaTag("description", text),
     metaTag("og:type", "website"),
     metaTag("og:title", title),
@@ -62,14 +93,7 @@ export function siteHtml(origin: string, path: string, html: string) {
 
 /* Adds the artist's name and photo to the page, so the link looks good in
    WhatsApp and Google can find the artist. */
-export async function artistHtml(db: Database, slug: string, origin: string, html: string) {
-  let page: Awaited<ReturnType<typeof publicPage>>;
-  try {
-    page = await publicPage(db, slug);
-  } catch (error) {
-    if (error instanceof HttpError) return html; // The page itself explains it.
-    throw error;
-  }
+export function artistHtml(page: Awaited<ReturnType<typeof publicPage>>, origin: string, html: string) {
   const url = `${origin}/book/${page.slug}`;
   const title = `${page.name}, tattoo artist in ${page.city}`;
   const about = page.bio.replace(/\s+/g, " ").trim();
@@ -79,6 +103,7 @@ export async function artistHtml(db: Database, slug: string, origin: string, htm
   const image = page.photos[0]?.id ?? page.profilePhotoId;
   const tags = [
     `<link rel="canonical" href="${escape(url)}" />`,
+    markdownLink(`${url}.md`),
     metaTag("description", text),
     metaTag("og:type", "profile"),
     metaTag("og:title", title),

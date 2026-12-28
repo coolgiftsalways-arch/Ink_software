@@ -1,16 +1,27 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import "@fontsource/bebas-neue";
 import "@fontsource-variable/dm-sans";
 
 import App from "./App.tsx";
+import { offerTools } from "./agent-tools.ts";
+import { isDrawn, Start } from "./start.ts";
 import "./style.css";
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")!;
+const start = JSON.parse(document.getElementById("start")?.textContent ?? "{}");
+const page = (
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <Start value={start}>
+        <App />
+      </Start>
     </BrowserRouter>
-  </StrictMode>,
+  </StrictMode>
 );
+
+if (isDrawn()) hydrateRoot(root, page);
+else createRoot(root).render(page);
+
+offerTools();

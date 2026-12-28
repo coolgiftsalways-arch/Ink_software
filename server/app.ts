@@ -22,6 +22,7 @@ import { artistsRoutes } from "./routes/artists.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { bookingRoutes } from "./routes/booking.ts";
 import { clientsRoutes } from "./routes/clients.ts";
+import { openRoutes } from "./routes/open.ts";
 import { planRoutes } from "./routes/plan.ts";
 import { photoRoutes, portfolioRoutes } from "./routes/portfolio.ts";
 import { artistRoomRoutes, clientRoomRoutes } from "./routes/room.ts";
@@ -135,6 +136,7 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
     res.status(500).json({ message: "Something went wrong. Please try again." });
   };
   app.use("/api", onError);
+  app.use(openRoutes(db, config));
 
-  return { app, automations, files, billing: createBilling(db, config, alerts) };
+  return { app, ai, automations, files, billing: createBilling(db, config, alerts) };
 }

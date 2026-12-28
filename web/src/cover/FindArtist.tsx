@@ -4,6 +4,7 @@ import { ArrowRight, MapPin, Search, Star } from "lucide-react";
 
 import { api, rupees } from "../api.ts";
 import { photoUrl } from "../photo.ts";
+import { useStart } from "../start.ts";
 import { SitePage } from "./Site.tsx";
 
 interface Artist {
@@ -59,24 +60,29 @@ function Card({ artist, style }: { artist: Artist; style: string }) {
    so a link such as /artists?city=Mumbai can be shared. */
 export default function FindArtist() {
   const [params, setParams] = useSearchParams();
-  const [found, setFound] = useState<Found>();
   const [error, setError] = useState("");
   const [isMore, setIsMore] = useState(false);
   const city = params.get("city") ?? "";
   const style = params.get("style") ?? "";
   const words = params.get("words") ?? "";
   const query = new URLSearchParams({ city, style, words }).toString();
+  const drawn = useStart<Found>(`/artists?${query}`); // The server already searched
+  const [found, setFound] = useState(drawn);
 
   useEffect(() => {
     let isOld = false;
     setError("");
+    if (drawn) {
+      setFound(drawn);
+      return undefined;
+    }
     api<Found>(`/artists?${query}`)
       .then((data) => !isOld && setFound(data))
       .catch((loadError: Error) => !isOld && setError(loadError.message));
     return () => {
       isOld = true;
     };
-  }, [query]);
+  }, [query, drawn]);
 
   const change = (name: string, value: string) =>
     setParams((old) => {

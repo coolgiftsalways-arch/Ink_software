@@ -1,9 +1,8 @@
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
 
 import photo2 from "./photo-2.webp";
 import photo4 from "./photo-4.webp";
-import { SitePage } from "./Site.tsx";
+import { Icon, SitePage } from "./Site.tsx";
 
 const FOR_ARTISTS = [
   ["Your own page", "Your work, styles, prices and opening hours, on one link for Instagram."],
@@ -70,7 +69,7 @@ export default function About() {
       </section>
 
       <div className="front-actions">
-        <Link className="is-dark" to="/signup">Join free as an artist <ArrowRight size={17} aria-hidden="true" /></Link>
+        <Link className="is-dark" to="/signup">Join free as an artist <Icon name="right" /></Link>
       </div>
     </SitePage>
   );

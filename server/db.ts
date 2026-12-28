@@ -31,16 +31,23 @@ export function asAdmin<T>(db: Database, work: (tx: Database) => Promise<T>): Pr
 /* The new code can be live before "npm run db:setup" made the newest tables.
    Until then everything older keeps working, and what is new stays hidden. */
 function hasTable(name: string, ready = new WeakSet<Database>()) {
-  const askedAt = new WeakMap<Database, number>();
-  return async (db: Database): Promise<boolean> => {
-    if (ready.has(db)) return true;
-    if (Date.now() - (askedAt.get(db) ?? 0) < 10_000) return false;
-    askedAt.set(db, Date.now());
+  const asked = new WeakMap<Database, { at: number; answer: Promise<boolean> }>();
+  async function ask(db: Database) {
     const { rows } = (await db.execute(
       sql`SELECT to_regclass(${`public.${name}`}) IS NOT NULL AS ready`,
     )) as unknown as { rows: { ready: boolean }[] };
     if (rows[0]?.ready) ready.add(db);
     return ready.has(db);
+  }
+  return async (db: Database): Promise<boolean> => {
+    if (ready.has(db)) return true;
+    const last = asked.get(db);
+    // Two questions at the same moment get the same answer.
+    if (last && Date.now() - last.at < 10_000) return last.answer;
+    const answer = ask(db);
+    asked.set(db, { at: Date.now(), answer });
+    answer.catch(() => asked.delete(db)); // Ask again next time
+    return answer;
   };
 }
 const ready = new WeakSet<Database>();

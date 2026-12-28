@@ -10,7 +10,7 @@ import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
 import { hasPlans, isReady } from "./db.ts";
 import { readKeys } from "./razorpay-keys.ts";
-import { artistHtml, SITE_PAGES, siteHtml } from "./share.ts";
+import { loadDraw, pageRoutes } from "./routes/pages.ts";
 
 async function start() {
   const config = loadConfig();
@@ -23,7 +23,7 @@ async function start() {
     throw new Error(`The job queue is not ready (${error.message}). Run: npm run db:setup`);
   });
   const db = drizzle(pool);
-  const { app, automations, files, billing } = createApp(db, config, queue.schedule);
+  const { app, ai, automations, files, billing } = createApp(db, config, queue.schedule);
   await queue.work(automations.send);
   const stopFiles = await files.start();
   // Only the live site: a laptop with the same database must not remind anybody.
@@ -44,22 +44,12 @@ async function start() {
     );
     app.use(express.static(web, { index: false }));
     const html = await fs.readFile(path.join(web, "index.html"), "utf8");
-    const originOf = (req: express.Request) => `${req.protocol}://${req.get("host")}`;
-    for (const page of Object.keys(SITE_PAGES)) {
-      app.get(page, (req, res) => {
-        res.set("Cache-Control", "no-cache").type("html").send(siteHtml(originOf(req), page, html));
-      });
-    }
-    app.get("/book/:slug", async (req, res) => {
-      const page = await artistHtml(db, req.params.slug, originOf(req), html).catch((error) => {
-        console.error("Artist page:", error.cause?.message ?? error.message);
-        return html;
-      });
-      res.set("Cache-Control", "no-cache").type("html").send(page);
+    // Without it the site still works, but only in browsers with JavaScript.
+    const drawing = await loadDraw().catch((error: Error) => {
+      console.error("Drawing pages on the server is off. Run: npm run build.", error.message);
+      return { draw: async () => "", stylesOf: () => [] };
     });
-    app.get("/{*page}", (_req, res) => {
-      res.set("Cache-Control", "no-cache").sendFile(path.join(web, "index.html"));
-    });
+    app.use(pageRoutes(db, config, html, drawing, ai.enabled));
   }
 
   // Express also calls this when it could not start.

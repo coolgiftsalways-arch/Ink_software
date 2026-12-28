@@ -175,6 +175,23 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
 `/artists` lets clients search by city, style and name. It shows artists with at least one
 photo of their work who are not blocked. Artists can leave it under **Settings**.
 
+## For search engines and AI agents
+
+The server draws the public pages, so they can be read without JavaScript. `web/src/draw.tsx`
+does it with the same code as the browser.
+
+| Address | What it is |
+| --- | --- |
+| `/robots.txt`, `/sitemap.xml` | All public pages, and every artist in the search. `ai-train=no` asks AI companies not to train on the artists' work |
+| `/llms.txt` | What the site is, for AI agents |
+| `/about.md`, `/book/{artist}.md` | Any public page as Markdown. The header `Accept: text/markdown` does the same |
+| `/mcp` | An MCP server without a login: search artists and read their pages. It can't change anything |
+| `/.well-known/mcp/server-card.json` | The card of that server |
+
+- Address, phone and email are in `server/company.ts`. Add your Instagram and other pages to `PROFILES` there.
+- A new page of the website goes into `SITE_PAGES` (public) or `APP_PAGES` (behind a login).
+  Other addresses answer 404. A test checks this.
+
 ## Admin
 
 `/admin` shows artists, trials, payments, reviews and which settings are missing. It

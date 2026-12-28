@@ -12,6 +12,8 @@ import {
 import gsap from "gsap";
 import { LoaderCircle, Star } from "lucide-react";
 
+import { isDrawn } from "./start.ts";
+
 export function Logo() {
   return (
     <span className="logo">
@@ -92,7 +94,7 @@ export function useReveal<T extends HTMLElement>(key: unknown) {
   useLayoutEffect(() => {
     const items = scope.current?.querySelectorAll("[data-reveal]");
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!items?.length || calm) return undefined;
+    if (!items?.length || calm || isDrawn()) return undefined;
     const tween = gsap.from(items, {
       y: 20,
       autoAlpha: 0,

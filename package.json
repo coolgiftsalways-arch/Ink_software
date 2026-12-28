@@ -10,7 +10,7 @@
     "db:setup": "tsx database/setup.ts",
     "db:generate": "drizzle-kit generate",
     "dev": "tsx watch --clear-screen=false --include \"server/**\" server/index.ts --dev",
-    "build": "vite build && tsc -p tsconfig.server.json",
+    "build": "vite build && vite build --ssr src/draw.tsx --outDir ../dist/draw && tsc -p tsconfig.server.json",
     "start": "node server.js",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "tsx --test tests/*.test.ts"
@@ -23,6 +23,8 @@
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/bebas-neue": "^5.3.1",
     "@fontsource/noto-sans": "^5.3.1",
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@opentelemetry/api": "^1.10.0",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
@@ -45,6 +47,7 @@
     "react-dom": "^19.3.1",
     "react-router": "^8.5.5",
     "tsx": "^4.23.16",
+    "turndown": "^7.2.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "web-push": "^4.0.0",
@@ -53,6 +56,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@types/pdfkit": "^0.17.7",
+    "@types/turndown": "^5.0.6",
     "drizzle-kit": "^0.31.11"
   }
 }

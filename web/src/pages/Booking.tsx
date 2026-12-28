@@ -5,11 +5,13 @@ import { Link, useParams } from "react-router";
 import { Clock, IndianRupee, MapPin, Sparkles, X } from "lucide-react";
 
 import { clientPhone } from "../../../server/phone.ts";
+import { indiaDay } from "../../../server/time.ts";
 import { api, ApiError, dateOf, rupees, type Review, type Photo, type PortfolioDetails } from "../api.ts";
 import { NOT_SURE, type Plan } from "../assistant.ts";
 import { BUDGETS, SIZES } from "../options.ts";
 import { photoUrl } from "../photo.ts";
 import { savedRoom, savedRooms, saveRoom } from "../room/saved.ts";
+import { isDrawn, useStart } from "../start.ts";
 import { Button, DrawnCheck, Field, Glide, Loading, Notice, Stars, useReveal } from "../ui.tsx";
 import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
@@ -27,8 +29,6 @@ function tile(index: number, count: number) {
 }
 
 const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
-
-const today = () => new Date().toLocaleDateString("en-CA");
 
 function Select({ label, name, options }: { label: string; name: string; options: string[] }) {
   return (
@@ -58,7 +58,9 @@ interface Artist extends PortfolioDetails {
    Clients open it from the link in the artist's bio. */
 export default function Booking() {
   const { slug } = useParams();
-  const [artist, setArtist] = useState<Artist>();
+  const path = `/book/${encodeURIComponent(slug ?? "")}`;
+  const drawn = useStart<Artist>(path); // The server already looked it up
+  const [artist, setArtist] = useState(drawn);
   const [missing, setMissing] = useState("");
   const [style, setStyle] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -67,6 +69,7 @@ export default function Booking() {
   const [buttonNeeded, setButtonNeeded] = useState(false);
   const [sent, setSent] = useState(false);
   const [room, setRoom] = useState(""); // The end of the private link
+  const [rooms, setRooms] = useState(0); // Known after the page is there: only this browser knows them
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const scope = useReveal<HTMLDivElement>(Boolean(artist));
@@ -75,17 +78,17 @@ export default function Booking() {
   const request = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const chat = useRef<ChatHandle>(null);
-  const path = `/book/${encodeURIComponent(slug ?? "")}`;
 
   useEffect(() => {
-    api<Artist>(path)
+    (drawn ? Promise.resolve(drawn) : api<Artist>(path))
       .then((data) => {
         setArtist(data);
         setRoom(savedRoom(data.slug));
+        setRooms(savedRooms().length);
         document.title = `${data.name}, tattoo artist in ${data.city}`;
       })
       .catch((loadError: ApiError) => setMissing(loadError.message));
-  }, [path]);
+  }, [path, drawn]);
 
   // The button at the bottom of a phone is only there between the top, which
   // has the same button, and the form.
@@ -111,6 +114,7 @@ export default function Booking() {
     const media = gsap.matchMedia(scope);
     media.add("(prefers-reduced-motion: no-preference)", () => {
       for (const item of gsap.utils.toArray<HTMLElement>("[data-slide]")) {
+        if (isDrawn() && item.getBoundingClientRect().top < innerHeight) continue; // Already seen
         gsap.from(item, {
           y: 30,
           duration: 0.8,
@@ -238,7 +242,7 @@ export default function Booking() {
             <div className="actions" data-reveal>
               <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
               {room && <Link className="button button--dark" to={`/room/${room}`}>My Design Room</Link>}
-              {savedRooms().length > (room ? 1 : 0) && <Link className="button button--light" to="/my-chats">My chats</Link>}
+              {rooms > (room ? 1 : 0) && <Link className="button button--light" to="/my-chats">My chats</Link>}
               {artist.instagram && (
                 <a className="button button--light" href={`https://www.instagram.com/${artist.instagram}/`} target="_blank" rel="noopener noreferrer">
                   Instagram
@@ -397,7 +401,7 @@ export default function Booking() {
                     <Select label="Size" name="size" options={SIZES} />
                     <Select label="Budget" name="budget" options={BUDGETS} />
                   </div>
-                  <Field label="Preferred date (optional)" name="preferredDate" type="date" min={today()} />
+                  <Field label="Preferred date (optional)" name="preferredDate" type="date" min={indiaDay()} />
                   <div className="pair">
                     <Field label="Your name" name="name" autoComplete="name" maxLength={80} required />
                     <Field label="WhatsApp number" name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" required />
