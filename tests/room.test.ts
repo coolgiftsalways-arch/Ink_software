@@ -412,6 +412,8 @@ test("ink looks like ink in skin", () => {
   const yellow = inked([250, 200, 40]);
   assert.ok(yellow[0] > 180 && yellow[2] < 60, `yellow is bright: ${yellow}`);
   assert.ok(inked([0, 0, 0], "old")[0] > black[0] + 10, "old ink is paler");
+  const light = paintInk({ skin, soft: skin, design: sheet([0, 0, 0]), limb: undefined, at: { x: 0.5, y: 0.5, width: 0.3, angle: 0, strength: 0.3 } });
+  assert.ok(light.data[(Math.floor(light.height / 2) * light.width + Math.floor(light.width / 2)) * 4]! < 205 * 0.5, "the lightest ink still looks like ink");
 });
 
 test("a photo becomes black and grey realism", () => {

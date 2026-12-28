@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 
 import { CURVE, darkest, findLimb, paintInk, type Pixels, settle, STRENGTH } from "./ink.ts";
 import { FILLS, INKS, isPlain, redraw, SHADES } from "./look.ts";
@@ -32,6 +32,17 @@ function pixels(image: HTMLImageElement | HTMLCanvasElement, width: number, heig
   canvas.width = Math.max(2, Math.round(width));
   canvas.height = Math.max(2, Math.round(height));
   context.imageSmoothingQuality = "high";
+  // Thin lines break when a picture gets much smaller at once, so it is halved
+  // until it nearly fits.
+  let [from, wide, high] = [image, image.width, image.height];
+  while (blur === 1 && wide > canvas.width * 2 && high > canvas.height * 2) {
+    const half = document.createElement("canvas");
+    [half.width, half.height] = [Math.ceil(wide / 2), Math.ceil(high / 2)];
+    const halfContext = half.getContext("2d")!;
+    halfContext.imageSmoothingQuality = "high";
+    halfContext.drawImage(from, 0, 0, half.width, half.height);
+    [from, wide, high] = [half, half.width, half.height];
+  }
   if (blur > 1) {
     // Smaller and back again is a blur that works in every browser.
     const small = document.createElement("canvas");
@@ -41,7 +52,7 @@ function pixels(image: HTMLImageElement | HTMLCanvasElement, width: number, heig
     smallContext.imageSmoothingQuality = "high";
     smallContext.drawImage(image, 0, 0, small.width, small.height);
     context.drawImage(small, 0, 0, canvas.width, canvas.height);
-  } else context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  } else context.drawImage(from, 0, 0, canvas.width, canvas.height);
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 
@@ -81,30 +92,47 @@ function useMoving(place: string) {
   return resting !== place;
 }
 
+/* How wide the photo is on this screen, in real pixels. A browser that makes
+   the finished ink smaller leaves its lines jagged. */
+function useScreenWidth(canvas: RefObject<HTMLCanvasElement | null>) {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const measure = () => setWidth(Math.round(canvas.current!.clientWidth * window.devicePixelRatio));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(canvas.current!);
+    return () => observer.disconnect();
+  }, [canvas]);
+  return width;
+}
+
 /* The tattoo itself, as a see-through layer over the photo. */
 function Ink({ url, body, design, at, age }: { url: (id: string) => string; body: RoomPhoto; design: RoomPhoto; at: Placement & Look; age: Age }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = usePicture(url(body.id));
   const drawing = usePicture(url(design.id));
-  const scale = Math.min(1, LONGEST / Math.max(body.width, body.height));
+  const shown = useScreenWidth(canvas);
+  const scale = Math.min(1, LONGEST / Math.max(body.width, body.height), Math.max(shown, 40) / body.width);
   const full = { width: Math.round(body.width * scale), height: Math.round(body.height * scale) };
   const isMoving = useMoving([at.x, at.y, at.width, at.angle, at.curve, at.strength].join());
-  const width = Math.round(full.width * (isMoving ? 0.5 : 1));
-  const height = Math.round(full.height * (isMoving ? 0.5 : 1));
+  const detail = isMoving && full.width > 600 ? 0.5 : 1;
+  const width = Math.round(full.width * detail);
+  const height = Math.round(full.height * detail);
   const skins = useMemo(() => new Map<number, { sharp: ImageData; soft: ImageData; small: ImageData }>(), [photo]);
   const skin = useMemo(() => {
-    if (!photo) return undefined;
+    if (!photo || !shown) return undefined;
     let made = skins.get(width);
     if (!made) {
       const small = SMALL / Math.max(width, height);
-      made = { sharp: pixels(photo, width, height), soft: pixels(photo, width, height, 14), small: pixels(photo, width * small, height * small) };
+      made = { sharp: pixels(photo, width, height), soft: pixels(photo, width, height, Math.max(4, width / 75)), small: pixels(photo, width * small, height * small) };
+      if (skins.size > 3) skins.clear();
       skins.set(width, made);
     }
     return made;
-  }, [photo, skins, width, height]);
+  }, [photo, skins, shown, width, height]);
 
   const { x, y, width: size, angle, curve, strength, isFlipped, ink, fill, line, shade } = at;
-  const wide = Math.min(design.width, Math.max(24, Math.round(size * width)));
+  const wide = Math.min(design.width, Math.max(24, Math.round(size * width * 1.5))); // More than the screen, so that turned lines stay sharp
   const art = useMemo(() => {
     if (!drawing) return undefined;
     const look = { ink, fill, line, shade };

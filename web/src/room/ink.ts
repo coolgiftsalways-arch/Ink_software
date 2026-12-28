@@ -136,7 +136,8 @@ function needles() {
 export function settle(design: Pixels, age: Age): Pixels {
   if (age === "fresh") return design;
   const { width, height } = design;
-  const reach = Math.max(1, Math.round(width / (age === "old" ? 190 : 600)));
+  const reach = Math.round(width / (age === "old" ? 190 : 600));
+  if (!reach) return design;
   const share = age === "old" ? 0.75 : 0.3;
   const data = new Uint8ClampedArray(design.data);
   for (let part = 0; part < 3; part += 1) {
@@ -184,11 +185,16 @@ export function paintInk({
   const size = { width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
   const data = new Uint8ClampedArray(size.width * size.height * 4);
   const isFresh = age === "fresh";
-  const strength = Math.min(0.95, (at.strength ?? STRENGTH) * { fresh: 1.05, healed: 1, old: 0.78 }[age]);
+  // Even a light hand puts in enough ink to hide most of the skin.
+  const hand = mix(0.64, 0.94, ((at.strength ?? STRENGTH) - 0.3) / 0.7);
+  const strength = Math.min(0.95, hand * { fresh: 1.05, healed: 1, old: 0.78 }[age]);
   // Measured on photos of real tattoos: grey shading keeps the warm colour of
-  // the skin, solid black looks slightly blue, and more so with the years.
-  const tone = age === "old" ? [8, 20, 24] : [8, 12, 16];
+  // the skin, solid black hides it, and turns slightly blue with the years.
+  const tone = age === "old" ? [8, 20, 24] : [8, 10, 12];
   const dots = needles();
+  // A needle leaves a full line of ink, however thin. In a small tattoo such
+  // lines are thinner than a pixel and would look pale.
+  const thin = mix(0.4, 0, step(180, 700, wide));
   const curve = limb ? (at.curve ?? CURVE) : 0;
 
   /* Where a point lies on the skin once it is rolled out flat. */
@@ -241,9 +247,10 @@ export function paintInk({
 
       const grey = light(red, green, blue);
       const vivid = isFresh ? 1 : age === "old" ? 0.65 : 0.9; // Skin over the ink takes some colour away
-      red = mix(grey, red, vivid);
-      green = mix(grey, green, vivid);
-      blue = mix(grey, blue, vivid);
+      const full = Math.max(0.02, dark) ** -thin;
+      red = Math.max(0, 1 - (1 - mix(grey, red, vivid)) * full);
+      green = Math.max(0, 1 - (1 - mix(grey, green, vivid)) * full);
+      blue = Math.max(0, 1 - (1 - mix(grey, blue, vivid)) * full);
       const here = (y * width + x) * 4;
       const amount = 1 - light(red, green, blue);
       const color = Math.max(red, green, blue) - Math.min(red, green, blue);
