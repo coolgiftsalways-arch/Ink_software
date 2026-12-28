@@ -1,6 +1,7 @@
 /* Draws a design as ink in skin: it bends around the arm or leg, and the
    light and texture of the skin stay visible in it. */
 
+import { blur } from "./look.ts";
 import type { Age, Look, Placement } from "./types.ts";
 
 export type Pixels = Pick<ImageData, "data" | "width" | "height">;
@@ -20,7 +21,7 @@ interface Edge {
 }
 
 export const CURVE = 0.85; // How far a design bends when nobody chose it
-export const STRENGTH = 0.8;
+export const STRENGTH = 0.9;
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 const step = (from: number, to: number, value: number) => {
@@ -112,11 +113,40 @@ export function darkest({ data }: Pixels) {
   return Math.min(0.5, seen[Math.floor(seen.length * 0.04)] ?? 0);
 }
 
-/* Ink is never perfectly even. The same for everybody who looks. */
-const uneven = (x: number, y: number) => {
-  const value = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return value - Math.floor(value);
-};
+/* Needles leave thousands of tiny dots, so shading has a grain and solid ink
+   small clouds. A square of 256 by 256 that repeats, from about -1 to 1. */
+const GRAIN = 256;
+let grain: Float32Array | undefined;
+function needles() {
+  if (grain) return grain;
+  const made = new Float32Array(GRAIN * GRAIN);
+  const random = Float32Array.from(made, (_, at) => {
+    const value = Math.sin((at % GRAIN) * 12.9898 + Math.floor(at / GRAIN) * 78.233) * 43758.5453;
+    return (value - Math.floor(value)) * 2 - 1;
+  });
+  for (const [reach, share] of [[0, 0.45], [1, 1.5], [5, 3]] as const) {
+    const soft = reach ? blur(random, GRAIN, GRAIN, reach) : random;
+    for (let at = 0; at < made.length; at += 1) made[at]! += soft[at]! * share;
+  }
+  return (grain = made);
+}
+
+/* How far ink has spread in the skin: not at all when fresh, a little once
+   healed, and clearly after years. Lines stay sharp, with a soft edge. */
+export function settle(design: Pixels, age: Age): Pixels {
+  if (age === "fresh") return design;
+  const { width, height } = design;
+  const reach = Math.max(1, Math.round(width / (age === "old" ? 190 : 600)));
+  const share = age === "old" ? 0.75 : 0.3;
+  const data = new Uint8ClampedArray(design.data);
+  for (let part = 0; part < 3; part += 1) {
+    const one = new Float32Array(width * height);
+    for (let at = 0; at < one.length; at += 1) one[at] = data[at * 4 + part]!;
+    const wide = blur(one, width, height, reach);
+    for (let at = 0; at < one.length; at += 1) data[at * 4 + part] = mix(one[at]!, wide[at]!, share);
+  }
+  return { data, width, height };
+}
 
 /* Colours the skin where the design is. `soft` is the same photo, blurred:
    the difference is the texture of the skin. Returns only the changed part. */
@@ -154,8 +184,11 @@ export function paintInk({
   const size = { width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
   const data = new Uint8ClampedArray(size.width * size.height * 4);
   const isFresh = age === "fresh";
-  const power = (at.strength ?? STRENGTH) * { fresh: 1.12, healed: 0.98, old: 0.7 }[age];
-  const tone = age === "old" ? [4, 16, 18] : [3, 7, 11]; // Black ink looks slightly blue under skin, and more with the years
+  const strength = Math.min(0.95, (at.strength ?? STRENGTH) * { fresh: 1.05, healed: 1, old: 0.78 }[age]);
+  // Measured on photos of real tattoos: grey shading keeps the warm colour of
+  // the skin, solid black looks slightly blue, and more so with the years.
+  const tone = age === "old" ? [8, 20, 24] : [8, 12, 16];
+  const dots = needles();
   const curve = limb ? (at.curve ?? CURVE) : 0;
 
   /* Where a point lies on the skin once it is rolled out flat. */
@@ -207,14 +240,23 @@ export function paintInk({
       if (show < 0.004) continue;
 
       const grey = light(red, green, blue);
-      const vivid = isFresh ? 0.95 : age === "old" ? 0.65 : 0.85; // Skin over the ink takes some colour away
+      const vivid = isFresh ? 1 : age === "old" ? 0.65 : 0.9; // Skin over the ink takes some colour away
       red = mix(grey, red, vivid);
       green = mix(grey, green, vivid);
       blue = mix(grey, blue, vivid);
       const here = (y * width + x) * 4;
       const amount = 1 - light(red, green, blue);
-      const dull = 1 - (Math.max(red, green, blue) - Math.min(red, green, blue));
-      const strength = Math.min(0.94, power * (0.96 + 0.04 * uneven(x, y)));
+      const color = Math.max(red, green, blue) - Math.min(red, green, blue);
+      const solid = amount * amount * (1 - color);
+      // Grain shows most in light shading and hardly in solid ink.
+      const dot = dots[(Math.floor(v) % GRAIN) * GRAIN + (Math.floor(u) % GRAIN)]!;
+      const dose = strength * (1 + dot * (0.03 + 0.2 * (1 - amount)));
+      // How much light falls here, and the colour it gets in the skin on top.
+      const [softRed, softGreen, softBlue] = [soft.data[here]!, soft.data[here + 1]!, soft.data[here + 2]!];
+      const most = Math.max(1, softRed, softGreen, softBlue);
+      const lit = Math.min(1.3, light(softRed, softGreen, softBlue) / 135);
+      const shine = Math.max(0, lit - 0.75) ** 2 * 22; // Skin over black ink still reflects light
+      const packed = color * 0.6 * strength;
       const texture = light(
         skin.data[here]! - soft.data[here]!,
         skin.data[here + 1]! - soft.data[here + 1]!,
@@ -223,8 +265,11 @@ export function paintInk({
       const to = ((y - top) * size.width + (x - left)) * 4;
       const paint = (part: number, ink: number, soreness: number, whiteInk: number) => {
         const bare = skin.data[here + part]! * (1 - Math.min(0.5, sore) * soreness);
-        const inked = bare * (1 - (1 - ink) * strength) + amount * (tone[part]! * dull + texture * 0.7);
-        data[to + part] = mix(inked, mix(bare, whiteInk, 0.75) + texture * 0.5, white * strength);
+        const skinTone = Math.sqrt(soft.data[here + part]! / most);
+        const seen = bare * Math.max(0.04, 1 - (1 - ink) * dose) + solid * (tone[part]! * lit + shine) + amount * texture * 0.45;
+        // Colour is packed in the skin and sends back light of its own.
+        const inked = mix(seen, Math.min(255, most * 1.12) * skinTone * ink + texture * 0.7, packed);
+        data[to + part] = mix(inked, Math.min(whiteInk, 90 + most * 0.78) * mix(skinTone, 1, 0.65) + texture * 0.5, white * strength * (isFresh ? 0.95 : 0.82));
       };
       paint(0, red, 0.04, 252);
       paint(1, green, 0.55, 244);

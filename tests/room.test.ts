@@ -4,8 +4,8 @@ import { after, before, test } from "node:test";
 import { withInk } from "../server/routes/room.ts";
 import { readRoomToken, roomToken } from "../server/secrets.ts";
 import { cleanPaper } from "../web/src/photo.ts";
-import { findLimb, paintInk } from "../web/src/room/ink.ts";
-import { FILLS, INKS, redraw } from "../web/src/room/look.ts";
+import { findLimb, paintInk, settle } from "../web/src/room/ink.ts";
+import { FILLS, INKS, redraw, SHADES } from "../web/src/room/look.ts";
 import { startApp, tattooRequest } from "./helpers.ts";
 
 let app: Awaited<ReturnType<typeof startApp>>;
@@ -380,13 +380,63 @@ test("a design can be redrawn with other ink and techniques", () => {
   assert.ok(at(lines, 50, 21)[0]! < 20, "the line stays");
   const white = redraw(plain, { ink: "white" }, 0);
   assert.equal(inkOf(white.color), 0);
+  const shaded = redraw(plain, { shade: "soft" }, 0).color;
+  assert.ok(at(shaded, 50, 24)[0]! < at(shaded, 50, 50)[0]!, "shading fades away from the line");
+  assert.deepEqual(at(shaded, 50, 90), [255, 255, 255], "no shading outside");
   assert.ok(at(white.pale!, 50, 21)[0]! < 20);
+});
+
+test("ink looks like ink in skin", () => {
+  const skin = arm(true);
+  const sheet = (color: [number, number, number]) => {
+    const data = new Uint8ClampedArray(60 * 60 * 4).fill(255);
+    for (let at = 0; at < data.length; at += 4) data.set(color, at);
+    return { data, width: 60, height: 60 };
+  };
+  const inked = (color: [number, number, number], age: "fresh" | "healed" | "old" = "healed") => {
+    const part = paintInk({ skin, soft: skin, design: settle(sheet(color), age), age, limb: undefined, at: { x: 0.5, y: 0.5, width: 0.3, angle: 0 } });
+    const sum = [0, 0, 0];
+    let count = 0;
+    for (let at = 0; at < part.data.length; at += 4) {
+      if (part.data[at + 3]! < 250) continue;
+      count += 1;
+      for (let color = 0; color < 3; color += 1) sum[color]! += part.data[at + color]!;
+    }
+    return sum.map((value) => value / count) as [number, number, number];
+  };
+  const black = inked([0, 0, 0]);
+  assert.ok(Math.max(...black) < 45, `solid black is dark: ${black}`);
+  assert.ok(black[0] / black[2] < 1.2, "and not brown");
+  const grey = inked([140, 140, 140]);
+  assert.ok(grey[0] / grey[2] > 1.4, "light shading keeps the colour of the skin");
+  const yellow = inked([250, 200, 40]);
+  assert.ok(yellow[0] > 180 && yellow[2] < 60, `yellow is bright: ${yellow}`);
+  assert.ok(inked([0, 0, 0], "old")[0] > black[0] + 10, "old ink is paler");
+});
+
+test("a photo becomes black and grey realism", () => {
+  // A soft grey ball with a small light in its dark side, on white paper.
+  const data = new Uint8ClampedArray(200 * 200 * 4).fill(255);
+  for (let y = 0; y < 200; y += 1) {
+    for (let x = 0; x < 200; x += 1) {
+      if (Math.hypot(x - 100, y - 100) > 80) continue;
+      const value = Math.hypot(x - 140, y - 100) < 3 ? 250 : 190 - (x - 20) * 0.7;
+      data.set([value, value, value], (y * 200 + x) * 4);
+    }
+  }
+  const { color, pale } = redraw({ data, width: 200, height: 200 }, { shade: "real" }, 0);
+  const at = (from: { data: Uint8ClampedArray }, x: number, y: number) => from.data[(y * 200 + x) * 4]!;
+  assert.ok(at(color, 172, 100) < 60, "the dark side is black");
+  assert.ok(at(color, 40, 100) > 200, "the light side is nearly bare skin");
+  assert.equal(at(color, 5, 5), 255);
+  assert.ok(at(pale!, 5, 5) === 255 && at(pale!, 60, 100) === 255, "white ink only in small lights");
 });
 
 test("the ink and the details of the work are saved with the design", async () => {
   const { desk } = await newRoom({ phone: "9000000077" });
   for (const [ink] of INKS) await sendDesign(desk, { ink });
   for (const [fill] of FILLS) await sendDesign(desk, { fill });
+  for (const [shade] of SHADES) await sendDesign(desk, { shade });
   const work = { style: "Dotwork", needles: "3RL", sessions: 2, hours: 4.5, line: "fine", shade: "dots", strength: 0.9, isFlipped: true };
   await sendDesign(desk, work);
   const { design } = (await asha.send("GET", desk)).data.posts.at(-1);

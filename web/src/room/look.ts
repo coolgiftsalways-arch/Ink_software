@@ -30,6 +30,8 @@ export const FILLS: [NonNullable<Look["fill"]>, string, Color | null][] = [
   ["pink", "Pink", [236, 100, 150]],
 ];
 
+export const SHADES: [NonNullable<Look["shade"]>, string][] = [["own", "As drawn"], ["soft", "Soft shading"], ["real", "Realism"], ["dots", "Dotwork"], ["lines", "Lines only"]];
+
 export const isPlain = (look: Look) =>
   (look.ink ?? "own") === "own" && (look.fill ?? "none") === "none" && (look.line ?? "own") === "own" && (look.shade ?? "own") === "own";
 
@@ -37,6 +39,8 @@ const step = (from: number, to: number, value: number) => {
   const share = Math.min(1, Math.max(0, (value - from) / (to - from)));
   return share * share * (3 - 2 * share);
 };
+
+const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 
 /* The darkest (or lightest) value around each pixel: thicker or thinner lines. */
 function spread(from: Float32Array, width: number, height: number, reach: number, isDarker: boolean) {
@@ -59,7 +63,7 @@ function spread(from: Float32Array, width: number, height: number, reach: number
 }
 
 /* The average around each pixel. */
-function blur(from: Float32Array, width: number, height: number, reach: number) {
+export function blur(from: Float32Array, width: number, height: number, reach: number) {
   let now = from;
   for (const [length, count, next, line] of [[width, height, 1, width], [height, width, width, 1]] as const) {
     const to = new Float32Array(now.length);
@@ -153,6 +157,51 @@ function inDots(dark: Float32Array, width: number, height: number) {
   return to;
 }
 
+/* Grey shading the way a needle is flicked away from a line: dark at the
+   line, and gone a little further on. Only inside closed shapes. */
+function withShading(dark: Float32Array, width: number, height: number, around: Uint8Array) {
+  const longest = Math.max(width, height);
+  const line = onlyLines(dark, width, height);
+  const fade = Math.exp(-1 / (longest / 26));
+  const [side, down] = [0.45, 1]; // Down and a bit to the right, as if light comes from above
+  let flick = new Float32Array(dark.length);
+  for (let y = 1; y < height; y += 1) {
+    for (let x = 1; x < width; x += 1) {
+      const at = y * width + x;
+      const before = mix(flick[at - width]!, flick[at - width - 1]!, side / down);
+      flick[at] = Math.max(line[at]!, before * fade);
+    }
+  }
+  flick = blur(flick, width, height, Math.max(1, Math.round(longest / 220))) as typeof flick;
+  return dark.map((value, at) => (around[at] ? value : Math.max(value, 0.78 * flick[at]! ** 1.4)));
+}
+
+/* Black and grey realism, from a photo or a soft pencil drawing: deep blacks,
+   smooth greys, sharp details, and bare skin for the highlights. */
+function inRealism(dark: Float32Array, width: number, height: number) {
+  const longest = Math.max(width, height);
+  const average = (from: Float32Array, reach: number) => blur(blur(from, width, height, reach), width, height, reach);
+  const isInk = dark.map((value) => step(0.02, 0.1, value));
+  const share = average(isInk, Math.round(longest / 16));
+  const around = average(dark, Math.round(longest / 16));
+  const near = average(dark, Math.max(1, Math.round(longest / 450)));
+  const tones: number[] = [];
+  for (let at = 0; at < dark.length; at += 37) if (isInk[at]! > 0.5) tones.push(dark[at]!);
+  tones.sort((a, b) => a - b);
+  const tone = (part: number) => tones[Math.floor(tones.length * part)] ?? part;
+  const [low, high] = [tone(0.04), Math.max(tone(0.99), tone(0.04) + 0.15)];
+  const white = new Float32Array(dark.length);
+  const to = dark.map((value, at) => {
+    const base = around[at]! / Math.max(0.05, share[at]!); // Without the paper around it
+    const sharp = value + (value - near[at]!) * 0.8 + (value - base) * 0.3;
+    const full = (sharp - low) / (high - low);
+    // Small lights inside dark parts, like the spark in an eye, get white ink.
+    white[at] = step(0.45, 0.65, base) * step(0.12, -0.05, full) * isInk[at]!;
+    return mix(full, step(0, 1, full), 0.6) * isInk[at]!;
+  });
+  return { to, white };
+}
+
 /* White paper with the ink on it. White ink can't be drawn on white paper, so
    it comes back by itself in `pale`: black there is where white ink goes. */
 export function redraw({ data, width, height }: Pixels, look: Look, black: number): { color: Pixels; pale?: Pixels } {
@@ -166,6 +215,9 @@ export function redraw({ data, width, height }: Pixels, look: Look, black: numbe
   let lines: Float32Array = dark;
   if (shade === "lines") lines = onlyLines(lines, width, height);
   if (shade === "dots") lines = inDots(lines, width, height);
+  if (shade === "soft") lines = withShading(lines, width, height, outside(dark, width, height));
+  const real = shade === "real" ? inRealism(lines, width, height) : undefined;
+  if (real) lines = real.to;
   const longest = Math.max(width, height);
   if (line === "bold") lines = spread(lines, width, height, Math.max(1, Math.round(longest / 480)), true);
   if (line === "fine") {
@@ -180,17 +232,17 @@ export function redraw({ data, width, height }: Pixels, look: Look, black: numbe
   const isRedrawn = shade !== "own" || line !== "own";
 
   const color = new Uint8ClampedArray(amount * 4).fill(255);
-  const pale = ink === "white" ? new Uint8ClampedArray(amount * 4).fill(255) : undefined;
+  const pale = ink === "white" || real ? new Uint8ClampedArray(amount * 4).fill(255) : undefined;
   for (let at = 0; at < amount; at += 1) {
     // The same black for a soft pencil drawing as for a pen.
-    const full = Math.min(1, lines[at]! / (1 - black));
+    const full = real ? lines[at]! : Math.min(1, lines[at]! / (1 - black));
     const strong = ink === "black" ? step(0.2, 0.6, full) : full;
     // Packed colour is strongest next to the lines.
     const packed = near && !around![at] ? Math.min(0.95, 0.5 + near[at]! * 1.3) : 0;
     for (let part = 0; part < 3; part += 1) {
       const here = at * 4 + part;
       let value: number;
-      if (pale) value = 1;
+      if (ink === "white") value = 1;
       else if (ink === "grey") value = 1 - strong;
       else if (solid) value = 1 - strong * (1 - solid[part]! / 255);
       else if (!isRedrawn) value = data[here]! / 255;
@@ -201,7 +253,7 @@ export function redraw({ data, width, height }: Pixels, look: Look, black: numbe
       }
       if (packed && inside) value *= 1 - packed * (1 - inside[part]! / 255);
       color[here] = value * 255;
-      if (pale) pale[here] = (1 - strong) * 255;
+      if (pale) pale[here] = (1 - (ink === "white" ? strong : real!.white[at]!)) * 255;
     }
   }
   return { color: { data: color, width, height }, ...(pale && { pale: { data: pale, width, height } }) };

@@ -15,7 +15,7 @@ export interface Look {
   ink?: "own" | "grey" | "black" | "red" | "blue" | "green" | "purple" | "brown" | "white";
   fill?: "none" | "grey" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
   line?: "own" | "fine" | "bold";
-  shade?: "own" | "dots" | "lines";
+  shade?: "own" | "soft" | "real" | "dots" | "lines";
 }
 
 /* The work itself, for the client to know. */

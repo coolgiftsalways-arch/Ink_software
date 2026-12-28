@@ -63,7 +63,7 @@ const newDesign = placement.extend({
   ink: z.enum(["own", "grey", "black", "red", "blue", "green", "purple", "brown", "white"]).optional(),
   fill: z.enum(["none", "grey", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"]).optional(),
   line: z.enum(["own", "fine", "bold"]).optional(),
-  shade: z.enum(["own", "dots", "lines"]).optional(),
+  shade: z.enum(["own", "soft", "real", "dots", "lines"]).optional(),
   style: z.string().trim().max(40, "Keep the style shorter.").optional(),
   needles: z.string().trim().max(80, "Keep the needles shorter.").optional(),
   sessions: z.number("Enter the number of sessions.").int("Enter whole sessions.").min(1, "Enter at least 1 session.").max(50, "That’s too many sessions.").nullable().optional(),

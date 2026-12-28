@@ -78,6 +78,9 @@ the page is `web/src/pages/Room.tsx` with its parts in `web/src/room/`.
 - When a client approves a design with a price, the enquiry moves to **Quoted** and
   comes up under **Follow up**, ready to book a date.
 - Placing a design is done in the browser (`web/src/room/OnSkin.tsx`). It costs nothing.
+- How ink looks in skin is in `web/src/room/ink.ts`, and the shading styles are in
+  `web/src/room/look.ts`. The numbers for black, grey and colour were measured on a photo
+  of a real tattoo.
 - **Inbox** (`web/src/pages/Inbox.tsx`) lists all these chats. It is the same chat as in
   the room. WhatsApp messages don't appear there.
 - Deleting an enquiry also deletes its Design Room, with the chat and photos.

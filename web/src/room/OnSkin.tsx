@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-import { CURVE, darkest, findLimb, paintInk, type Pixels, STRENGTH } from "./ink.ts";
-import { FILLS, INKS, isPlain, redraw } from "./look.ts";
+import { CURVE, darkest, findLimb, paintInk, type Pixels, settle, STRENGTH } from "./ink.ts";
+import { FILLS, INKS, isPlain, redraw, SHADES } from "./look.ts";
 import type { Age, Look, Placement, RoomPhoto } from "./types.ts";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const turn = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
 
-const LONGEST = 1100; // Pixels of the drawn photo
+const LONGEST = 1400; // Pixels of the drawn photo
 const SMALL = 260; // Enough to find the edges of an arm
 
 /* The photo once it can be drawn. */
@@ -70,30 +70,48 @@ function redrawn(image: HTMLImageElement, design: RoomPhoto, look: Look) {
   return made;
 }
 
+/* True from a change until nothing changed for a moment. Then the ink is drawn
+   with half the detail, so that it follows the finger on slow phones too. */
+function useMoving(place: string) {
+  const [resting, setResting] = useState(place);
+  useEffect(() => {
+    const timer = setTimeout(() => setResting(place), 160);
+    return () => clearTimeout(timer);
+  }, [place]);
+  return resting !== place;
+}
+
 /* The tattoo itself, as a see-through layer over the photo. */
 function Ink({ url, body, design, at, age }: { url: (id: string) => string; body: RoomPhoto; design: RoomPhoto; at: Placement & Look; age: Age }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = usePicture(url(body.id));
   const drawing = usePicture(url(design.id));
   const scale = Math.min(1, LONGEST / Math.max(body.width, body.height));
-  const width = Math.round(body.width * scale);
-  const height = Math.round(body.height * scale);
+  const full = { width: Math.round(body.width * scale), height: Math.round(body.height * scale) };
+  const isMoving = useMoving([at.x, at.y, at.width, at.angle, at.curve, at.strength].join());
+  const width = Math.round(full.width * (isMoving ? 0.5 : 1));
+  const height = Math.round(full.height * (isMoving ? 0.5 : 1));
+  const skins = useMemo(() => new Map<number, { sharp: ImageData; soft: ImageData; small: ImageData }>(), [photo]);
   const skin = useMemo(() => {
     if (!photo) return undefined;
-    const small = SMALL / Math.max(width, height);
-    return { sharp: pixels(photo, width, height), soft: pixels(photo, width, height, 14), small: pixels(photo, width * small, height * small) };
-  }, [photo, width, height]);
+    let made = skins.get(width);
+    if (!made) {
+      const small = SMALL / Math.max(width, height);
+      made = { sharp: pixels(photo, width, height), soft: pixels(photo, width, height, 14), small: pixels(photo, width * small, height * small) };
+      skins.set(width, made);
+    }
+    return made;
+  }, [photo, skins, width, height]);
 
   const { x, y, width: size, angle, curve, strength, isFlipped, ink, fill, line, shade } = at;
-  // A little soft, like healed ink. Lines get wider with the years.
-  const wide = Math.min(design.width, Math.max(24, Math.round(size * width * { fresh: 1, healed: 0.85, old: 0.42 }[age])));
+  const wide = Math.min(design.width, Math.max(24, Math.round(size * width)));
   const art = useMemo(() => {
     if (!drawing) return undefined;
     const look = { ink, fill, line, shade };
     const { color, pale } = isPlain(look) ? { color: drawing, pale: undefined } : redrawn(drawing, design, look);
     const high = (wide * design.height) / design.width;
     return {
-      design: pixels(color, wide, high),
+      design: settle(pixels(color, wide, high), age),
       ...(pale && { pale: pixels(pale, wide, high) }),
       ...(age === "fresh" && { halo: pixels(pale ?? color, wide, high, Math.max(4, wide / 16)) }),
     };
@@ -114,12 +132,17 @@ function Ink({ url, body, design, at, age }: { url: (id: string) => string; body
       };
       const part = paintInk({ skin: sharp, soft, ...art, age, limb, at: { x, y, width: size, angle, curve, strength, isFlipped } });
       const context = canvas.current!.getContext("2d")!;
-      context.clearRect(0, 0, width, height);
-      context.putImageData(new ImageData(part.data, part.width, part.height), part.left, part.top);
+      const { width: wideAll, height: highAll } = canvas.current!;
+      context.clearRect(0, 0, wideAll, highAll);
+      if (width === wideAll) context.putImageData(new ImageData(part.data, part.width, part.height), part.left, part.top);
+      else {
+        const [across, down] = [wideAll / width, highAll / height];
+        context.drawImage(toCanvas(part), part.left * across, part.top * down, part.width * across, part.height * down);
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [skin, art, age, width, height, x, y, size, angle, curve, strength, isFlipped]);
-  return <canvas ref={canvas} className="ink" width={width} height={height} role="img" aria-label="The design on the skin" />;
+  return <canvas ref={canvas} className="ink" width={full.width} height={full.height} role="img" aria-label="The design on the skin" />;
 }
 
 /* A design on a photo. With onMove it can be dragged, and with two fingers
@@ -235,7 +258,6 @@ export function PlacementSliders<At extends Placement>({ at, onMove }: { at: At;
 }
 
 const LINES: [NonNullable<Look["line"]>, string][] = [["fine", "Fine line"], ["own", "As drawn"], ["bold", "Bold"]];
-const SHADES: [NonNullable<Look["shade"]>, string][] = [["own", "As drawn"], ["dots", "Dotwork"], ["lines", "Lines only"]];
 
 function Swatches<Id extends string>({ label, colors, value, onPick }: { label: string; colors: [Id, string, [number, number, number] | null][]; value: Id; onPick: (id: Id) => void }) {
   return (
@@ -266,6 +288,8 @@ export function LookOptions<At extends Placement & Look>({ at, onMove }: { at: A
       <Swatches label="Colour inside" colors={FILLS} value={at.fill ?? "none"} onPick={(fill) => onMove({ ...at, fill })} />
       <Choices label="Lines" options={LINES} value={at.line ?? "own"} onPick={(line) => onMove({ ...at, line })} />
       <Choices label="Shading" options={SHADES} value={at.shade ?? "own"} onPick={(shade) => onMove({ ...at, shade })} />
+      {at.shade === "soft" && <small>Adds grey shading inside a line drawing.</small>}
+      {at.shade === "real" && <small>Black and grey. Best with a photo or a pencil drawing on white.</small>}
       <div className="sliders">
         <label>
           Ink strength
