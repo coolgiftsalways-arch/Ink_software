@@ -1,7 +1,5 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
-import express from "express";
 
 import { createPool } from "../database/connect.ts";
 import { createApp } from "./app.ts";
@@ -10,7 +8,7 @@ import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
 import { isReady } from "./db.ts";
 import { canPay } from "./plan.ts";
-import { artistHtml, SITE_PAGES, siteHtml } from "./share.ts";
+import { serveWeb } from "./web.ts";
 
 async function start() {
   const config = loadConfig();
@@ -35,29 +33,7 @@ async function start() {
     });
     app.use(vite.middlewares);
   } else {
-    const web = path.resolve("dist/web");
-    app.use(
-      "/assets",
-      express.static(path.join(web, "assets"), { immutable: true, maxAge: "1y" }),
-    );
-    app.use(express.static(web, { index: false }));
-    const html = await fs.readFile(path.join(web, "index.html"), "utf8");
-    const originOf = (req: express.Request) => `${req.protocol}://${req.get("host")}`;
-    for (const page of Object.keys(SITE_PAGES)) {
-      app.get(page, (req, res) => {
-        res.set("Cache-Control", "no-cache").type("html").send(siteHtml(originOf(req), page, html));
-      });
-    }
-    app.get("/book/:slug", async (req, res) => {
-      const page = await artistHtml(db, req.params.slug, originOf(req), html).catch((error) => {
-        console.error("Artist page:", error.cause?.message ?? error.message);
-        return html;
-      });
-      res.set("Cache-Control", "no-cache").type("html").send(page);
-    });
-    app.get("/{*page}", (_req, res) => {
-      res.set("Cache-Control", "no-cache").sendFile(path.join(web, "index.html"));
-    });
+    serveWeb(app, db, path.resolve("dist"));
   }
 
   // Express also calls this when it could not start.

@@ -48,9 +48,9 @@ export default function Cover() {
           </section>
 
           <div className="front-text">
-            <h1 aria-label="Ink Convention">
-              <span aria-hidden="true">INK</span>
-              <span aria-hidden="true" className="front-cut" style={{ backgroundImage: `url("${photo3}")` }}>CONVENTION</span>
+            <h1>
+              <span>INK</span>{" "}
+              <span className="front-cut" style={{ backgroundImage: `url("${photo3}")` }}>CONVENTION</span>
             </h1>
             <p className="front-words">Tattoo <i>/</i> Art <i>/</i> Culture <i>/</i> Music</p>
             <p className="front-about">

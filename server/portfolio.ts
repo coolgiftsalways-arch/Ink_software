@@ -119,6 +119,41 @@ export async function publicPage(db: Database, slug: unknown) {
   };
 }
 
+const NEWEST = 60;
+const SHOWN = 30;
+
+/* The artists in the phone app, the sitemap and for AI assistants: the newest ones
+   who show their work. It reads one page after the other, which is fine for a few
+   artists. A real directory needs its own search and an artist who chose to be in it. */
+export async function shownArtists(db: Database) {
+  const newest = await db
+    .select({ slug: studios.slug })
+    .from(studios)
+    .orderBy(desc(studios.createdAt))
+    .limit(NEWEST);
+  const artists = [];
+  for (const { slug } of newest) {
+    const page = await publicPage(db, slug).catch((error) => {
+      if (error instanceof HttpError) return null; // Blocked
+      throw error;
+    });
+    if (!page?.photos.length) continue;
+    artists.push({
+      slug,
+      name: page.name,
+      city: page.city,
+      styles: page.styles,
+      startingPricePaise: page.startingPricePaise,
+      coverId: page.photos[0]!.id,
+      profilePhotoId: page.profilePhotoId,
+      stars: page.reviews.stars,
+      reviews: page.reviews.total,
+    });
+    if (artists.length === SHOWN) break;
+  }
+  return artists;
+}
+
 /* The photo a client pointed at, if it is really this artist's. */
 export async function findWork(tx: Database, studioId: string, photoId: string) {
   const [photo] = await tx

@@ -5,9 +5,9 @@ import { ArrowUpRight, Mail, MessageCircle } from "lucide-react";
 import "@fontsource/anton/latin-400.css";
 import "@fontsource/barlow-condensed/latin-900-italic.css";
 import "@fontsource-variable/manrope";
+import { EMAIL } from "../../../server/contact.ts";
 import "./cover.css";
 
-export const EMAIL = "ink.convention.expo@gmail.com";
 const WHATSAPP = "https://wa.me/message/U536VCYKIRWMA1";
 
 function Contacts() {
@@ -62,6 +62,7 @@ export function SiteFooter() {
           <h2>Links</h2>
           <Link to="/" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>Home</Link>
           <Link to="/about">About</Link>
+          <Link to="/contact">Contact</Link>
           <Link to="/signup">Join as an artist</Link>
           <Link to="/enquiries">Artist log in</Link>
           <Link to="/my-chats">My chats</Link>

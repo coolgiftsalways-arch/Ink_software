@@ -158,7 +158,7 @@ test("the shared link shows the artist, and names can't add code", async () => {
   const html = '<meta name="robots" content="noindex" /><title>Ink Studio</title>';
   const db = drizzle(app.pglite);
   const result = await artistHtml(db, asha.slug, "https://ink.test", html);
-  assert.ok(!result.includes("<script>") && !result.includes("noindex"));
+  assert.ok(!result.includes("<script>") && !result.includes("</script>x") && !result.includes("noindex"));
   assert.match(result, /<title>Lotus .*tattoo artist in Mumbai<\/title>/);
   assert.match(result, /og:image" content="https:\/\/ink\.test\/api\/book\//);
   assert.equal(await artistHtml(db, "nobody", "https://ink.test", html), html);

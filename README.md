@@ -57,6 +57,16 @@ fails if a table has no row-level security.
 - On the live site, `server/share.ts` adds the artist's name and photo to the page
   for WhatsApp previews and Google. `npm run dev` does not do this.
 
+## Google and AI assistants
+
+- `npm run build` writes the public pages (`SITE_PAGES` in `server/share.ts`) as finished
+  HTML and Markdown, with `web/src/prerender.tsx`. They can be read without JavaScript.
+- `server/agents.ts` answers `/robots.txt`, `/sitemap.xml`, `/llms.txt` and `/mcp`, a small
+  read-only MCP server. The sitemap has the same artists as the phone app.
+- **A new page in `web/src/App.tsx`** also goes into `SITE_PAGES` or `APP_PAGES`
+  (`server/web.ts`). Any other address answers 404. `npm test` fails if one is missing.
+- Contact details and social links are in `server/contact.ts`.
+
 ## The Design Room
 
 Every request has a private room, where the client and the artist chat and see the

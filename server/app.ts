@@ -5,6 +5,7 @@ import express, {
 } from "express";
 import helmet, { contentSecurityPolicy } from "helmet";
 
+import { agentRoutes } from "./agents.ts";
 import { createAi } from "./ai.ts";
 import { createAlerts, type Push } from "./alerts.ts";
 import { createAutomations } from "./automations.ts";
@@ -133,6 +134,8 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
     res.status(500).json({ message: "Something went wrong. Please try again." });
   };
   app.use("/api", onError);
+  app.use(agentRoutes(db, config));
+  app.use(["/mcp", "/sitemap.xml"], onError);
 
   return { app, automations, files };
 }
