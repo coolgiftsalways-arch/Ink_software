@@ -34,7 +34,10 @@ export async function testKeys(keys: Keys) {
       await razorpay(keys, `${path}?count=1`);
       return { isOk: true, reason: "" };
     } catch (error) {
-      if (!(error instanceof RazorpayError)) return { isOk: false, reason: "The site can’t reach Razorpay. Try again in a few minutes. If it stays like this, ask your host if it blocks api.razorpay.com." };
+      if (!(error instanceof RazorpayError)) {
+        const { name, cause } = error as Error & { cause?: { code?: string } };
+        return { isOk: false, reason: `The site can’t reach Razorpay (${cause?.code ?? name}). Try again in a few minutes. If it stays like this, ask your host if it blocks api.razorpay.com.` };
+      }
       if (error.status === 401) return { isOk: false, reason: "Razorpay doesn’t accept these keys. Make a new key in Razorpay and save both parts here." };
       if (error.status >= 500) return { isOk: false, reason: "Razorpay has a problem itself. Try again later." };
       return { isOk: false, reason: `${off} ${error.message}` };

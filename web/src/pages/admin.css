@@ -186,3 +186,4 @@ div.admin:not(.shell) { display: grid; grid-template-columns: minmax(0, 1fr); al
 
 .paid-right { display: grid; flex: none !important; justify-items: end; }
 .paid-right a { color: inherit; font-size: 14px; text-decoration: underline; }
+.pay-keys > .notice { margin-top: 10px; }
