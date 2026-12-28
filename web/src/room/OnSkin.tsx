@@ -367,6 +367,8 @@ export function OnSkin({
       ref={box}
       className={`skin ${onMove ? "skin--move" : ""} ${canZoom ? "skin--zoom" : ""} ${view.scale > 1 ? "is-close" : ""}`}
       style={{ aspectRatio: `${body.width} / ${body.height}`, ...shape }}
+      // With something selected on the page, the browser would drag a copy of the whole photo along.
+      onDragStart={(event) => event.preventDefault()}
       {...(isActive && {
         onPointerDown: down,
         onPointerMove: move,

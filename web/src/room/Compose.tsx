@@ -201,7 +201,7 @@ export function Compose({
             <div className="thumbs thumbs--layers" role="group" aria-label="Choose what to edit">
               {layers.map((layer, index) => (
                 <button key={index} type="button" aria-pressed={index === chosen} aria-label={`Part ${index + 1} of the design`} onClick={() => setPicked(index)}>
-                  <img src={url(layer.photoId)} alt="" />
+                  <img src={url(layer.photoId)} alt="" draggable={false} />
                 </button>
               ))}
             </div>
@@ -229,7 +229,7 @@ export function Compose({
         <div className="thumbs" role="group" aria-label="Choose the body photo">
           {places.map((photo, index) => (
             <button key={photo.id} type="button" aria-pressed={photo.id === bodyId} aria-label={`Photo ${index + 1}`} onClick={() => setBodyId(photo.id)}>
-              <img src={url(photo.id)} alt="" />
+              <img src={url(photo.id)} alt="" draggable={false} />
             </button>
           ))}
         </div>
