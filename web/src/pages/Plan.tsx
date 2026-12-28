@@ -1,20 +1,19 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { api, dateOf, rupees, type Plan } from "../api.ts";
 import { useStudio } from "../App.tsx";
-import { Button, Field, Loading, Notice } from "../ui.tsx";
+import { Button, Loading, Notice } from "../ui.tsx";
 
 interface PlanPage {
   plan: Plan;
-  link: string; // Empty: pay in Razorpay’s own window
-  claim: { createdAt: string } | null; // "I have paid", not checked yet
-  payments: { id: string; paymentId: string | null; amountPaise: number; paidAt: string }[];
+  payments: { id: string; paymentId: string; amountPaise: number; paidAt: string }[];
 }
 interface Order {
   orderId: string;
   keyId: string;
   amountPaise: number;
+  phone: string;
 }
 
 const CHECKOUT = "https://checkout.razorpay.com/v1/checkout.js";
@@ -34,7 +33,8 @@ const loadCheckout = () =>
     document.head.append(script);
   }));
 
-/* Resolves when the window closes: true after a payment. */
+/* UPI comes first: a QR code to scan on a computer, the UPI apps on a phone.
+   Resolves when the window closes: true after a payment. */
 function payIn(order: Order, name: string) {
   return new Promise<boolean>((resolve) => {
     const Razorpay = (window as unknown as { Razorpay: new (options: object) => { open: () => void } }).Razorpay;
@@ -45,10 +45,18 @@ function payIn(order: Order, name: string) {
       currency: "INR",
       name: "Ink Convention",
       description: "Ink Studio, one month",
-      prefill: { name },
+      prefill: { name, contact: `+${order.phone}`, method: "upi" },
+      remember_customer: false,
+      config: {
+        display: {
+          blocks: { upi: { name: "Scan the QR code, or use a UPI app", instruments: [{ method: "upi" }] } },
+          sequence: ["block.upi"],
+          preferences: { show_default_blocks: true }, // Cards and net banking below
+        },
+      },
       theme: { color: "#12161d" },
       handler: () => resolve(true),
-      modal: { ondismiss: () => resolve(false) },
+      modal: { ondismiss: () => resolve(false), escape: false, backdropclose: false },
     }).open();
   });
 }
@@ -63,43 +71,6 @@ export const planText = ({ state, until }: Plan) =>
       : `Paid until ${dateOf(until)}`;
 
 export const daysLeft = ({ until }: Pick<Plan, "until">) => Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 86_400_000));
-
-/* Paying through the owner's link. The site can't see that payment, so the
-   artist says it, and the owner confirms it. */
-function PayByLink({ page: { link, claim, plan }, onDone }: { page: PlanPage; onDone: (page: PlanPage) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function tell(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      onDone(await api<PlanPage>("/plan/claim", { method: "POST", body: { reference: new FormData(event.currentTarget).get("reference") } }));
-    } catch (claimError) {
-      setError((claimError as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  if (claim) {
-    return <Notice good>Thank you! We’re checking your payment from {dateOf(claim.createdAt)}. Your month is added as soon as it’s confirmed. Please don’t pay twice.</Notice>;
-  }
-  const price = rupees(plan.pricePaise);
-  return (
-    <>
-      <a className="button button--coral" href={link} target="_blank" rel="noreferrer">Pay {price} for 1 month</a>
-      <small className="small-print">
-        Opens our Razorpay page. If it asks for an amount, type {price}. Nothing is taken automatically: you pay each month yourself. <Link to="/refund-policy">Refunds</Link>
-      </small>
-      <form className="form paid-form" onSubmit={tell}>
-        <h3>Already paid?</h3>
-        <Field label="Payment ID (if you have it)" name="reference" maxLength={60} autoComplete="off" placeholder="pay_…" hint="It’s in the message or email from Razorpay. It helps us find your payment faster." />
-        <Notice>{error}</Notice>
-        <Button type="submit" kind="light" busy={busy}>I have paid</Button>
-      </form>
-    </>
-  );
-}
 
 export function PlanCard() {
   const { studio, setPlan } = useStudio();
@@ -131,6 +102,7 @@ export function PlanCard() {
       }
       await loadCheckout();
       const isDone = await payIn(started.order, studio.name);
+      if (isDone) setNote("Payment received. Confirming it…");
       // The bank can need a few seconds. Closing the window can also mean "paid in the UPI app".
       for (let attempt = 0; attempt < (isDone ? 6 : 1); attempt += 1) {
         const fresh = await api<PlanPage>("/plan/check", { method: "POST" });
@@ -142,6 +114,7 @@ export function PlanCard() {
         if (isDone) await wait(2500);
       }
       if (isDone) setNote("Your bank is still working on it. Open this page again in a few minutes. Please don’t pay twice.");
+      else setError("Payment not finished yet. Tap the button to pay.");
     } catch (payError) {
       setError((payError as Error).message);
     } finally {
@@ -161,19 +134,15 @@ export function PlanCard() {
       </p>
       <Notice>{error}</Notice>
       <Notice good>{note}</Notice>
-      {page.link ? <PayByLink page={page} onDone={show} /> : (
-        <>
-          <Button kind="coral" busy={busy} onClick={() => void pay()}>Pay {rupees(plan.pricePaise)} for 1 month</Button>
-          <small className="small-print">
-            UPI, card or net banking, through Razorpay. Nothing is taken automatically: you pay each month yourself. <Link to="/refund-policy">Refunds</Link>
-          </small>
-        </>
-      )}
+      <Button kind="coral" busy={busy} onClick={() => void pay()}>Pay {rupees(plan.pricePaise)} for 1 month</Button>
+      <small className="small-print">
+        Scan the QR code or use Google Pay, PhonePe, Paytm, a card or net banking. Secure payment by Razorpay. Nothing is taken automatically: you pay each month yourself. <Link to="/refund-policy">Refunds</Link>
+      </small>
       {payments.length > 0 && (
         <ul className="plain-list">
           {payments.map((payment) => (
             <li key={payment.id}>
-              <span>{dateOf(payment.paidAt)}{payment.paymentId && <small>{payment.paymentId}</small>}</span>
+              <span>{dateOf(payment.paidAt)}<small>{payment.paymentId}</small></span>
               <strong>{rupees(payment.amountPaise)}</strong>
             </li>
           ))}

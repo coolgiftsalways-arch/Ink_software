@@ -507,19 +507,13 @@ export const payments = pgTable(
   (table) => [index().on(table.studioId, table.createdAt)],
 );
 
-/* What the owner of the site sets in the admin panel. Always one row. */
-export const siteSettings = pgTable("site_settings", {
-  id: integer("id").primaryKey().default(1),
-  payLink: text("pay_link").notNull().default(""), // A Razorpay page. Empty: none
-});
-
-/* An artist says they paid through the link. The owner checks it. */
-export const paymentClaims = pgTable("payment_claims", {
-  studioId: uuid("studio_id")
-    .primaryKey()
-    .references(() => studios.id, { onDelete: "cascade" }),
-  reference: text("reference"), // Razorpay's payment ID, if they typed it
-  createdAt: createdAt(),
+/* The owner's Razorpay keys, saved in the admin panel. One row for each
+   APP_SECRET, so test keys on a laptop never reach the live site. */
+export const razorpayKeys = pgTable("razorpay_keys", {
+  server: text("server").primaryKey(),
+  keyId: text("key_id").notNull(),
+  secretBox: text("secret_box").notNull(), // Encrypted
+  savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /* Browsers and phones that get an alert. Logging out there ends it. */

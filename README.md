@@ -149,9 +149,9 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
 
 ## The plan: 15 days free, then ₹499 a month
 
-- The simple way: save a Razorpay link in the admin panel, under Payments. Artists pay there and tap
-  "I have paid", and you confirm each payment. The link goes before the keys below.
-- It also starts when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set. Without a link or keys
+- It starts when you save your Razorpay keys in the admin panel, under Payments. The secret is
+  encrypted with `APP_SECRET`, so add the keys again after changing that. The host's settings
+  `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` work too, if the panel has none. Without keys
   everything is free. Keys that start with `rzp_test_` never move real money.
 - One payment is one month. Nothing is taken automatically. The artist pays under
   **Settings**, and the server asks Razorpay itself whether the money arrived.

@@ -8,8 +8,8 @@ import { createApp } from "./app.ts";
 import { hasOtp, loadConfig } from "./config.ts";
 import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
-import { hasPayLinks, isReady } from "./db.ts";
-import { hasKeys } from "./plan.ts";
+import { canSaveKeys, isReady } from "./db.ts";
+import { readKeys } from "./razorpay-keys.ts";
 import { artistHtml, SITE_PAGES, siteHtml } from "./share.ts";
 
 async function start() {
@@ -72,10 +72,11 @@ async function start() {
       process.exit(1);
     }
     console.log(`✅ Ink Studio: http://localhost:${config.port}`);
-    void Promise.all([isReady(db), hasPayLinks(db)]).then((ready) => {
+    void Promise.all([isReady(db), canSaveKeys(db)]).then(async (ready) => {
       if (ready.includes(false)) console.warn("   ⚠ New tables are missing, so the newest features are hidden. Run: npm run db:setup");
-    });
-    console.log(`   Payments: ${hasKeys(config) ? "on" : "only if a Razorpay link is saved in the admin panel"}`);
+      const keys = await readKeys(db, config);
+      console.log(`   Payments: ${keys ? (keys.keyId.startsWith("rzp_live_") ? "on" : "test mode") : "off, everything is free"}`);
+    }).catch((error: Error) => console.error("Payments:", error.message));
     console.log(`   AI assistant: ${config.ai.apiKey ? `on (${config.ai.model})` : "off, fixed answers only"}`);
     if (!config.isDev && !hasOtp(config)) {
       console.warn("   ⚠ Sign-up is off: set MSG91_AUTH_KEY, MSG91_WIDGET_ID and MSG91_WIDGET_TOKEN.");

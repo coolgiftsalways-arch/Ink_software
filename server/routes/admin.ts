@@ -1,15 +1,15 @@
-import { randomUUID } from "node:crypto";
 import { desc, eq, isNotNull, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 
-import { auditLog, paymentClaims, payments, reviews, sessions, siteSettings, studioMembers, studioPlans, studios, users } from "../../database/schema.ts";
+import { auditLog, payments, reviews, sessions, studioMembers, studioPlans, studios, users } from "../../database/schema.ts";
 import { isAdminLogin } from "../admin-login.ts";
 import { hasOtp, type Config } from "../config.ts";
-import { asAdmin, errorCode, hasPayLinks, isReady, withStudio, type Database } from "../db.ts";
+import { asAdmin, canSaveKeys, isReady, withStudio, type Database } from "../db.ts";
 import type { Files } from "../files.ts";
-import { HttpError, parse } from "../http.ts";
-import { addMonth, hasKeys, planState, PRICE_PAISE, readPayLink, readPlan } from "../plan.ts";
+import { HttpError, limiter, parse } from "../http.ts";
+import { checkKeys, planState, PRICE_PAISE, readPlan } from "../plan.ts";
+import { readKeys, savedKeys, saveKeys } from "../razorpay-keys.ts";
 import type { Sessions } from "../session.ts";
 
 export async function isAdmin(db: Database, config: Config, userId: string) {
@@ -24,22 +24,9 @@ const change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("give_days"), days: z.number().int().min(1).max(366) }),
 ], "That change isn’t possible.");
 
-const LINK_HINT = "This is not a Razorpay link. It starts with razorpay.me, rzp.io or pages.razorpay.com.";
-
-/* People often copy a link without the https part. */
-const payLink = z.object({
-  link: z
-    .string()
-    .trim()
-    .max(300, LINK_HINT)
-    .transform((text) => (text && !/^https?:\/\//i.test(text) ? `https://${text}` : text))
-    .refine((text) => {
-      if (!text) return true; // Takes the link away
-      if (!URL.canParse(text)) return false;
-      const { protocol, hostname, pathname, username, port } = new URL(text);
-      return protocol === "https:" && !username && !port && pathname.length > 1 && ["razorpay.me", "rzp.io", "pages.razorpay.com"].includes(hostname);
-    }, LINK_HINT)
-    .transform((text) => text && new URL(text).href),
+const keysForm = z.object({
+  keyId: z.string("Enter the Key ID.").trim().regex(/^rzp_(test|live)_\w{6,40}$/, "The Key ID starts with rzp_test_ or rzp_live_."),
+  keySecret: z.string("Enter the Key Secret.").trim().regex(/^\w{10,80}$/, "This is not a Key Secret. Copy it again from Razorpay."),
 });
 
 /* For example 2026-12, in India. */
@@ -66,16 +53,8 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
   });
 
   async function read() {
-    const link = await readPayLink(db);
-    const claims = (await hasPayLinks(db))
-      ? await asAdmin(db, (tx) =>
-          tx
-            .select({ studioId: studios.id, studioName: studios.name, reference: paymentClaims.reference, createdAt: paymentClaims.createdAt })
-            .from(paymentClaims)
-            .innerJoin(studios, eq(studios.id, paymentClaims.studioId))
-            .orderBy(paymentClaims.createdAt),
-        )
-      : [];
+    const keys = await readKeys(db, config);
+    const saved = await savedKeys(db, config);
     const { artists, totals, paid, shown, size } = await asAdmin(db, async (tx) => ({
       artists: await tx
         .select({
@@ -142,11 +121,11 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
       totalPaise: paid.reduce((sum, payment) => sum + payment.amountPaise, 0),
       monthPaise: paid.filter(({ paidAt }) => month(paidAt!) === month(new Date())).reduce((sum, { amountPaise }) => sum + amountPaise, 0),
       reviews: shown,
-      claims,
-      payLink: link,
+      // Never the secret.
+      keys: keys ? { keyId: keys.keyId, isFromPanel: Boolean(saved) } : null,
       pricePaise: PRICE_PAISE,
       setup: {
-        payments: link ? "link" : !hasKeys(config) ? "off" : config.razorpay.keyId.startsWith("rzp_live_") ? "on" : "test",
+        payments: !keys ? "off" : keys.keyId.startsWith("rzp_live_") ? "on" : "test",
         otp: config.isDev || hasOtp(config),
         whatsapp: Boolean(config.interakt.apiKey),
         ai: Boolean(config.ai.apiKey),
@@ -188,34 +167,17 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
     res.json(await read());
   });
 
-  router.post("/pay-link", async (req, res) => {
-    if (!(await hasPayLinks(db))) throw new HttpError(503, "First run npm run db:setup on your computer. It adds the new tables.");
-    const { link } = parse(payLink, req.body);
-    await asAdmin(db, (tx) =>
-      tx.insert(siteSettings).values({ id: 1, payLink: link }).onConflictDoUpdate({ target: siteSettings.id, set: { payLink: link } }),
-    );
+  router.post("/keys", limiter(20, 60), async (req, res) => {
+    if (!(await canSaveKeys(db))) throw new HttpError(503, "First run npm run db:setup on your computer. It adds the new tables.");
+    const keys = parse(keysForm, req.body);
+    await checkKeys(keys);
+    await saveKeys(db, config, keys);
+    console.log("Admin: the Razorpay keys were changed");
     res.json(await read());
   });
-
-  /* The money of an "I have paid" arrived, or it didn't. */
-  router.post("/claims/:studioId", async (req, res) => {
-    const id = z.uuid().safeParse(req.params.studioId);
-    const { isPaid } = parse(z.object({ isPaid: z.boolean() }), req.body);
-    if (!id.success || !(await hasPayLinks(db))) throw new HttpError(404, "This payment doesn’t exist.");
-    const studioId = id.data;
-    await withStudio(db, studioId, async (tx) => {
-      // Only one of two clicks finds it, so nobody gets two months.
-      const [claim] = await tx.delete(paymentClaims).where(eq(paymentClaims.studioId, studioId)).returning();
-      if (!claim) throw new HttpError(409, "You already answered this one.");
-      if (isPaid) {
-        await tx.insert(payments).values({ studioId, orderId: `link_${randomUUID()}`, paymentId: claim.reference, amountPaise: PRICE_PAISE, paidAt: new Date() });
-        await addMonth(tx, studioId);
-      }
-      await tx.insert(auditLog).values({ studioId, userId: req.session?.userId ?? null, action: isPaid ? "admin_confirmed_payment" : "admin_refused_payment" });
-    }).catch((error: unknown) => {
-      if (errorCode(error) === "23505") throw new HttpError(409, "This payment ID was already used for another month. Choose “Not received”.");
-      throw error;
-    });
+  router.delete("/keys", async (_req, res) => {
+    if (await canSaveKeys(db)) await saveKeys(db, config);
+    console.log("Admin: the Razorpay keys were removed");
     res.json(await read());
   });
 

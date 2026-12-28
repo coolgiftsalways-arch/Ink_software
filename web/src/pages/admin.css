@@ -111,17 +111,13 @@
 
 /* ---------- The other pages ---------- */
 
-.pay-link > header { align-items: start !important; }
-.pay-link > header > div { flex: 1; min-width: 0; }
-.pay-link > header p { margin-top: 2px; color: var(--muted); }
-.pay-link form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 18px; }
-.pay-link .field { flex: 1 1 260px; }
-.pay-link-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 12px 12px 12px 18px; background: var(--paper); border-radius: 14px; }
-.pay-link-now a { font-weight: 700; overflow-wrap: anywhere; }
-.admin .claims { border-color: var(--coral); }
-.claims li { flex-wrap: wrap; }
-.claims li > span { flex-basis: 190px !important; }
-.nav-count { display: grid; place-items: center; min-width: 22px; height: 22px; margin-left: auto; padding: 0 6px; background: var(--coral); border-radius: 99px; color: var(--ink); font-size: 13px; }
+.pay-keys > header { align-items: start !important; }
+.pay-keys > header > div { flex: 1; min-width: 0; }
+.pay-keys > header p { margin-top: 2px; color: var(--muted); }
+.pay-keys form { display: grid; gap: 14px; margin-top: 18px; }
+.pay-keys-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 12px 12px 12px 18px; background: var(--paper); border-radius: 14px; }
+.pay-keys-now p { min-width: 0; overflow-wrap: anywhere; }
+.pay-keys-now small { display: block; }
 
 .admin-search { position: relative; display: block; }
 .admin-search svg { position: absolute; top: 50%; left: 16px; color: var(--muted); translate: 0 -50%; }
@@ -169,10 +165,10 @@
   .artist-rows > li { grid-template-columns: 1fr 1fr; align-items: center; gap: 18px 24px; }
 }
 @media (min-width: 760px) {
+  .pay-keys form { grid-template-columns: 1fr 1fr auto; align-items: end; }
   .highlight { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); padding: 30px; }
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (max-width: 899px) { .admin-shell .nav a { position: relative; } .nav-count { position: absolute; top: 4px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; } }
 @media (min-width: 900px) {
   .admin.main { max-width: 1500px; }
   .nav-end { display: grid; gap: 5px; margin-top: auto; }

@@ -80,7 +80,7 @@ small { color: var(--muted); font-size: 14px; }
 .button--light { background: var(--card); border-color: #bdb8ab; }
 .button--light:hover:enabled, a.button--light:hover { background: #ebe7dc; }
 .button--coral { background: var(--coral); color: var(--ink); }
-.button--coral:hover:enabled, a.button--coral:hover { background: #ff7a65; }
+.button--coral:hover:enabled { background: #ff7a65; }
 .link {
   justify-self: start;
   padding: 10px 0;
@@ -387,7 +387,6 @@ textarea.input { resize: vertical; }
 .settings { display: grid; gap: 14px; max-width: 640px; }
 .settings h1 { margin-bottom: 4px; }
 .settings .form { margin-top: 16px; }
-.settings .paid-form { margin-top: 20px; padding: 18px; background: var(--paper); border-radius: 14px; }
 .devices { display: grid; gap: 14px; margin: 16px 0 20px; }
 .devices li { display: flex; align-items: center; gap: 13px; color: var(--muted); }
 .devices strong { display: block; color: var(--ink); }

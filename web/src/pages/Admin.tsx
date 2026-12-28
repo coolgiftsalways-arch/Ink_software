@@ -6,12 +6,11 @@ import { api, ApiError, dateOf, rupees, timeAgo } from "../api.ts";
 import { Button, Field, Glide, Loading, Logo, Notice, Stars, useReveal } from "../ui.tsx";
 import "./admin.css";
 import {
-  Claims,
   Face,
   facesOf,
   Highlight,
   Nothing,
-  PayLink,
+  PayKeys,
   PlanSplit,
   Setup,
   SetupCard,
@@ -118,11 +117,11 @@ export default function Admin() {
     setIsLoggedOut(true);
   }
 
-  async function change(path: string, body: object) {
+  async function change(path: string, body?: object, method = "POST") {
     setBusy(path);
     setError("");
     try {
-      setPage(await api<AdminPage>(`/admin/${path}`, { method: "POST", body }));
+      setPage(await api<AdminPage>(`/admin/${path}`, { method, body }));
     } catch (changeError) {
       fail(changeError);
     } finally {
@@ -169,7 +168,6 @@ export default function Admin() {
           return (
             <NavLink key={key} to={key ? `/admin/${key}` : "/admin"} end>
               <Icon size={21} aria-hidden="true" /> {name}
-              {key === "payments" && page.claims.length > 0 && <b className="nav-count">{page.claims.length}<span className="sr"> to check</span></b>}
             </NavLink>
           );
         })}
@@ -303,8 +301,7 @@ export default function Admin() {
               <p><span>This month</span><strong>{rupees(page.monthPaise)}</strong></p>
               <p><span>In total</span><strong>{rupees(page.totalPaise)}</strong></p>
             </div>
-            <Claims page={page} faces={faces} busy={busy} onAnswer={(studioId, isPaid) => void change(`claims/${studioId}`, { isPaid })} />
-            <PayLink page={page} busy={busy === "pay-link"} onSave={(link) => void change("pay-link", { link })} />
+            <PayKeys page={page} busy={busy === "keys"} onSave={(keys) => void (keys ? change("keys", keys) : change("keys", undefined, "DELETE"))} />
             <PlanSplit page={page} onOpen={open} />
             <section className="card" data-reveal>
               <header><h2>All payments</h2></header>
@@ -312,13 +309,13 @@ export default function Admin() {
                 {payments.map((payment) => (
                   <li key={payment.id}>
                     <Face name={payment.studioName} />
-                    <span><strong>{payment.studioName}</strong><small>{dateOf(payment.paidAt)}{payment.paymentId && `, ${payment.paymentId}`}</small></span>
+                    <span><strong>{payment.studioName}</strong><small>{dateOf(payment.paidAt)}, {payment.paymentId}</small></span>
                     <strong>{rupees(payment.amountPaise)}</strong>
                   </li>
                 ))}
               </ul>
               {payments.length
-                ? <p className="card-note">To give money back, open the payment in your Razorpay account.</p>
+                ? <p className="card-note">To give money back, open the payment in your Razorpay dashboard.</p>
                 : <Nothing icon={IndianRupee}>No payments yet. The first one will appear here.</Nothing>}
             </section>
           </>
