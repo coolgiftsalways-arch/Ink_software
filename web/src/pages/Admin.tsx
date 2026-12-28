@@ -1,67 +1,39 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router";
-import { ExternalLink, IndianRupee, LayoutDashboard, LogOut, Settings2, Star, Users } from "lucide-react";
+import { BadgeCheck, CalendarCheck, ExternalLink, Hourglass, Inbox, IndianRupee, LayoutDashboard, LogOut, Search, Settings2, Star, Users } from "lucide-react";
 
 import { api, ApiError, dateOf, rupees, timeAgo } from "../api.ts";
 import { Button, Field, Glide, Loading, Logo, Notice, Stars, useReveal } from "../ui.tsx";
+import "./admin.css";
+import {
+  Face,
+  facesOf,
+  Highlight,
+  Nothing,
+  Setup,
+  SetupCard,
+  StateBadge,
+  Tile,
+  TimeLeft,
+  type AdminPage,
+  type Artist,
+  type Faces,
+} from "./AdminParts.tsx";
 import { daysLeft } from "./Plan.tsx";
 import { WhatsApp } from "./Quote.tsx";
 
-interface Artist {
-  id: string;
-  name: string;
-  city: string;
-  slug: string;
-  phone: string;
-  createdAt: string;
-  state: "trial" | "paid" | "over";
-  until: string | null;
-  isBlocked: boolean;
-  enquiries: number;
-  photos: number;
-  lastSeenAt: string | null;
-}
-interface AdminPage {
-  artists: Artist[];
-  payments: { id: string; studioName: string; paymentId: string; amountPaise: number; paidAt: string }[];
-  totalPaise: number;
-  monthPaise: number;
-  reviews: { studioId: string; enquiryId: string; studioName: string; name: string; stars: number; text: string; isHidden: boolean; createdAt: string }[];
-  pricePaise: number;
-  setup: {
-    payments: "off" | "test" | "on";
-    otp: boolean;
-    whatsapp: boolean;
-    ai: boolean;
-    photos: "off" | "wrong_folder" | "waiting" | "on";
-    databaseMb: number;
-  };
-}
-
 const PARTS = {
-  "": { name: "Overview", icon: LayoutDashboard },
-  artists: { name: "Artists", icon: Users },
-  payments: { name: "Payments", icon: IndianRupee },
-  reviews: { name: "Reviews", icon: Star },
-  setup: { name: "Setup", icon: Settings2 },
+  "": { name: "Overview", icon: LayoutDashboard, about: "" },
+  artists: { name: "Artists", icon: Users, about: "Everybody who signed up, and how long their plan still runs." },
+  payments: { name: "Payments", icon: IndianRupee, about: "Every month that an artist paid for." },
+  reviews: { name: "Reviews", icon: Star, about: "What clients write. Hide one that is false or insulting." },
+  setup: { name: "Setup", icon: Settings2, about: "What is ready, and what is still missing in the host’s settings." },
 } as const;
 type Part = keyof typeof PARTS;
 const PART_KEYS = Object.keys(PARTS) as Part[];
 const SOON_DAYS = 5;
 const SHOW = { all: "All", trial: "Trial", paid: "Paid", over: "Ended", blocked: "Blocked" } as const;
 type Show = keyof typeof SHOW;
-
-const PAYMENTS = {
-  off: "Off. Everything is free. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
-  test: "Razorpay’s test mode. No real money moves.",
-  on: "On, with real money.",
-};
-const PHOTOS = {
-  off: "In the database. Add PHOTO_FOLDER to use the host’s storage.",
-  wrong_folder: "PHOTO_FOLDER is inside the app’s own folder, which updates can empty. Photos stay in the database. Use ~/ink-photos.",
-  waiting: "The folder works. Photos move there after the next update of the site, when it’s sure that updates don’t empty it.",
-  on: "In the host’s storage. New photos move there within a few minutes.",
-};
 
 function AdminLogin({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -94,17 +66,6 @@ function AdminLogin({ onDone }: { onDone: () => void }) {
   );
 }
 
-const stateOf = (artist: Artist) =>
-  artist.isBlocked ? { name: "Blocked", look: "badge--blocked" }
-  : artist.state === "paid" ? { name: "Paid", look: "badge--booked" }
-  : artist.state === "trial" ? { name: "Trial", look: "badge--new" }
-  : { name: "Ended", look: "" };
-
-function StateBadge({ artist }: { artist: Artist }) {
-  const { name, look } = stateOf(artist);
-  return <span className={`badge ${look}`}>{name}</span>;
-}
-
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const lastHere = ({ lastSeenAt }: Artist) =>
   lastSeenAt ? `Last here ${timeAgo(lastSeenAt).replace("Just", "just")}` : "Not logged in now";
@@ -122,6 +83,7 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [faces, setFaces] = useState<Faces>(new Map());
 
   const fail = useCallback((failure: unknown) => {
     // 404: an artist who is not an admin
@@ -136,6 +98,8 @@ export default function Admin() {
         setIsLoggedOut(false);
       })
       .catch(fail);
+    // Only for looks, so the panel also works without them.
+    api<{ artists: Parameters<typeof facesOf>[0] }>("/artists").then((data) => setFaces(facesOf(data.artists))).catch(() => {});
   }, [fail]);
   useEffect(() => {
     load();
@@ -184,15 +148,10 @@ export default function Admin() {
   const ending = artists
     .filter((artist) => !artist.isBlocked && artist.until && artist.state !== "over" && daysLeft({ until: artist.until }) <= SOON_DAYS)
     .sort((one, other) => Date.parse(one.until!) - Date.parse(other.until!));
-  const toDo = [
-    setup.payments === "off" && "Payments are off, so everything is free for everybody",
-    setup.payments === "test" && "Payments are in test mode",
-    !setup.otp && "Nobody can sign up: the OTP settings are missing",
-    setup.photos === "off" && "Photos fill up the database",
-    setup.photos === "wrong_folder" && "The photo folder is in the wrong place",
-    !setup.whatsapp && "Automatic WhatsApp messages are off",
-    !setup.ai && "The AI assistant only gives fixed answers",
-  ].filter((line) => line !== false);
+  const requests = artists.reduce((sum, artist) => sum + artist.enquiries, 0);
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   return (
     <div className="shell admin-shell">
       <header className="top">
@@ -216,162 +175,168 @@ export default function Admin() {
         </div>
       </nav>
       <main className="main admin" ref={scope}>
-      <h1>{PARTS[part].name}</h1>
-      <Notice>{error}</Notice>
+        <header className="admin-head">
+          <h1>{part ? PARTS[part].name : greeting}</h1>
+          <p>{part ? PARTS[part].about : today}</p>
+        </header>
+        <Notice>{error}</Notice>
 
-      {part === "" && (
-        <>
-          <div className="admin-totals" data-reveal>
-            <button type="button" onClick={() => open("all")}><strong>{count("all")}</strong> {count("all") === 1 ? "artist" : "artists"}</button>
-            <button type="button" onClick={() => open("trial")}><strong>{count("trial")}</strong> on trial</button>
-            <button type="button" onClick={() => open("paid")}><strong>{count("paid")}</strong> paying</button>
-            <Link to="/admin/payments"><strong>{rupees(page.monthPaise)}</strong> this month<small>{rupees(page.totalPaise)} in total</small></Link>
-          </div>
-          <div className="admin-cards">
-            <div>
+        {part === "" && (
+          <div className="dash">
+            <Highlight page={page} />
+            <SetupCard setup={setup} />
+            <div className="tiles" data-reveal>
+              <Tile icon={Users} tone="peach" value={count("all")} label={count("all") === 1 ? "artist" : "artists"} onClick={() => open("all")} />
+              <Tile icon={Hourglass} tone="sand" value={count("trial")} label="on trial" onClick={() => open("trial")} />
+              <Tile icon={BadgeCheck} tone="mint" value={count("paid")} label="paying" onClick={() => open("paid")} />
+              <Tile icon={Inbox} tone="blue" value={requests} label="tattoo requests" onClick={() => open("all")} />
+            </div>
+
             <section className="card" data-reveal>
               <header><h2>Newest artists</h2><button type="button" className="link" onClick={() => open("all")}>See all</button></header>
-              <ul className="plain-list">
+              <ul className="people">
                 {artists.slice(0, 5).map((artist) => (
                   <li key={artist.id}>
+                    <Face name={artist.name} src={faces.get(artist.slug)} />
                     <span><Link to={`/book/${artist.slug}`} target="_blank">{artist.name}</Link><small>{artist.city}, joined {dateOf(artist.createdAt)}</small></span>
                     <StateBadge artist={artist} />
                   </li>
                 ))}
               </ul>
-              {!artists.length && <p>Nobody has signed up yet.</p>}
+              {!artists.length && <Nothing icon={Users}>Nobody has signed up yet.</Nothing>}
             </section>
-            <section className="card" data-reveal>
-              <header><h2>Latest payments</h2><Link to="/admin/payments">See all</Link></header>
-              <ul className="plain-list">
-                {payments.slice(0, 5).map((payment) => (
-                  <li key={payment.id}><span>{payment.studioName}<small>{dateOf(payment.paidAt)}</small></span><strong>{rupees(payment.amountPaise)}</strong></li>
-                ))}
-              </ul>
-              {!payments.length && <p>No payments yet.</p>}
-            </section>
-            </div>
-            <div>
+
             <section className="card" data-reveal>
               <header><h2>Ending soon</h2></header>
-              {ending.length > 0 ? (
-                <ul className="plain-list">
-                  {ending.slice(0, 5).map((artist) => (
-                    <li key={artist.id}>
-                      <span><strong>{artist.name}</strong><small>{artist.state === "paid" ? "Plan" : "Free trial"} until {dateOf(artist.until!)}</small></span>
-                      <WhatsApp
-                        kind="light"
-                        phone={artist.phone}
-                        text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.pricePaise)} a month under Settings, Your plan: ${window.location.origin}/settings`}
-                        label="Remind"
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>No trial or plan ends in the next {SOON_DAYS} days.</p>
-              )}
-            </section>
-            <section className="card" data-reveal>
-              <header><h2>Still to set up</h2><Link to="/admin/setup">Open setup</Link></header>
-              <ul className="plain-list">{toDo.map((line) => <li key={line}><span>{line}</span></li>)}</ul>
-              {!toDo.length && <p>Everything is set up.</p>}
-            </section>
-            </div>
-          </div>
-        </>
-      )}
-
-      {part === "artists" && (
-        <>
-          <div className="admin-search">
-            <input className="input" type="search" aria-label="Search artists" placeholder="Name, city or number" value={search} onChange={(event) => setSearch(event.target.value)} />
-            <select className="input" aria-label="Show" value={show} onChange={(event) => setShow(event.target.value as Show)}>
-              {(Object.keys(SHOW) as Show[]).map((key) => <option key={key} value={key}>{SHOW[key]} ({count(key)})</option>)}
-            </select>
-          </div>
-          <ul className="admin-list">
-            {shown!.map((artist) => (
-              <li className="card admin-artist" key={artist.id}>
-                <div>
-                  <strong><Link to={`/book/${artist.slug}`} target="_blank">{artist.name}</Link></strong>
-                  <p>{artist.city} · <a href={`tel:+${artist.phone}`}>+{artist.phone}</a></p>
-                </div>
-                <div>
-                  <StateBadge artist={artist} />
-                  <p>{artist.until ? `${artist.state === "over" ? "Ended" : "Until"} ${dateOf(artist.until)}` : "Not started"}</p>
-                </div>
-                <div>
-                  {plural(artist.enquiries, "request")}, {plural(artist.photos, "photo")}
-                  <p>{lastHere(artist)}</p>
-                  <p>Joined {dateOf(artist.createdAt)}</p>
-                </div>
-                <div className="actions">
-                  <Button kind="light" busy={busy === `artists/${artist.id}`} onClick={() => window.confirm(`Give ${artist.name} 15 more free days?`) && void change(`artists/${artist.id}`, { action: "give_days", days: 15 })}>
-                    +15 days
-                  </Button>
-                  {artist.isBlocked ? (
-                    <Button kind="light" busy={busy === `artists/${artist.id}`} onClick={() => void change(`artists/${artist.id}`, { action: "unblock" })}>Unblock</Button>
-                  ) : (
-                    <Button
+              <ul className="people">
+                {ending.slice(0, 5).map((artist) => (
+                  <li key={artist.id}>
+                    <Face name={artist.name} src={faces.get(artist.slug)} />
+                    <span><strong>{artist.name}</strong><small>{artist.state === "paid" ? "Plan" : "Free trial"} until {dateOf(artist.until!)}</small></span>
+                    <WhatsApp
                       kind="light"
-                      busy={busy === `artists/${artist.id}`}
-                      onClick={() => window.confirm(`Block ${artist.name}? They are logged out, and their page goes offline. Nothing is deleted.`) && void change(`artists/${artist.id}`, { action: "block" })}
-                    >
-                      Block
+                      phone={artist.phone}
+                      text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.pricePaise)} a month under Settings, Your plan: ${window.location.origin}/settings`}
+                      label="Remind"
+                    />
+                  </li>
+                ))}
+              </ul>
+              {!ending.length && <Nothing icon={CalendarCheck}>No trial or plan ends in the next {SOON_DAYS} days.</Nothing>}
+            </section>
+
+            <section className="card" data-reveal>
+              <header><h2>Latest payments</h2><Link to="/admin/payments">See all</Link></header>
+              <ul className="people">
+                {payments.slice(0, 5).map((payment) => (
+                  <li key={payment.id}>
+                    <Face name={payment.studioName} />
+                    <span><strong>{payment.studioName}</strong><small>{dateOf(payment.paidAt)}</small></span>
+                    <strong>{rupees(payment.amountPaise)}</strong>
+                  </li>
+                ))}
+              </ul>
+              {!payments.length && <Nothing icon={IndianRupee}>The first payment will appear here.</Nothing>}
+            </section>
+          </div>
+        )}
+
+        {part === "artists" && (
+          <>
+            <label className="admin-search">
+              <Search size={20} aria-hidden="true" />
+              <input className="input" type="search" aria-label="Search artists" placeholder="Name, city or number" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
+            <div className="filters" role="group" aria-label="Show">
+              <Glide at={show} />
+              {(Object.keys(SHOW) as Show[]).map((key) => (
+                <button key={key} type="button" aria-pressed={show === key} onClick={() => setShow(key)}>{SHOW[key]} <span>{count(key)}</span></button>
+              ))}
+            </div>
+            <ul className="artist-rows">
+              {shown!.map((artist) => (
+                <li className="card" key={artist.id}>
+                  <div className="artist-name">
+                    <Face name={artist.name} src={faces.get(artist.slug)} />
+                    <div>
+                      <Link to={`/book/${artist.slug}`} target="_blank">{artist.name}</Link>
+                      <p>{artist.city} · <a href={`tel:+${artist.phone}`}>+{artist.phone}</a></p>
+                    </div>
+                  </div>
+                  <div className="plan-cell"><StateBadge artist={artist} /><TimeLeft artist={artist} /></div>
+                  <div>
+                    <strong>{plural(artist.enquiries, "request")}, {plural(artist.photos, "photo")}</strong>
+                    <p>{lastHere(artist)}</p>
+                    <p>Joined {dateOf(artist.createdAt)}</p>
+                  </div>
+                  <div className="actions">
+                    <Button kind="light" busy={busy === `artists/${artist.id}`} onClick={() => window.confirm(`Give ${artist.name} 15 more free days?`) && void change(`artists/${artist.id}`, { action: "give_days", days: 15 })}>
+                      +15 days
                     </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-          {!shown!.length && <p className="intro">No artists here.</p>}
-        </>
-      )}
+                    {artist.isBlocked ? (
+                      <Button kind="light" busy={busy === `artists/${artist.id}`} onClick={() => void change(`artists/${artist.id}`, { action: "unblock" })}>Unblock</Button>
+                    ) : (
+                      <Button
+                        kind="light"
+                        busy={busy === `artists/${artist.id}`}
+                        onClick={() => window.confirm(`Block ${artist.name}? They are logged out, and their page goes offline. Nothing is deleted.`) && void change(`artists/${artist.id}`, { action: "block" })}
+                      >
+                        Block
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {!shown!.length && <section className="card"><Nothing icon={Users}>No artists here.</Nothing></section>}
+          </>
+        )}
 
-      {part === "payments" && (
-        <section className="card">
-          <ul className="plain-list">
-            {payments.map((payment) => (
-              <li key={payment.id}>
-                <span>{payment.studioName}<small>{dateOf(payment.paidAt)}, {payment.paymentId}</small></span>
-                <strong>{rupees(payment.amountPaise)}</strong>
-              </li>
-            ))}
-          </ul>
-          <p className="intro">{payments.length ? "To give money back, open the payment in your Razorpay dashboard." : "No payments yet."}</p>
-        </section>
-      )}
+        {part === "payments" && (
+          <>
+            <div className="money" data-reveal>
+              <p><span>This month</span><strong>{rupees(page.monthPaise)}</strong></p>
+              <p><span>In total</span><strong>{rupees(page.totalPaise)}</strong></p>
+            </div>
+            <section className="card" data-reveal>
+              <ul className="people">
+                {payments.map((payment) => (
+                  <li key={payment.id}>
+                    <Face name={payment.studioName} />
+                    <span><strong>{payment.studioName}</strong><small>{dateOf(payment.paidAt)}, {payment.paymentId}</small></span>
+                    <strong>{rupees(payment.amountPaise)}</strong>
+                  </li>
+                ))}
+              </ul>
+              {payments.length
+                ? <p className="card-note">To give money back, open the payment in your Razorpay dashboard.</p>
+                : <Nothing icon={IndianRupee}>No payments yet. The first one will appear here.</Nothing>}
+            </section>
+          </>
+        )}
 
-      {part === "reviews" && (
-        <ul className="admin-list">
-          {reviews.map((review) => (
-            <li className="card" key={review.studioId + review.enquiryId}>
-              <div>
-                <strong>{review.name}</strong> about {review.studioName} <Stars value={review.stars} />
-                {review.text && <p>{review.text}</p>}
-              </div>
-              <Button kind="light" busy={busy === `reviews/${review.studioId}/${review.enquiryId}`} onClick={() => void change(`reviews/${review.studioId}/${review.enquiryId}`, { isHidden: !review.isHidden })}>
-                {review.isHidden ? "Show again" : "Hide"}
-              </Button>
-            </li>
-          ))}
-          {!reviews.length && <p className="intro">No reviews yet.</p>}
-        </ul>
-      )}
+        {part === "reviews" && (
+          <>
+            <ul className="review-cards">
+              {reviews.map((review) => (
+                <li className={`card ${review.isHidden ? "is-hidden" : ""}`} key={review.studioId + review.enquiryId} data-reveal>
+                  <header>
+                    <Face name={review.name} />
+                    <span><strong>{review.name}</strong><small>about {review.studioName}, {dateOf(review.createdAt)}</small></span>
+                  </header>
+                  <Stars value={review.stars} />
+                  {review.text && <p>{review.text}</p>}
+                  <Button kind="light" busy={busy === `reviews/${review.studioId}/${review.enquiryId}`} onClick={() => void change(`reviews/${review.studioId}/${review.enquiryId}`, { isHidden: !review.isHidden })}>
+                    {review.isHidden ? "Show again" : "Hide"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {!reviews.length && <section className="card"><Nothing icon={Star}>No reviews yet. Clients can write one after their tattoo is done.</Nothing></section>}
+          </>
+        )}
 
-      {part === "setup" && (
-        <section className="card">
-          <dl>
-            <div><dt>Payments</dt><dd>{PAYMENTS[setup.payments]}</dd></div>
-            <div><dt>Photos</dt><dd>{PHOTOS[setup.photos]}</dd></div>
-            <div><dt>Database</dt><dd>{setup.databaseMb} MB used. Supabase’s free plan holds 500 MB.</dd></div>
-            <div><dt>Sign-up by OTP</dt><dd>{setup.otp ? "On" : "Off. Add the three MSG91 settings."}</dd></div>
-            <div><dt>WhatsApp messages</dt><dd>{setup.whatsapp ? "Interakt is connected" : "Off. Add the Interakt settings."}</dd></div>
-            <div><dt>AI assistant</dt><dd>{setup.ai ? "On" : "Off. It gives fixed answers."}</dd></div>
-          </dl>
-        </section>
-      )}
+        {part === "setup" && <Setup setup={setup} />}
       </main>
     </div>
   );
