@@ -87,6 +87,7 @@ function Compose({ id, room, act, addPhoto }: { id: string; room: Room } & Pick<
         {design && body && (
           <Place key={`${design.id} ${body.id}`} id={id} design={design} body={body} width={wide} start={last ?? MIDDLE} actions={actions} />
         )}
+        {last?.more?.length ? <Text style={styles.text}>The other designs and texts on this photo stay where they are. Change them on the website.</Text> : null}
         <Button label={design ? "Another design" : "Add your design"} kind={design ? "light" : "coral"} icon="brush" busy={busy === "design"} onPress={() => add("design")} />
         <Button label={body ? "Another body photo" : "Add a body photo"} kind="light" icon="body" busy={busy === "body"} onPress={() => add("body")} />
         {places.length > 1 && (

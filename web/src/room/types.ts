@@ -7,13 +7,15 @@ export interface Placement {
   angle: number;
 }
 
+export type OwnColor = `#${string}`; // Mixed by the artist, like #c2185b
+
 /* How the artist tattoos it. Older designs have none of this. */
 export interface Look {
   curve?: number; // How far it bends around the arm, 0 is flat
   strength?: number; // How dark the ink is
   isFlipped?: boolean;
-  ink?: "own" | "grey" | "black" | "red" | "blue" | "green" | "purple" | "brown" | "white";
-  fill?: "none" | "grey" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink";
+  ink?: "own" | "grey" | "black" | "red" | "blue" | "green" | "purple" | "brown" | "white" | OwnColor;
+  fill?: "none" | "grey" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink" | OwnColor;
   line?: "own" | "fine" | "bold";
   shade?: "own" | "soft" | "real" | "dots" | "lines";
 }
@@ -28,11 +30,25 @@ export interface Work {
 
 export type Age = "fresh" | "healed" | "old";
 
-export interface Design extends Placement, Look, Work {
+/* One drawing or text on the photo. */
+export interface Layer extends Placement, Look {
   photoId: string;
+}
+export const MAX_LAYERS = 6;
+
+export interface Design extends Layer, Work {
+  more?: Layer[]; // Lie on top of the first one, the last one highest
   bodyId: string | null;
   size: string;
   pricePaise: number | null;
+}
+
+/* Everything on the photo, from the bottom to the top. */
+export function layersOf(design: Design): Layer[] {
+  return [design, ...(design.more ?? [])].map(
+    ({ photoId, x, y, width, angle, curve, strength, isFlipped, ink, fill, line, shade }) =>
+      ({ photoId, x, y, width, angle, curve, strength, isFlipped, ink, fill, line, shade }),
+  );
 }
 
 export type Side = "artist" | "client";

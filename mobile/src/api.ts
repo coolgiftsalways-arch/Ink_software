@@ -211,15 +211,19 @@ export interface Placement {
   angle: number;
 }
 
-export interface Design extends Placement {
+export interface Layer extends Placement {
   photoId: string;
+  isFlipped?: boolean;
+}
+
+export interface Design extends Layer {
   bodyId: string | null;
   size: string;
   pricePaise: number | null;
   // Set on the website. The app keeps them, but shows the design without them.
   curve?: number;
   strength?: number;
-  isFlipped?: boolean;
+  more?: Layer[]; // Other designs and texts on the same photo
   ink?: string;
   fill?: string;
   line?: string;

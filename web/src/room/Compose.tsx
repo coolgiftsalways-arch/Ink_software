@@ -1,9 +1,13 @@
-import { useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { lazy, Suspense, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { BringToFront, Copy, FlipVertical2, ImagePlus, Redo2, SendToBack, Trash2, Type, Undo2 } from "lucide-react";
 
 import { Button, Field, Notice } from "../ui.tsx";
-import { LookOptions, OnSkin, PlacementSliders } from "./OnSkin.tsx";
-import { currentDesign, type Look, type Placement, type RoomData, type Work } from "./types.ts";
+import { LookOptions, PlacementSliders } from "./Looks.tsx";
+import { OnSkin } from "./OnSkin.tsx";
+import { currentDesign, layersOf, MAX_LAYERS, type Layer, type RoomData, type Work } from "./types.ts";
+
+// Its fonts only load when somebody writes.
+const Lettering = lazy(() => import("./Lettering.tsx"));
 
 const STYLES = ["Fine line", "Blackwork", "Black and grey", "Dotwork", "Geometric", "Mandala", "Traditional", "Neo-traditional", "Japanese", "Realism", "Portrait", "Lettering", "Tribal", "Watercolour", "Minimal", "Cover-up"];
 
@@ -40,6 +44,37 @@ export function PickPhoto({
   );
 }
 
+const MIDDLE = { x: 0.5, y: 0.5, width: 0.4, angle: 0 };
+const SAME_MOVE_MS = 500;
+
+/* What lies on the photo, with undo. A whole drag is one step. */
+function useLayers(start: Layer[]) {
+  const [{ past, now, future }, setState] = useState({ past: [] as Layer[][], now: start, future: [] as Layer[][] });
+  const last = useRef(0);
+  const change = (next: (now: Layer[]) => Layer[], isStep = true) => {
+    const time = Date.now();
+    const isNew = isStep || time - last.current > SAME_MOVE_MS;
+    last.current = isStep ? 0 : time;
+    setState((old) => ({ past: isNew ? [...old.past.slice(-49), old.now] : old.past, now: next(old.now), future: [] }));
+  };
+  const undo = () => {
+    last.current = 0;
+    setState((old) => (old.past.length ? { past: old.past.slice(0, -1), now: old.past.at(-1)!, future: [old.now, ...old.future] } : old));
+  };
+  const redo = () => {
+    last.current = 0;
+    setState((old) => (old.future.length ? { past: [...old.past, old.now], now: old.future[0]!, future: old.future.slice(1) } : old));
+  };
+  const newStep = () => {
+    last.current = 0;
+  };
+  return { layers: now, change, newStep, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0 };
+}
+
+function Tool({ label, disabled = false, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}>{children}</button>;
+}
+
 /* The artist puts a design on the client's photo and sends it. */
 export function Compose({
   room,
@@ -58,11 +93,16 @@ export function Compose({
   const wish = last?.answer?.design; // Where the client moved it to
   const places = room.photos.filter((photo) => photo.kind !== "design");
   const designs = room.photos.filter((photo) => photo.kind === "design");
-  const [designId, setDesignId] = useState(last?.design.photoId ?? designs.at(-1)?.id);
+  const { layers, change, newStep, undo, redo, canUndo, canRedo } = useLayers(
+    last ? layersOf(wish ?? last.design) : designs.slice(-1).map(({ id }) => ({ photoId: id, ...MIDDLE })),
+  );
+  const [picked, setPicked] = useState(0);
+  const chosen = Math.max(0, Math.min(picked, layers.length - 1));
+  const at = layers[chosen];
+  const [isWriting, setWriting] = useState(false);
   const [bodyId, setBodyId] = useState<string | null | undefined>(
     last?.design.bodyId ?? (places.findLast((photo) => photo.kind === "body") ?? places.at(-1))?.id,
   );
-  const [at, setAt] = useState<Placement & Look>(wish ?? last?.design ?? { x: 0.5, y: 0.5, width: 0.4, angle: 0 });
   const [size, setSize] = useState(last?.design.size ?? "");
   const [price, setPrice] = useState(last?.design.pricePaise ? String(last.design.pricePaise / 100) : "");
   const [work, setWork] = useState<Work>({ style: last?.design.style, needles: last?.design.needles, sessions: last?.design.sessions, hours: last?.design.hours });
@@ -70,7 +110,6 @@ export function Compose({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [tip, setTip] = useState("");
-  const design = designs.find((photo) => photo.id === designId);
   const body = places.find((photo) => photo.id === bodyId);
 
   async function run(name: string, work: () => Promise<unknown>) {
@@ -85,21 +124,50 @@ export function Compose({
     }
   }
 
-  const add = (kind: "design" | "body") => (file: File) =>
-    void run(kind, async () => {
-      const { id, onPaper } = await addPhoto(file, kind);
-      if (kind === "body") return setBodyId(id);
-      setDesignId(id);
+  const isFull = layers.length >= MAX_LAYERS;
+  const setAt = (index: number, next: Layer) => change((now) => now.map((one, other) => (other === index ? next : one)), false);
+  const put = (layer: Layer) => {
+    // A little lower than the last one, so that both can be seen.
+    change((now) => (now.length < MAX_LAYERS ? [...now, { ...layer, y: Math.min(0.9, layer.y + (now.length % 3) * 0.08) }] : now));
+    setPicked(MAX_LAYERS);
+  };
+  const copy = () => at && put({ ...at, x: Math.min(0.95, at.x + 0.05) });
+  const remove = () => change((now) => now.filter((_, index) => index !== chosen));
+  const reorder = (to: number) => {
+    change((now) => {
+      const rest = now.filter((_, index) => index !== chosen);
+      return [...rest.slice(0, to), now[chosen]!, ...rest.slice(to)];
+    });
+    setPicked(to);
+  };
+  function shortcut(event: KeyboardEvent) {
+    const isCommand = event.ctrlKey || event.metaKey;
+    const letter = event.key.toLowerCase();
+    const action = isCommand
+      ? { z: event.shiftKey ? redo : undo, y: redo, d: isFull ? undefined : copy }[letter]
+      : (event.key === "Delete" || event.key === "Backspace") && at ? remove : undefined;
+    if (!action) return;
+    event.preventDefault();
+    action();
+  }
+
+  const addBody = (file: File) => void run("body", async () => setBodyId((await addPhoto(file, "body")).id));
+  const add = (name: "design" | "text" | "swap") => (file: File) =>
+    void run(name, async () => {
+      const { id, onPaper } = await addPhoto(file, "design");
+      if (name === "swap") change((now) => now.map((one, index) => (index === chosen ? { ...one, photoId: id } : one)));
+      else put({ photoId: id, ...MIDDLE });
+      setWriting(false);
       setTip(onPaper ? "" : "This design has a dark background, which will cover the skin. A drawing on white paper works best.");
     });
 
   const send = () =>
     run("send", async () => {
-      const { x, y, width, angle, curve, strength, isFlipped, ink, fill, line, shade } = at;
+      const [first, ...more] = layers;
       await act("/designs", "POST", {
-        photoId: designId,
+        ...first,
+        more,
         bodyId: body?.id ?? null,
-        x, y, width, angle, curve, strength, isFlipped, ink, fill, line, shade,
         ...work,
         size,
         price: price ? Number(price) : null,
@@ -109,23 +177,54 @@ export function Compose({
     });
 
   return (
-    <form className="compose" onSubmit={(event) => { event.preventDefault(); void send(); }}>
+    <form className="compose" onPointerDownCapture={newStep} onSubmit={(event) => { event.preventDefault(); void send(); }}>
       <h2>{last ? "New version" : "Show the design on their skin"}</h2>
       {wish && <p className="tip">This is where the client moved it to.</p>}
-      {design ? (
+      {(at || canUndo || canRedo) && (
+        <div className="canvas-tools" role="toolbar" aria-label="Edit">
+          <Tool label="Undo" disabled={!canUndo} onClick={undo}><Undo2 size={20} aria-hidden="true" /></Tool>
+          <Tool label="Redo" disabled={!canRedo} onClick={redo}><Redo2 size={20} aria-hidden="true" /></Tool>
+          <i />
+          <Tool label="Copy it" disabled={!at || isFull} onClick={copy}><Copy size={20} aria-hidden="true" /></Tool>
+          <Tool label="Mirror it" disabled={!at} onClick={() => change((now) => now.map((one, index) => (index === chosen ? { ...one, isFlipped: !one.isFlipped } : one)))}><FlipVertical2 size={20} aria-hidden="true" /></Tool>
+          <Tool label="Bring to the front" disabled={chosen >= layers.length - 1} onClick={() => reorder(layers.length - 1)}><BringToFront size={20} aria-hidden="true" /></Tool>
+          <Tool label="Send to the back" disabled={chosen === 0} onClick={() => reorder(0)}><SendToBack size={20} aria-hidden="true" /></Tool>
+          <Tool label="Remove it" disabled={!at} onClick={remove}><Trash2 size={20} aria-hidden="true" /></Tool>
+        </div>
+      )}
+      {at ? (
         <>
-          <OnSkin url={url} body={body} design={design} at={at} onMove={setAt} />
-          {body && <PlacementSliders at={at} onMove={setAt} />}
-          {body && <small>Drag the design to move it. On a phone, use two fingers to make it bigger or turn it.</small>}
+          <div onKeyDown={shortcut}>
+            <OnSkin url={url} photos={room.photos} body={body} layers={layers} canZoom chosen={chosen} onChoose={setPicked} onMove={setAt} />
+          </div>
+          {layers.length > 1 && (
+            <div className="thumbs thumbs--layers" role="group" aria-label="Choose what to edit">
+              {layers.map((layer, index) => (
+                <button key={index} type="button" aria-pressed={index === chosen} aria-label={`Part ${index + 1} of the design`} onClick={() => setPicked(index)}>
+                  <img src={url(layer.photoId)} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+          {body && <PlacementSliders at={at} onMove={(next) => setAt(chosen, next)} />}
+          {body && <small>Drag a design to move it. Pull a corner to make it bigger, or the round arrow to turn it. On a phone, two fingers do both.</small>}
         </>
       ) : (
         <p className="hint">Add your design: a drawing on white paper, or a picture with a white or see-through background. The white disappears on the skin.</p>
       )}
       {tip && <p className="tip">{tip}</p>}
       <div className="actions">
-        <PickPhoto label={design ? "Another design" : "Add your design"} kind={design ? "light" : "coral"} busy={busy === "design"} onPick={add("design")} />
-        <PickPhoto label={body ? "Another body photo" : "Add a body photo"} busy={busy === "body"} onPick={add("body")} />
+        {!isFull && <PickPhoto label={at ? "Add another design" : "Add your design"} kind={at ? "light" : "coral"} busy={busy === "design"} onPick={add("design")} />}
+        {!isFull && <Button kind="light" aria-expanded={isWriting} onClick={() => setWriting(!isWriting)}><Type size={18} aria-hidden="true" /> Add text</Button>}
+        {at && <PickPhoto label={layers.length > 1 ? "Replace the chosen one" : "Replace the design"} busy={busy === "swap"} onPick={add("swap")} />}
+        <PickPhoto label={body ? "Another body photo" : "Add a body photo"} busy={busy === "body"} onPick={addBody} />
       </div>
+      {isFull && <small>That’s the most for one photo: {MAX_LAYERS} designs and texts.</small>}
+      {isWriting && !isFull && (
+        <Suspense fallback={null}>
+          <Lettering busy={busy === "text"} onAdd={add("text")} onClose={() => setWriting(false)} />
+        </Suspense>
+      )}
       {places.length > 1 && (
         <div className="thumbs" role="group" aria-label="Choose the body photo">
           {places.map((photo, index) => (
@@ -135,8 +234,8 @@ export function Compose({
           ))}
         </div>
       )}
-      {body && design && <LookOptions at={at} onMove={setAt} />}
-      {!body && design && <small>Without a body photo, the client only sees the design.</small>}
+      {body && at && <LookOptions at={at} onMove={(next) => setAt(chosen, next)} />}
+      {!body && at && <small>Without a body photo, the client only sees the design.</small>}
       <div className="pair">
         <Field label="Real size" placeholder="e.g. 8 cm wide" maxLength={40} value={size} onChange={(event) => setSize(event.target.value)} />
         <Field label="Price in ₹" type="number" inputMode="numeric" min={1} max={1_000_000} step={1} value={price} onChange={(event) => setPrice(event.target.value)} />
@@ -165,7 +264,7 @@ export function Compose({
       </Field>
       <Notice>{error}</Notice>
       <div className="actions">
-        <Button type="submit" kind="coral" busy={busy === "send"} disabled={!design || Boolean(busy)}>Send to the client</Button>
+        <Button type="submit" kind="coral" busy={busy === "send"} disabled={!at || Boolean(busy)}>Send to the client</Button>
         <Button kind="light" onClick={onDone}>Cancel</Button>
       </div>
     </form>

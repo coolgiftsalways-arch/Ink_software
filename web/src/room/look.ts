@@ -2,9 +2,17 @@
    the lines are, how it is shaded and what colour goes inside. */
 
 import type { Pixels } from "./ink.ts";
-import type { Look } from "./types.ts";
+import type { Look, OwnColor } from "./types.ts";
 
 type Color = [number, number, number];
+
+export const isOwn = (id: string): id is OwnColor => id.startsWith("#");
+const fromHex = (hex: OwnColor): Color => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as Color;
+function colorOf(id: string, colors: [string, string, Color | null][]) {
+  return isOwn(id) ? fromHex(id) : (colors.find(([one]) => one === id)?.[2] ?? null);
+}
+/* As light as paper. It can only be drawn as white ink. */
+const isPale = (color: Color | null) => color !== null && Math.min(...color) > 214;
 
 export const INKS: [NonNullable<Look["ink"]>, string, Color | null][] = [
   ["own", "As drawn", null],
@@ -227,12 +235,14 @@ export function redraw({ data, width, height }: Pixels, look: Look, black: numbe
 
   const around = fill === "none" ? undefined : outside(line === "bold" ? lines : dark, width, height);
   const near = around && blur(dark, width, height, Math.round(longest / 28));
-  const inside = FILLS.find(([id]) => id === fill)?.[2];
-  const solid = ink === "own" ? null : INKS.find(([id]) => id === ink)![2];
+  const inside = colorOf(fill, FILLS);
+  const solid = colorOf(ink, INKS);
+  const isWhite = isPale(solid);
+  const isWhiteInside = isPale(inside);
   const isRedrawn = shade !== "own" || line !== "own";
 
   const color = new Uint8ClampedArray(amount * 4).fill(255);
-  const pale = ink === "white" || real ? new Uint8ClampedArray(amount * 4).fill(255) : undefined;
+  const pale = isWhite || isWhiteInside || real ? new Uint8ClampedArray(amount * 4).fill(255) : undefined;
   for (let at = 0; at < amount; at += 1) {
     // The same black for a soft pencil drawing as for a pen.
     const full = real ? lines[at]! : Math.min(1, lines[at]! / (1 - black));
@@ -242,7 +252,7 @@ export function redraw({ data, width, height }: Pixels, look: Look, black: numbe
     for (let part = 0; part < 3; part += 1) {
       const here = at * 4 + part;
       let value: number;
-      if (ink === "white") value = 1;
+      if (isWhite) value = 1;
       else if (ink === "grey") value = 1 - strong;
       else if (solid) value = 1 - strong * (1 - solid[part]! / 255);
       else if (!isRedrawn) value = data[here]! / 255;
@@ -251,9 +261,12 @@ export function redraw({ data, width, height }: Pixels, look: Look, black: numbe
         const own = dark[at]! > 0.05 ? (1 - data[here]! / 255) / dark[at]! : 1;
         value = 1 - Math.min(1, lines[at]! * own);
       }
-      if (packed && inside) value *= 1 - packed * (1 - inside[part]! / 255);
+      if (packed && inside && !isWhiteInside) value *= 1 - packed * (1 - inside[part]! / 255);
       color[here] = value * 255;
-      if (pale) pale[here] = (1 - (ink === "white" ? strong : real!.white[at]!)) * 255;
+      if (!pale) continue;
+      const drawn = isWhite ? strong : (real?.white[at] ?? 0);
+      const between = isWhiteInside ? packed * (1 - strong) : 0; // Never over the lines
+      pale[here] = (1 - Math.max(drawn, between)) * 255;
     }
   }
   return { color: { data: color, width, height }, ...(pale && { pale: { data: pale, width, height } }) };

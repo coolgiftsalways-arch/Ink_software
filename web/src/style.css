@@ -851,13 +851,46 @@ textarea.input { resize: vertical; }
   background: #e4e1d8;
   border-radius: 14px;
 }
-.skin > img:first-child { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.skin-view { position: absolute; inset: 0; transform-origin: 0 0; }
+.skin-photo { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.skin-box { position: relative; width: min(100%, calc(62vh * var(--shape, 1))); margin: 0 auto; }
+.skin-box .skin { width: 100%; }
+.skin--zoom { touch-action: pan-y; }
+.skin--zoom.is-close { cursor: grab; touch-action: none; }
+.zoom { position: absolute; right: 10px; bottom: 10px; display: flex; background: rgb(18 22 29 / 0.78); border-radius: 99px; color: #fff; }
+.zoom button { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0; background: none; border: 0; border-radius: 99px; color: #fff; }
+.zoom .zoom-now { min-width: 46px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.zoom button:disabled { opacity: 0.4; cursor: default; }
 .skin--paper { width: auto; background: #fff; border: 1px solid var(--line); }
-.skin--paper > img:first-child { width: auto; max-width: 100%; height: auto; max-height: 50vh; margin: 0 auto; }
+.skin--paper { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.skin--paper > img { min-width: 0;  width: auto; max-width: 100%; height: auto; max-height: 50vh; margin: 0 auto; }
 .skin .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.skin--move { cursor: grab; touch-action: none; }
-.skin--move:active { cursor: grabbing; }
-.skin-frame { position: absolute; outline: 1px dashed rgb(255 255 255 / 0.75); outline-offset: 3px; pointer-events: none; }
+.skin.skin--move { cursor: grab; touch-action: none; }
+.skin.skin--move:active, .skin--zoom.is-close:active { cursor: grabbing; }
+.skin-frame { position: absolute; outline: calc(1.5px / var(--zoom, 1)) solid #fff; box-shadow: 0 0 0 calc(2.5px / var(--zoom, 1)) rgb(18 22 29 / 0.35); pointer-events: none; }
+/* Handles keep their size when the photo is close. */
+.grip { --grip: calc(14px / var(--zoom, 1)); position: absolute; width: var(--grip); height: var(--grip); background: #fff; border-radius: 50%; box-shadow: 0 0 0 calc(1px / var(--zoom, 1)) rgb(18 22 29 / 0.55); translate: -50% -50%; pointer-events: auto; }
+.grip::before { content: ""; position: absolute; inset: calc(-11px / var(--zoom, 1)); }
+.grip--nw { top: 0; left: 0; cursor: nwse-resize; }
+.grip--ne { top: 0; left: 100%; cursor: nesw-resize; }
+.grip--sw { top: 100%; left: 0; cursor: nesw-resize; }
+.grip--se { top: 100%; left: 100%; cursor: nwse-resize; }
+.grip--turn { --grip: calc(24px / var(--zoom, 1)); display: grid; place-items: center; top: calc(100% + 24px / var(--zoom, 1)); left: 50%; color: var(--ink); cursor: grab; }
+.grip svg { width: 62%; height: 62%; pointer-events: none; }
+.canvas-tools { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 4px; background: #f3f0e8; border-radius: 12px; }
+.canvas-tools button { flex: 0 1 42px; display: grid; place-items: center; min-width: 0; height: 42px; padding: 0; background: none; border: 0; border-radius: 9px; }
+.canvas-tools button:hover:not(:disabled) { background: #fff; }
+.canvas-tools button:disabled { opacity: 0.3; cursor: default; }
+.canvas-tools i { width: 1px; height: 24px; margin: 0 5px; background: #cfcabc; }
+.thumbs--layers { justify-content: center; }
+.thumbs.thumbs--layers img { background: #fff; border: 1px solid var(--line); object-fit: contain; }
+.lettering textarea { font-size: 28px; line-height: 1.3; text-align: center; }
+.lettering .choices button { font-size: 19px; }
+.viewer { width: min(1100px, 100%); max-width: none; max-height: none; margin: auto; padding: 14px; background: none; border: 0; color: #fff; }
+.viewer::backdrop { background: rgb(10 12 16 / 0.9); }
+.viewer .round { margin: 0 0 10px auto; }
+.viewer .skin-box .skin { width: 100%; }
+.viewer .skin-box { width: min(100%, calc((100dvh - 110px) * var(--shape, 1))); }
 .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .sliders label { display: grid; font-weight: 700; }
 .sliders input[type="range"] { width: 100%; height: 34px; accent-color: var(--coral); }
@@ -868,6 +901,8 @@ textarea.input { resize: vertical; }
 .swatches legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
 .swatches legend span { color: var(--muted); font-weight: 500; }
 .swatches button { width: 40px; height: 40px; padding: 0; background: linear-gradient(135deg, #fff 46%, #a3261b 46% 54%, #fff 54%); border: 1px solid #a9a598; border-radius: 50%; }
+.swatch-own { position: relative; display: grid; place-items: center; width: 40px; height: 40px; background: radial-gradient(circle, #fff 0 42%, transparent 44%), conic-gradient(#e33, #fb0, #3b5, #1ac, #45e, #c3b, #e33); border-radius: 50%; cursor: pointer; }
+.swatch-own:focus-within { outline: 3px solid var(--coral); outline-offset: 2px; }
 .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 3px #f3f0e8, 0 0 0 6px var(--ink); }
 .work-details { padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; }
 .work-details summary { padding: 14px 0; font-weight: 700; cursor: pointer; }
@@ -902,7 +937,10 @@ textarea.input { resize: vertical; }
 .talk li.mine > div { background: var(--ink); border-radius: 16px 4px 16px 16px; color: #fff; }
 .talk li > div.yes { background: var(--mint); color: var(--ink); }
 .talk li > small { font-size: 12.5px; }
-.talk li > div > img { display: block; width: auto; max-width: 100%; height: auto; max-height: 260px; border-radius: 9px; }
+.talk-photo { display: block; max-width: 100%; padding: 0; background: none; border: 0; border-radius: 9px; cursor: zoom-in; }
+.talk-design { position: relative; width: fit-content; max-width: 100%; }
+.talk-design > button { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 38px; height: 38px; background: rgb(18 22 29 / 0.72); border: 0; border-radius: 50%; color: #fff; }
+.talk-photo > img { display: block; width: auto; max-width: 100%; height: auto; max-height: 260px; border-radius: 9px; }
 .talk .skin { width: min(230px, calc(260px * var(--shape, 1))); max-width: 100%; border-radius: 9px; }
 .talk .skin--paper { width: auto; }
 .talk .gone { opacity: 0.75; }

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ImagePlus, SendHorizontal, Trash2 } from "lucide-react";
+import { ImagePlus, Maximize2, SendHorizontal, Trash2 } from "lucide-react";
 
 import { dateTime, rupees } from "../api.ts";
 import { Notice } from "../ui.tsx";
 import type { Act, AddPhoto } from "./Compose.tsx";
 import { OnSkin } from "./OnSkin.tsx";
-import type { Post, RoomData } from "./types.ts";
+import { layersOf, type Design, type Post, type RoomData, type RoomPhoto } from "./types.ts";
+import { Viewer } from "./Viewer.tsx";
 
 /* The chat next to the design. */
 export function Talk({
@@ -22,6 +23,7 @@ export function Talk({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [open, setOpen] = useState<{ body: RoomPhoto; design?: Design }>();
   const list = useRef<HTMLOListElement>(null);
   const { posts, side } = room;
   const isClosed = room.status === "declined" && side === "client";
@@ -62,7 +64,9 @@ export function Talk({
       if (!photo) return <em className="gone">Photo deleted</em>;
       return (
         <>
-          <img src={url(photo.id)} alt={photo.kind === "body" ? "Where the tattoo goes" : "Photo"} width={photo.width} height={photo.height} />
+          <button type="button" className="talk-photo" aria-label="Open the photo" onClick={() => setOpen({ body: photo })}>
+            <img src={url(photo.id)} alt={photo.kind === "body" ? "Where the tattoo goes" : "Photo"} width={photo.width} height={photo.height} />
+          </button>
           {(side === "artist" || photo.author === "client") && (
             <button
               type="button"
@@ -84,7 +88,7 @@ export function Talk({
     if (post.kind === "missing") return "I can’t find your payment yet. Please check it in your UPI app.";
     if (post.kind === "waived") return "You don’t need to pay a deposit.";
     const picture = post.design;
-    const design = room.photos.find(({ id }) => id === picture?.photoId);
+    const body = room.photos.find(({ id }) => id === picture?.bodyId);
     return (
       <>
         {post.kind === "design" && (
@@ -94,8 +98,11 @@ export function Talk({
           </strong>
         )}
         {post.kind === "change" && <strong>Please change {versionOf(post.about)}</strong>}
-        {picture && design && (
-          <OnSkin url={url} body={room.photos.find(({ id }) => id === picture.bodyId)} design={design} at={picture} />
+        {picture && (
+          <div className="talk-design">
+            <OnSkin url={url} photos={room.photos} body={body} layers={layersOf(picture)} />
+            {body && <button type="button" aria-label="Open the design" title="Open the design" onClick={() => setOpen({ body, design: picture })}><Maximize2 size={17} aria-hidden="true" /></button>}
+          </div>
         )}
         {post.text}
       </>
@@ -119,6 +126,7 @@ export function Talk({
           </li>
         ))}
       </ol>
+      {open && <Viewer url={url} photos={room.photos} {...open} onClose={() => setOpen(undefined)} />}
       <Notice>{error}</Notice>
       {isClosed ? (
         <p className="talk-closed">This request is closed.</p>

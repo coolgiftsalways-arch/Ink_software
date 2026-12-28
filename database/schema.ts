@@ -392,20 +392,23 @@ export interface Placement {
   angle: number; // In degrees
 }
 
-export interface RoomDesign extends Placement {
+export interface RoomLayer extends Placement {
+  photoId: string;
   // How the artist tattoos it. Older designs have none of this.
   curve?: number; // How far it bends around the arm, 0 is flat
   strength?: number;
   isFlipped?: boolean;
-  ink?: string;
+  ink?: string; // A name, or a colour like #c2185b
   fill?: string;
   line?: string;
   shade?: string;
+}
+export interface RoomDesign extends RoomLayer {
+  more?: RoomLayer[]; // Other designs and texts on the same photo
   style?: string;
   needles?: string;
   sessions?: number | null;
   hours?: number | null;
-  photoId: string;
   bodyId: string | null; // Empty: the design by itself
   size: string;
   pricePaise: number | null;

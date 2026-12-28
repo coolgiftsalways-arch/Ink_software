@@ -5,8 +5,9 @@ import { rupees } from "../api.ts";
 import { Button, DrawnCheck, FillingHeart, Notice } from "../ui.tsx";
 import type { Act, AddPhoto } from "./Compose.tsx";
 import { PickPhoto } from "./Compose.tsx";
-import { OnSkin, PlacementSliders } from "./OnSkin.tsx";
-import { currentDesign, type Age, type Design, type RoomData } from "./types.ts";
+import { PlacementSliders } from "./Looks.tsx";
+import { OnSkin } from "./OnSkin.tsx";
+import { currentDesign, layersOf, type Age, type Design, type Layer, type Placement, type RoomData } from "./types.ts";
 
 const AGES: [Age, string][] = [["fresh", "Just done"], ["healed", "Healed"], ["old", "After years"]];
 
@@ -39,7 +40,8 @@ export function Stage({
   const [mode, setMode] = useState<"look" | "sure" | "change">("look");
   const [isBare, setBare] = useState(false);
   const [age, setAge] = useState<Age>("healed");
-  const [moved, setMoved] = useState<Design>();
+  const [moved, setMoved] = useState<Layer[]>();
+  const [chosen, setChosen] = useState(0);
   const [wish, setWish] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,6 +56,7 @@ export function Stage({
       await work();
       setMode("look");
       setMoved(undefined);
+      setChosen(0);
       setWish("");
     } catch (failure) {
       setError((failure as Error).message);
@@ -96,10 +99,12 @@ export function Stage({
   }
 
   const { design, state, version, post } = now;
-  const photo = room.photos.find(({ id }) => id === design.photoId);
   const body = room.photos.find(({ id }) => id === design.bodyId);
   const facts = [design.size, design.pricePaise && rupees(design.pricePaise)].filter(Boolean).join(", ");
-  const shown = (mode === "change" && moved) || design;
+  const isMoving = mode === "change" && Boolean(body);
+  const layers = (mode === "change" && moved) || layersOf(design);
+  const move = (index: number, at: Layer) => setMoved(layers.map((one, other) => (other === index ? at : one)));
+  const spot = ({ x, y, width, angle }: Placement) => ({ x, y, width, angle });
 
   return (
     <section className="stage">
@@ -110,8 +115,19 @@ export function Stage({
         {state === "waiting" && <span className="badge badge--quoted">{isClient ? "Your answer?" : "Waiting for the client"}</span>}
         {facts && <strong>{facts}</strong>}
       </header>
-      {photo && <OnSkin url={url} body={body} design={photo} at={shown} isBare={isBare} age={mode === "change" ? "healed" : age} onMove={mode === "change" && body ? setMoved : undefined} />}
-      {body && photo && mode !== "change" && !isBare && (
+      <OnSkin
+        url={url}
+        photos={room.photos}
+        body={body}
+        layers={layers}
+        isBare={isBare && !isMoving}
+        age={mode === "change" ? "healed" : age}
+        canZoom
+        chosen={chosen}
+        onChoose={setChosen}
+        onMove={isMoving ? move : undefined}
+      />
+      {body && mode !== "change" && !isBare && (
         <div className="ages">
           <div className="choices" role="group" aria-label="How it looks over time">
             {AGES.map(([value, name]) => <button key={value} type="button" aria-pressed={age === value} onClick={() => setAge(value)}>{name}</button>)}
@@ -160,8 +176,8 @@ export function Stage({
         <div className="sure">
           {body && (
             <>
-              <p><strong>Move it yourself</strong>Drag the design to where you want it.</p>
-              <PlacementSliders at={shown} onMove={setMoved} />
+              <p><strong>Move it yourself</strong>{layers.length > 1 ? "Tap a part of the design, then drag it to where you want it." : "Drag the design to where you want it."}</p>
+              <PlacementSliders at={layers[chosen]!} onMove={(at) => move(chosen, at)} />
             </>
           )}
           <div className="choices" role="group" aria-label="Quick wishes">
@@ -180,7 +196,7 @@ export function Stage({
                   act("/change", "POST", {
                     design: post.number,
                     text: wish,
-                    moved: moved ? { x: moved.x, y: moved.y, width: moved.width, angle: moved.angle } : null,
+                    moved: moved ? { ...spot(moved[0]!), more: moved.slice(1).map(spot) } : null,
                   }),
                 )
               }

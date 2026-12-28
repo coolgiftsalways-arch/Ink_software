@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
+import { Minus, Plus, RotateCw } from "lucide-react";
 
-import { CURVE, darkest, findBody, paintInk, type Pixels, settle, STRENGTH } from "./ink.ts";
-import { FILLS, INKS, isPlain, redraw, SHADES } from "./look.ts";
-import type { Age, Look, Placement, RoomPhoto } from "./types.ts";
+import { darkest, findBody, paintInk, type Pixels, settle } from "./ink.ts";
+import { isPlain, redraw } from "./look.ts";
+import type { Age, Layer, Look, Placement, RoomPhoto } from "./types.ts";
+import { onPhoto, pan, WHOLE, zoomAt } from "./zoom.ts";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const turn = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
@@ -75,21 +77,20 @@ function redrawn(image: HTMLImageElement, design: RoomPhoto, look: Look) {
     const black = darkest(pixels(image, 160, (160 * design.height) / design.width));
     const { color, pale } = redraw(pixels(image, design.width * zoom, design.height * zoom), look, black);
     made = { color: toCanvas(color), ...(pale && { pale: toCanvas(pale) }) };
-    if (drawn.size > 11) drawn.delete(drawn.keys().next().value!);
+    if (drawn.size > 23) drawn.delete(drawn.keys().next().value!);
     drawn.set(key, made);
   }
   return made;
 }
 
-/* True from a change until nothing changed for a moment. Then the ink is drawn
-   with half the detail, so that it follows the finger on slow phones too. */
-function useMoving(place: string) {
+/* The value once it stayed the same for a moment. */
+function useResting<Value extends string | number>(place: Value) {
   const [resting, setResting] = useState(place);
   useEffect(() => {
     const timer = setTimeout(() => setResting(place), 160);
     return () => clearTimeout(timer);
   }, [place]);
-  return resting !== place;
+  return resting;
 }
 
 /* How wide the photo is on this screen, in real pixels. A browser that makes
@@ -97,28 +98,33 @@ function useMoving(place: string) {
 function useScreenWidth(canvas: RefObject<HTMLCanvasElement | null>) {
   const [width, setWidth] = useState(0);
   useEffect(() => {
-    const measure = () => setWidth(Math.round(canvas.current!.clientWidth * window.devicePixelRatio));
+    const element = canvas.current!; // The observer can still call after it left the page
+    const measure = () => setWidth(Math.round(element.clientWidth * window.devicePixelRatio));
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(canvas.current!);
+    observer.observe(element);
     return () => observer.disconnect();
   }, [canvas]);
   return width;
 }
 
-/* The tattoo itself, as a see-through layer over the photo. */
-function Ink({ url, body, design, at, age }: { url: (id: string) => string; body: RoomPhoto; design: RoomPhoto; at: Placement & Look; age: Age }) {
+type Skins = Map<number, { sharp: ImageData; soft: ImageData; small: ImageData }>;
+
+/* One tattoo, as a see-through layer over the photo. Its ink has more detail
+   when somebody looks closer. All tattoos on a photo share `skins`. */
+function Ink({ url, body, design, at, age, zoom: closer, skins }: { url: (id: string) => string; body: RoomPhoto; design: RoomPhoto; at: Placement & Look; age: Age; zoom: number; skins: Skins }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = usePicture(url(body.id));
   const drawing = usePicture(url(design.id));
-  const shown = useScreenWidth(canvas);
+  const shown = useScreenWidth(canvas) * closer;
   const scale = Math.min(1, LONGEST / Math.max(body.width, body.height), Math.max(shown, 40) / body.width);
   const full = { width: Math.round(body.width * scale), height: Math.round(body.height * scale) };
-  const isMoving = useMoving([at.x, at.y, at.width, at.angle, at.curve, at.strength].join());
+  // While it moves it has half the detail, to follow the finger on slow phones.
+  const spot = [at.x, at.y, at.width, at.angle, at.curve, at.strength].join();
+  const isMoving = useResting(spot) !== spot;
   const detail = isMoving && full.width > 600 ? 0.5 : 1;
   const width = Math.round(full.width * detail);
   const height = Math.round(full.height * detail);
-  const skins = useMemo(() => new Map<number, { sharp: ImageData; soft: ImageData; small: ImageData }>(), [photo]);
   const skin = useMemo(() => {
     if (!photo || !shown) return undefined;
     let made = skins.get(width);
@@ -173,164 +179,246 @@ function Ink({ url, body, design, at, age }: { url: (id: string) => string; body
   return <canvas ref={canvas} className="ink" width={full.width} height={full.height} role="img" aria-label="The design on the skin" />;
 }
 
-/* A design on a photo. With onMove it can be dragged, and with two fingers
-   made bigger or turned. White parts of the design disappear on the skin. */
-export function OnSkin<At extends Placement & Look>({
+/* Whether a point of the photo is on this drawing, or close enough for a finger. */
+function isOn(at: Layer, design: RoomPhoto, body: RoomPhoto, point: { x: number; y: number }, close: number) {
+  const angle = (-at.angle * Math.PI) / 180;
+  const [dx, dy] = [(point.x - at.x) * body.width, (point.y - at.y) * body.height];
+  const wide = at.width * body.width;
+  const high = (wide * design.height) / design.width;
+  return (
+    Math.abs(dx * Math.cos(angle) - dy * Math.sin(angle)) <= Math.max(wide / 2, close) &&
+    Math.abs(dx * Math.sin(angle) + dy * Math.cos(angle)) <= Math.max(high / 2, close)
+  );
+}
+
+type Grip = { what: "layer" | "size" | "turn"; index: number } | { what: "photo" };
+
+/* Designs on a photo. With onMove each can be chosen, dragged, and made bigger
+   or turned with its handles or two fingers. With canZoom the photo can be
+   seen from closer. White parts of a design disappear on the skin. */
+export function OnSkin({
   url,
+  photos,
   body,
-  design,
-  at,
+  layers,
   isBare = false,
   age = "healed",
+  canZoom = false,
+  chosen = 0,
+  onChoose,
   onMove,
 }: {
   url: (id: string) => string;
+  photos: RoomPhoto[];
   body?: RoomPhoto;
-  design: RoomPhoto;
-  at: At;
+  layers: Layer[];
   isBare?: boolean;
   age?: Age;
-  onMove?: (at: At) => void;
+  canZoom?: boolean;
+  chosen?: number;
+  onChoose?: (index: number) => void;
+  onMove?: (index: number, at: Layer) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const grip = useRef<Grip>(undefined);
+  const wasMoved = useRef(false);
+  const [view, setView] = useState(WHOLE);
+  const zoom = useResting(view.scale);
+  const skins = useMemo<Skins>(() => new Map(), [body?.id]);
+  // Fingers can move twice before the page is drawn again.
+  const newest = useRef(layers);
+  newest.current = layers;
+  const designOf = (at: Layer) => photos.find(({ id }) => id === at.photoId);
+
+  useEffect(() => setView(WHOLE), [body?.id]);
+  useEffect(() => {
+    const frame = box.current;
+    if (!canZoom || !frame) return undefined;
+    // Two fingers on a laptop's touchpad, or Ctrl and the wheel.
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const point = inFrame(frame, event);
+      setView((old) => zoomAt(old, point, Math.exp(-event.deltaY / 200)));
+    };
+    frame.addEventListener("wheel", wheel, { passive: false });
+    return () => frame.removeEventListener("wheel", wheel);
+  }, [canZoom, body?.id]);
 
   if (!body) {
     return (
       <div className="skin skin--paper">
-        <img src={url(design.id)} alt="The design" width={design.width} height={design.height} />
+        {layers.map((at, index) => {
+          const design = designOf(at);
+          return design && <img key={index} src={url(design.id)} alt="The design" width={design.width} height={design.height} />;
+        })}
       </div>
     );
   }
+  const photo = body;
+
+  const isLayerAt = (index: number, event: { clientX: number; clientY: number }) => {
+    const at = newest.current[index];
+    const design = at && designOf(at);
+    if (!at || !design) return false;
+    const close = (22 / box.current!.clientWidth / view.scale) * photo.width;
+    return isOn(at, design, photo, onPhoto(view, inFrame(box.current!, event)), close);
+  };
+  const topAt = (event: { clientX: number; clientY: number }) => newest.current.findLastIndex((_, index) => isLayerAt(index, event));
 
   function down(event: PointerEvent) {
-    if (!onMove) return;
+    if (!onMove && !canZoom) return;
     box.current!.setPointerCapture(event.pointerId);
     fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const handle = (event.target as HTMLElement).dataset.handle as "size" | "turn" | undefined;
+    if (fingers.current.size > 1) {
+      if (grip.current?.what === "photo" && onMove && isLayerAt(chosen, event)) grip.current = { what: "layer", index: chosen };
+      return;
+    }
+    wasMoved.current = false;
+    if (!onMove) grip.current = { what: "photo" };
+    else if (handle) grip.current = { what: handle, index: chosen };
+    else {
+      const index = isLayerAt(chosen, event) ? chosen : topAt(event);
+      if (index >= 0) {
+        grip.current = { what: "layer", index };
+        if (index !== chosen) onChoose?.(index);
+      } else grip.current = view.scale > 1 ? { what: "photo" } : { what: "layer", index: chosen };
+    }
   }
+
   function move(event: PointerEvent) {
     const old = fingers.current.get(event.pointerId);
-    if (!old || !onMove) return;
+    const held = grip.current;
+    if (!old || !held) return;
     const now = { x: event.clientX, y: event.clientY };
     const other = [...fingers.current].find(([id]) => id !== event.pointerId)?.[1];
     fingers.current.set(event.pointerId, now);
-    const { width, height } = box.current!.getBoundingClientRect();
+    if (now.x !== old.x || now.y !== old.y) wasMoved.current = true;
+    const frame = box.current!.getBoundingClientRect();
     const share = other ? 0.5 : 1; // Two fingers move it by their middle
-    const next = {
-      ...at,
-      x: clamp(at.x + ((now.x - old.x) * share) / width, 0, 1),
-      y: clamp(at.y + ((now.y - old.y) * share) / height, 0, 1),
-    };
-    if (other) {
-      const before = Math.hypot(old.x - other.x, old.y - other.y);
-      const after = Math.hypot(now.x - other.x, now.y - other.y);
-      const direction = (point: { x: number; y: number }) => Math.atan2(point.y - other.y, point.x - other.x);
-      if (before > 10) next.width = clamp((at.width * after) / before, 0.03, 2);
-      next.angle = turn(at.angle + ((direction(now) - direction(old)) * 180) / Math.PI);
+    const [dx, dy] = [((now.x - old.x) * share) / frame.width, ((now.y - old.y) * share) / frame.height];
+    const far = (one: { x: number; y: number }, from: { x: number; y: number }) => Math.hypot(one.x - from.x, one.y - from.y);
+    const direction = (one: { x: number; y: number }, from: { x: number; y: number }) => (Math.atan2(one.y - from.y, one.x - from.x) * 180) / Math.PI;
+
+    if (held.what === "photo") {
+      setView((before) => {
+        const moved = pan(before, dx, dy);
+        if (!other || far(old, other) < 10) return moved;
+        const middle = inFrame(box.current!, { clientX: (now.x + other.x) / 2, clientY: (now.y + other.y) / 2 });
+        return zoomAt(moved, middle, far(now, other) / far(old, other));
+      });
+      return;
     }
-    onMove(next);
+    const at = newest.current[held.index];
+    if (!at || !onMove) return;
+    const next = { ...at };
+    if (held.what === "layer") {
+      next.x = clamp(at.x + dx / view.scale, 0, 1);
+      next.y = clamp(at.y + dy / view.scale, 0, 1);
+    }
+    // Two fingers turn around each other, a handle around the middle of the design.
+    const middle = held.what === "layer" ? other : {
+      x: frame.left + (view.x + at.x * view.scale) * frame.width,
+      y: frame.top + (view.y + at.y * view.scale) * frame.height,
+    };
+    if (middle) {
+      if (held.what !== "turn" && far(old, middle) > 10) next.width = clamp((at.width * far(now, middle)) / far(old, middle), 0.03, 2);
+      if (held.what !== "size") next.angle = turn(at.angle + direction(now, middle) - direction(old, middle));
+    }
+    newest.current = newest.current.map((one, index) => (index === held.index ? next : one));
+    onMove(held.index, next);
   }
-  const up = (event: PointerEvent) => void fingers.current.delete(event.pointerId);
+
+  function up(event: PointerEvent) {
+    fingers.current.delete(event.pointerId);
+    if (fingers.current.size) return;
+    // A tap chooses what lies on top.
+    if (event.type === "pointerup" && grip.current?.what === "layer" && !wasMoved.current) {
+      const top = topAt(event);
+      if (top >= 0 && top !== chosen) onChoose?.(top);
+    }
+    grip.current = undefined;
+  }
+
+  const closer = (factor: number, point = { x: 0.5, y: 0.5 }) => setView((old) => zoomAt(old, point, factor));
 
   function key(event: KeyboardEvent) {
+    if (canZoom && ["+", "=", "-", "0"].includes(event.key) && !event.ctrlKey && !event.metaKey) {
+      if (event.key === "0") setView(WHOLE);
+      else closer(event.key === "-" ? 1 / 1.5 : 1.5);
+      return;
+    }
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    if (!step || !onMove) return;
+    const at = layers[chosen];
+    if (!step || (!onMove && view.scale === 1)) return;
     event.preventDefault();
-    onMove({ ...at, x: clamp(at.x + step[0]! * 0.01, 0, 1), y: clamp(at.y + step[1]! * 0.01, 0, 1) });
+    if (onMove && at) onMove(chosen, { ...at, x: clamp(at.x + step[0]! * 0.01, 0, 1), y: clamp(at.y + step[1]! * 0.01, 0, 1) });
+    else setView((old) => pan(old, step[0]! * -0.1, step[1]! * -0.1));
   }
 
-  return (
+  const isActive = Boolean(onMove) || canZoom;
+  const shape = { ["--shape" as string]: body.width / body.height };
+  const frameOf = layers[chosen];
+  const frameDesign = frameOf && designOf(frameOf);
+  const picture = (
     <div
       ref={box}
-      className={`skin ${onMove ? "skin--move" : ""}`}
-      style={{ aspectRatio: `${body.width} / ${body.height}`, ["--shape" as string]: body.width / body.height }}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={up}
-      onKeyDown={key}
-      {...(onMove && { tabIndex: 0, role: "group", "aria-label": "Move the design with the arrow keys" })}
+      className={`skin ${onMove ? "skin--move" : ""} ${canZoom ? "skin--zoom" : ""} ${view.scale > 1 ? "is-close" : ""}`}
+      style={{ aspectRatio: `${body.width} / ${body.height}`, ...shape }}
+      {...(isActive && {
+        onPointerDown: down,
+        onPointerMove: move,
+        onPointerUp: up,
+        onPointerCancel: up,
+        onKeyDown: key,
+        tabIndex: 0,
+        role: "group",
+        "aria-label": onMove ? "Move the design with the arrow keys" : "The photo. Plus and minus change how close it is",
+      })}
+      {...(canZoom && {
+        onDoubleClick: (event: MouseEvent) => (view.scale > 1 ? setView(WHOLE) : closer(2.5, inFrame(box.current!, event))),
+      })}
     >
-      <img src={url(body.id)} alt="Where the tattoo goes" draggable={false} />
-      {!isBare && <Ink url={url} body={body} design={design} at={at} age={age} />}
-      {!isBare && onMove && (
-        <span
-          className="skin-frame"
-          style={{
-            aspectRatio: `${design.width} / ${design.height}`,
-            left: `${at.x * 100}%`,
-            top: `${at.y * 100}%`,
-            width: `${at.width * 100}%`,
-            transform: `translate(-50%, -50%) rotate(${at.angle}deg)`,
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-/* For everyone without two fingers on a screen. */
-export function PlacementSliders<At extends Placement>({ at, onMove }: { at: At; onMove: (at: At) => void }) {
-  return (
-    <div className="sliders">
-      <label>
-        Size
-        <input type="range" min={3} max={150} value={Math.round(at.width * 100)} onChange={(event) => onMove({ ...at, width: Number(event.target.value) / 100 })} />
-      </label>
-      <label>
-        Turn
-        <input type="range" min={-180} max={180} value={Math.round(at.angle)} onChange={(event) => onMove({ ...at, angle: Number(event.target.value) })} />
-      </label>
-    </div>
-  );
-}
-
-const LINES: [NonNullable<Look["line"]>, string][] = [["fine", "Fine line"], ["own", "As drawn"], ["bold", "Bold"]];
-
-function Swatches<Id extends string>({ label, colors, value, onPick }: { label: string; colors: [Id, string, [number, number, number] | null][]; value: Id; onPick: (id: Id) => void }) {
-  return (
-    <fieldset className="swatches">
-      <legend>{label}: <span>{colors.find(([id]) => id === value)?.[1]}</span></legend>
-      {colors.map(([id, name, color]) => (
-        <button key={id} type="button" aria-pressed={value === id} aria-label={name} title={name} style={color ? { background: `rgb(${color.join()})` } : undefined} onClick={() => onPick(id)} />
-      ))}
-    </fieldset>
-  );
-}
-
-function Choices<Id extends string>({ label, options, value, onPick }: { label: string; options: [Id, string][]; value: Id; onPick: (id: Id) => void }) {
-  return (
-    <fieldset className="choices">
-      <legend>{label}</legend>
-      {options.map(([id, name]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onPick(id)}>{name}</button>)}
-    </fieldset>
-  );
-}
-
-/* How the artist will tattoo it. */
-export function LookOptions<At extends Placement & Look>({ at, onMove }: { at: At; onMove: (at: At) => void }) {
-  return (
-    <section className="look" aria-label="Ink and technique">
-      <h3>Ink and technique</h3>
-      <Swatches label="Ink" colors={INKS} value={at.ink ?? "own"} onPick={(ink) => onMove({ ...at, ink })} />
-      <Swatches label="Colour inside" colors={FILLS} value={at.fill ?? "none"} onPick={(fill) => onMove({ ...at, fill })} />
-      <Choices label="Lines" options={LINES} value={at.line ?? "own"} onPick={(line) => onMove({ ...at, line })} />
-      <Choices label="Shading" options={SHADES} value={at.shade ?? "own"} onPick={(shade) => onMove({ ...at, shade })} />
-      {at.shade === "soft" && <small>Adds grey shading inside a line drawing.</small>}
-      {at.shade === "real" && <small>Black and grey. Best with a photo or a pencil drawing on white.</small>}
-      <div className="sliders">
-        <label>
-          Ink strength
-          <input type="range" min={30} max={100} value={Math.round((at.strength ?? STRENGTH) * 100)} onChange={(event) => onMove({ ...at, strength: Number(event.target.value) / 100 })} />
-        </label>
-        <label>
-          Bend around the body
-          <input type="range" min={0} max={100} value={Math.round((at.curve ?? CURVE) * 100)} onChange={(event) => onMove({ ...at, curve: Number(event.target.value) / 100 })} />
-        </label>
+      <div className="skin-view" style={{ transform: `translate(${view.x * 100}%, ${view.y * 100}%) scale(${view.scale})`, ["--zoom" as string]: view.scale }}>
+        <img className="skin-photo" src={url(body.id)} alt="Where the tattoo goes" draggable={false} />
+        {!isBare && layers.map((at, index) => {
+          const design = designOf(at);
+          return design && <Ink key={index} url={url} body={body} design={design} at={at} age={age} zoom={zoom} skins={skins} />;
+        })}
+        {!isBare && onMove && frameOf && frameDesign && (
+          <span
+            className="skin-frame"
+            style={{
+              aspectRatio: `${frameDesign.width} / ${frameDesign.height}`,
+              left: `${frameOf.x * 100}%`,
+              top: `${frameOf.y * 100}%`,
+              width: `${frameOf.width * 100}%`,
+              transform: `translate(-50%, -50%) rotate(${frameOf.angle}deg)`,
+            }}
+          >
+            {["nw", "ne", "sw", "se"].map((corner) => <i key={corner} className={`grip grip--${corner}`} data-handle="size" />)}
+            <i className="grip grip--turn" data-handle="turn"><RotateCw aria-hidden="true" /></i>
+          </span>
+        )}
       </div>
-      <label className="check">
-        <input type="checkbox" checked={at.isFlipped ?? false} onChange={(event) => onMove({ ...at, isFlipped: event.target.checked })} /> Mirror the design
-      </label>
-    </section>
+    </div>
   );
+  if (!canZoom) return picture;
+  return (
+    <div className="skin-box" style={shape}>
+      {picture}
+      <div className="zoom" role="group" aria-label="Zoom">
+        <button type="button" aria-label="Zoom out" title="Zoom out" disabled={view.scale === 1} onClick={() => closer(1 / 1.5)}><Minus size={18} aria-hidden="true" /></button>
+        <button type="button" className="zoom-now" aria-label={`${Math.round(view.scale * 100)}%, show the whole photo`} title="Show the whole photo" onClick={() => setView(WHOLE)}>{Math.round(view.scale * 100)}%</button>
+        <button type="button" aria-label="Zoom in" title="Zoom in" disabled={view.scale >= 6} onClick={() => closer(1.5)}><Plus size={18} aria-hidden="true" /></button>
+      </div>
+    </div>
+  );
+}
+
+function inFrame(frame: HTMLElement, { clientX, clientY }: { clientX: number; clientY: number }) {
+  const { left, top, width, height } = frame.getBoundingClientRect();
+  return { x: (clientX - left) / width, y: (clientY - top) / height };
 }

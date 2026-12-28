@@ -29,7 +29,7 @@ import { jpeg } from "./portfolio.ts";
 
 const MAX_TRIES = 5;
 const MAX_POSTS = 1000;
-const MAX_PHOTOS = { client: 10, artist: 30 };
+const MAX_PHOTOS = { client: 10, artist: 60 };
 const MAX_BYTES = 500_000;
 
 type Side = "artist" | "client";
@@ -56,19 +56,25 @@ const newPhoto = z.object({
   data: jpeg(MAX_BYTES),
 });
 
-const newDesign = placement.extend({
+const ownColor = z.string().regex(/^#[0-9a-f]{6}$/i, "Choose the colour again.");
+/* One drawing or text on the photo. */
+const layer = placement.extend({
+  photoId: z.uuid("Choose the design."),
   curve: share(0, 1).optional(),
   strength: share(0.3, 1).optional(),
   isFlipped: z.boolean().optional(),
-  ink: z.enum(["own", "grey", "black", "red", "blue", "green", "purple", "brown", "white"]).optional(),
-  fill: z.enum(["none", "grey", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"]).optional(),
+  ink: z.enum(["own", "grey", "black", "red", "blue", "green", "purple", "brown", "white"]).or(ownColor).optional(),
+  fill: z.enum(["none", "grey", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"]).or(ownColor).optional(),
   line: z.enum(["own", "fine", "bold"]).optional(),
   shade: z.enum(["own", "soft", "real", "dots", "lines"]).optional(),
+});
+const MAX_MORE = 5;
+const newDesign = layer.extend({
+  more: z.array(layer).max(MAX_MORE, `Use up to ${MAX_MORE + 1} designs and texts on one photo.`).optional(),
   style: z.string().trim().max(40, "Keep the style shorter.").optional(),
   needles: z.string().trim().max(80, "Keep the needles shorter.").optional(),
   sessions: z.number("Enter the number of sessions.").int("Enter whole sessions.").min(1, "Enter at least 1 session.").max(50, "That’s too many sessions.").nullable().optional(),
   hours: z.number("Enter the hours.").min(0.5, "Enter at least half an hour.").max(200, "That’s too many hours.").nullable().optional(),
-  photoId: z.uuid("Choose the design."),
   bodyId: z.uuid().nullable(),
   size: z.string().trim().max(40, "Keep the size shorter."),
   price: z
@@ -432,7 +438,7 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
           .where(inRoom(roomPhotos, place));
         const isThere = (id: string, isDesign: boolean) =>
           photos.some((photo) => photo.id === id && (photo.kind === "design") === isDesign);
-        if (!isThere(design.photoId, true)) throw new HttpError(400, "Choose the design.");
+        if (![design, ...(design.more ?? [])].every(({ photoId }) => isThere(photoId, true))) throw new HttpError(400, "Choose the design.");
         if (design.bodyId && !isThere(design.bodyId, false)) {
           throw new HttpError(409, "That photo was deleted. Choose another one.");
         }
@@ -610,7 +616,7 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
     "/change",
     change(async (tx, place, req) => {
       const { design: number, text, moved } = parse(
-        z.object({ design: postNumber, text: message, moved: placement.nullable() }),
+        z.object({ design: postNumber, text: message, moved: placement.extend({ more: z.array(placement).max(MAX_MORE).optional() }).nullable() }),
         req.body,
       );
       if (!text && !moved) throw new HttpError(400, "Say what should change.");
@@ -620,7 +626,11 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
         kind: "change",
         text,
         about: number,
-        design: moved && { ...design, ...moved },
+        design: moved && {
+          ...design,
+          ...moved,
+          more: design.more?.map((one, at) => ({ ...one, ...moved.more?.[at] })),
+        },
       });
     }),
   );

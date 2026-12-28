@@ -72,12 +72,15 @@ the page is `web/src/pages/Room.tsx` with its parts in `web/src/room/`.
 - Links are signed with `APP_SECRET`. **Changing `APP_SECRET` breaks all links already
   sent.**
 - Photos are private: only the two of them can open one. The artist can delete every
-  photo except designs, and clients can delete their own. At most 10 photos from the client and 30 from the artist
+  photo except designs, and clients can delete their own. At most 10 photos from the client and 60 from the artist
   in each room, about 0.4 MB each, stored like the other photos.
 - Messages and approvals (`room_posts`) can't be changed or deleted by the app.
 - When a client approves a design with a price, the enquiry moves to **Quoted** and
   comes up under **Follow up**, ready to book a date.
 - Placing a design is done in the browser (`web/src/room/OnSkin.tsx`). It costs nothing.
+- One photo holds up to 6 designs and texts (`more` in `RoomDesign`). Text is drawn as a
+  picture first (`web/src/room/Lettering.tsx`), so it is tattooed like any other design.
+- Zoom is in `web/src/room/zoom.ts`. Colours the artist mixes are saved as `#rrggbb`.
 - How ink looks in skin is in `web/src/room/ink.ts`, and the shading styles are in
   `web/src/room/look.ts`. The numbers for black, grey and colour were measured on a photo
   of a real tattoo.

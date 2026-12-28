@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Image, Platform, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 
-import { loginHeader, roomPhotoUrl, type Design, type RoomPhoto } from "../api";
+import { loginHeader, roomPhotoUrl, type Design, type Layer, type RoomPhoto } from "../api";
 import { color } from "../theme";
 
 /* A browser can't send the login with a picture, so there it is loaded first. */
@@ -47,36 +47,42 @@ export function RoomPicture({ enquiryId, photo, width, label }: { enquiryId: str
 /* What the website can do with a design and this app only names. */
 function extras({ ink, fill }: Design) {
   return [
-    ink && ink !== "own" && `${ink} ink`,
-    fill && fill !== "none" && `${fill} fill`,
+    ink && ink !== "own" && `${ink.startsWith("#") ? "own colour" : ink} ink`,
+    fill && fill !== "none" && `${fill.startsWith("#") ? "own colour" : fill} fill`,
   ].filter(Boolean).join(", ");
+}
+
+function Tattoo({ enquiryId, photos, at, box }: { enquiryId: string; photos: RoomPhoto[]; at: Layer; box: { width: number; height: number } }) {
+  const design = photos.find(({ id }) => id === at.photoId);
+  const ink = useRoomPhoto(enquiryId, design?.id);
+  if (!design || !ink) return null;
+  const tattoo = shape(design, at.width * box.width);
+  return (
+    <Image
+      source={ink}
+      style={[
+        styles.ink,
+        tattoo,
+        { left: at.x * box.width - tattoo.width / 2, top: at.y * box.height - tattoo.height / 2, transform: [{ rotate: `${at.angle}deg` }, { scaleX: at.isFlipped ? -1 : 1 }] },
+      ]}
+    />
+  );
 }
 
 /* The design on the client's photo. The website also bends it around the arm. */
 export function OnSkin({ enquiryId, photos, at, width }: { enquiryId: string; photos: RoomPhoto[]; at: Design; width: number }) {
   const design = photos.find(({ id }) => id === at.photoId);
   const body = photos.find(({ id }) => id === at.bodyId);
-  const ink = useRoomPhoto(enquiryId, design?.id);
   const skin = useRoomPhoto(enquiryId, body?.id);
   if (!design) return null;
   if (!body) return <RoomPicture enquiryId={enquiryId} photo={design} width={width} label="The design" />;
   const box = shape(body, width);
-  const tattoo = shape(design, at.width * width);
   const more = extras(at);
   return (
     <>
       <View accessible accessibilityLabel="The design on the client’s photo" style={[styles.photo, styles.skin, box]}>
         {skin && <Image source={skin} style={StyleSheet.absoluteFill} />}
-        {skin && ink && (
-          <Image
-            source={ink}
-            style={[
-              styles.ink,
-              tattoo,
-              { left: at.x * box.width - tattoo.width / 2, top: at.y * box.height - tattoo.height / 2, transform: [{ rotate: `${at.angle}deg` }, { scaleX: at.isFlipped ? -1 : 1 }] },
-            ]}
-          />
-        )}
+        {skin && [at, ...(at.more ?? [])].map((one, index) => <Tattoo key={index} enquiryId={enquiryId} photos={photos} at={one} box={box} />)}
       </View>
       {more !== "" && <Text style={styles.more}>On the website: {more}</Text>}
     </>

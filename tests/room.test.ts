@@ -6,6 +6,7 @@ import { readRoomToken, roomToken } from "../server/secrets.ts";
 import { cleanPaper } from "../web/src/photo.ts";
 import { findBody, findLimb, paintInk, settle } from "../web/src/room/ink.ts";
 import { FILLS, INKS, redraw, SHADES } from "../web/src/room/look.ts";
+import { onPhoto, pan, WHOLE, zoomAt } from "../web/src/room/zoom.ts";
 import { startApp, tattooRequest } from "./helpers.ts";
 
 let app: Awaited<ReturnType<typeof startApp>>;
@@ -480,4 +481,57 @@ test("the ink and the details of the work are saved with the design", async () =
 
   const { isGrey, ink } = withInk({ ...design, ink: undefined, isGrey: true }) as any;
   assert.deepEqual([isGrey, ink], [undefined, "grey"], "an older black and grey design stays grey");
+});
+
+test("several designs lie on one photo, in the artist's own colours", async () => {
+  const { client, link, desk } = await newRoom({ phone: "9000000071" });
+  const add = async () => (await asha.send("POST", `${desk}/photos`, photo("design"))).data.added as string;
+  const [text, moon] = [await add(), await add()];
+  const more = [{ ...place, photoId: text, ink: "#c2185b" }, { ...place, x: 0.2, photoId: moon, fill: "#00aa99" }];
+  const design = await sendDesign(desk, { ink: "#102030", more });
+  const seen = (await client("GET", link)).data.posts.at(-1).design;
+  assert.equal(seen.ink, "#102030");
+  assert.deepEqual(seen.more.map((one: any) => [one.photoId, one.ink ?? one.fill]), [[text, "#c2185b"], [moon, "#00aa99"]]);
+
+  // The client moves one of them. The colours and pictures stay.
+  const moved = { ...place, more: [{ ...place, y: 0.9 }, { ...place, x: 0.2, ink: "red", photoId: text }] };
+  const changed = (await client("POST", `${link}/change`, { design, text: "", moved })).data.posts.at(-1).design;
+  assert.deepEqual(changed.more.map((one: any) => [one.photoId, one.x, one.y, one.ink]), [[text, 0.5, 0.9, "#c2185b"], [moon, 0.2, 0.4, undefined]]);
+
+  const send = (change: object) => asha.send("POST", `${desk}/designs`, { ...place, photoId: text, bodyId: null, size: "", price: null, text: "", ...change });
+  const body = (await asha.send("POST", `${desk}/photos`, photo("body"))).data.added;
+  assert.equal((await send({ more: [{ ...place, photoId: body }] })).status, 400, "a body photo is no design");
+  assert.equal((await send({ more: Array(6).fill({ ...place, photoId: text }) })).status, 400, "too many");
+  for (const ink of ["#12345", "url(x)", "#12345g", "pinkish"]) assert.equal((await send({ ink })).status, 400, ink);
+});
+
+test("own colours are used, and very light ones become white ink", () => {
+  const [width, height] = [60, 60];
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  for (let at = 0; at < width * height; at += 1) {
+    const [x, y] = [at % width, Math.floor(at / width)];
+    const isLine = Math.max(Math.abs(x - 30), Math.abs(y - 30)) <= 18 && Math.max(Math.abs(x - 30), Math.abs(y - 30)) >= 15;
+    if (isLine) data.fill(0, at * 4, at * 4 + 3);
+  }
+  const drawing = { data, width, height };
+  const [line, middle] = [(30 * width + 13) * 4, (30 * width + 30) * 4];
+  const own = redraw(drawing, { ink: "#1060c0", fill: "#ffc0cb" }, 0).color.data;
+  assert.deepEqual([...redraw(drawing, { ink: "#1060c0" }, 0).color.data.slice(line, line + 3)], [16, 96, 192]);
+  assert.ok(own[middle]! > own[middle + 1]! + 15, "pink inside");
+  const light = redraw(drawing, { fill: "#fffff0" }, 0);
+  assert.equal(light.color.data[middle], 255);
+  assert.ok(light.pale!.data[middle]! < 160, "white ink inside");
+  assert.equal(light.pale!.data[line], 255, "but not over the lines");
+  assert.ok(redraw(drawing, { ink: "#ffffff" }, 0).pale!.data[line]! < 5);
+});
+
+test("zoom keeps the point under the finger, and the photo in its frame", () => {
+  const point = { x: 0.7, y: 0.3 };
+  const near = zoomAt(WHOLE, point, 3);
+  assert.equal(near.scale, 3);
+  const same = onPhoto(near, point);
+  assert.ok(Math.abs(same.x - 0.7) < 1e-9 && Math.abs(same.y - 0.3) < 1e-9);
+  assert.deepEqual(zoomAt(near, { x: 0.1, y: 0.9 }, 0.01), WHOLE);
+  assert.equal(zoomAt(near, point, 100).scale, 6);
+  assert.deepEqual(pan(near, 9, -9), { scale: 3, x: 0, y: -2 });
 });
