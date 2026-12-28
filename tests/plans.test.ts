@@ -8,7 +8,8 @@ import { finishPage, startApp } from "./helpers.ts";
 /* ---------- A small Razorpay with subscriptions ---------- */
 
 interface Sub { id: string; status: string; plan_id: string; start_at?: number; charge_at: number | null; total_count: number }
-const orders = new Map<string, { amount: number; items: object[] }>();
+const links = new Map<string, { amount: number; status: string; amount_paid: number; payments: object[] | null }>();
+const idOf = (data: { url: string }) => data.url.split("/").pop()!;
 const plans = new Map<string, { period: string; item: { amount: number } }>();
 const subs = new Map<string, Sub>();
 const invoices = new Map<string, object[]>();
@@ -28,12 +29,13 @@ globalThis.fetch = async (input, init) => {
   const body = init?.body ? JSON.parse(String(init.body)) : undefined;
   const no = () => Response.json({ error: { description: "The id provided does not exist" } }, { status: 400 });
   count += 1;
-  if (thing === "orders" && !id) {
-    if (!body) return Response.json({ items: [] });
-    orders.set(`order_${count}`, { amount: body.amount, items: [] });
-    return Response.json({ id: `order_${count}` });
+  if (thing === "orders") return Response.json({ items: [] });
+  if (thing === "payment_links" && !id) {
+    const link = { id: `plink_${count}`, short_url: `https://rzp.io/i/plink_${count}`, status: "created", amount: body.amount, amount_paid: 0, currency: "INR", payments: null };
+    links.set(link.id, link);
+    return Response.json(link);
   }
-  if (thing === "orders") return Response.json({ items: orders.get(id!)!.items });
+  if (thing === "payment_links") return Response.json(links.get(id!));
   // Keys of another Razorpay account don't know these subscriptions.
   const isOther = Buffer.from(new Headers(init?.headers).get("Authorization")!.slice(6), "base64").toString().includes("Other");
   if (!hasSubscriptions || (isOther && id)) return no();
@@ -44,7 +46,7 @@ globalThis.fetch = async (input, init) => {
   if (thing === "plans") return plans.has(id!) ? Response.json({ id }) : no();
   if (thing === "invoices") return Response.json({ items: invoices.get(url.searchParams.get("subscription_id")!) ?? [] });
   if (thing === "subscriptions" && !id) {
-    const sub = { id: `sub_${count}`, status: "created", charge_at: body.start_at ?? null, ...body };
+    const sub = { id: `sub_${count}`, short_url: `https://rzp.io/i/sub_${count}`, status: "created", charge_at: body.start_at ?? null, ...body };
     subs.set(sub.id, sub);
     return Response.json(sub);
   }
@@ -82,12 +84,11 @@ const inAdmin = async (name: string) => (await adminPage()).artists.find((artist
 
 test("a yearly plan costs its own price and gives twelve months", async () => {
   assert.equal((await kabir.send("POST", "/plan/pay", { plan: "week" })).status, 400);
-  const { order } = (await kabir.send("POST", "/plan/pay", { plan: "year" })).data;
-  assert.equal(order.amountPaise, 499000);
-  const { items } = orders.get(order.orderId)!;
-  items.push({ id: "pay_small", status: "captured", amount: 49900, currency: "INR" }); // Only a month's price
+  const link = links.get(idOf((await kabir.send("POST", "/plan/pay", { plan: "year" })).data))!;
+  assert.equal(link.amount, 499000);
+  Object.assign(link, { status: "paid", amount_paid: 49900 }); // Only a month's price
   assert.equal((await planOf(kabir)).plan.state, "trial");
-  items.push({ id: "pay_year", status: "captured", amount: 499000, currency: "INR" });
+  Object.assign(link, { amount_paid: 499000, payments: [{ payment_id: "pay_year" }] });
   const page = await planOf(kabir);
   assert.equal(page.plan.state, "paid");
   assert.ok(days(page.plan.until) > 375 && days(page.plan.until) < 385); // With the 15 free days
@@ -96,8 +97,8 @@ test("a yearly plan costs its own price and gives twelve months", async () => {
 });
 
 test("automatic payment starts after the free days, and gives nothing before money arrives", async () => {
-  const { order } = (await asha.send("POST", "/plan/pay", { plan: "month", isAutomatic: true })).data;
-  const sub = subs.get(order.subscriptionId)!;
+  const { data } = await asha.send("POST", "/plan/pay", { plan: "month", isAutomatic: true });
+  const sub = subs.get(idOf(data))!;
   assert.ok(Math.abs(days(new Date(sub.start_at! * 1000).toISOString()) - 15) < 0.1);
   assert.equal(plans.get(sub.plan_id)!.period, "monthly");
   assert.equal(plans.get(sub.plan_id)!.item.amount, 49900);
@@ -110,7 +111,7 @@ test("automatic payment starts after the free days, and gives nothing before mon
   assert.equal(payments.length, 0);
   assert.equal((await kabir.send("GET", "/me")).data.plan.autopay, null);
   // No second payment next to it.
-  assert.equal((await asha.send("POST", "/plan/pay", { plan: "year" })).data.order, undefined);
+  assert.equal((await asha.send("POST", "/plan/pay", { plan: "year" })).data.url, undefined);
 });
 
 test("each automatic payment adds one month, once, also without the artist", async () => {
@@ -150,7 +151,7 @@ test("the artist stops it, and keeps the days that are paid", async () => {
 
 test("turned on in two windows: only one goes on", async () => {
   const both = [await meera.send("POST", "/plan/pay", { isAutomatic: true }), await meera.send("POST", "/plan/pay", { plan: "year", isAutomatic: true })];
-  const [first, second] = both.map(({ data }) => subs.get(data.order.subscriptionId)!);
+  const [first, second] = both.map(({ data }) => subs.get(idOf(data))!);
   first!.status = second!.status = "authenticated";
   assert.equal((await planOf(meera)).plan.autopay.plan, "month");
   assert.deepEqual([first!.status, second!.status], ["authenticated", "cancelled"]);
@@ -164,8 +165,8 @@ test("blocking an artist, or removing the keys, stops automatic payments", async
   assert.equal(live(), 0);
   await owner("POST", `/admin/artists/${id}`, { action: "unblock" });
   await meera.send("POST", "/auth/login", { phone: "9800000003", password: "correct-horse" });
-  const { order } = (await meera.send("POST", "/plan/pay", { isAutomatic: true })).data;
-  subs.get(order.subscriptionId)!.status = "authenticated";
+  const { data } = await meera.send("POST", "/plan/pay", { isAutomatic: true });
+  subs.get(idOf(data))!.status = "authenticated";
   await planOf(meera);
   assert.equal(live(), 1);
   assert.equal((await owner("DELETE", "/admin/keys")).status, 200);
@@ -173,8 +174,8 @@ test("blocking an artist, or removing the keys, stops automatic payments", async
 });
 
 test("keys of another Razorpay account stop the old automatic payments, new keys of the same one don’t", async () => {
-  const { order } = (await meera.send("POST", "/plan/pay", { isAutomatic: true })).data;
-  const sub = subs.get(order.subscriptionId)!;
+  const { data } = await meera.send("POST", "/plan/pay", { isAutomatic: true });
+  const sub = subs.get(idOf(data))!;
   sub.status = "authenticated";
   await planOf(meera);
   assert.equal((await owner("POST", "/admin/keys", { keyId: "rzp_test_Fresh12345", keySecret: "freshSecret123" })).status, 200);
@@ -235,8 +236,8 @@ test("reminders go out three days and one day before, and after the end, once ea
 });
 
 test("nobody with automatic payment is reminded", async () => {
-  const { order } = (await asha.send("POST", "/plan/pay", { isAutomatic: true })).data;
-  subs.get(order.subscriptionId)!.status = "authenticated";
+  const { data } = await asha.send("POST", "/plan/pay", { isAutomatic: true });
+  subs.get(idOf(data))!.status = "authenticated";
   await planOf(asha);
   const noon = new Date();
   noon.setUTCHours(6, 30);

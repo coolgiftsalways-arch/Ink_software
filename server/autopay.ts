@@ -22,6 +22,7 @@ const isUnknown = (error: unknown) => error instanceof RazorpayError && [400, 40
 interface Subscription {
   id: string;
   status: string;
+  short_url: string; // Razorpay's page to agree on
   charge_at: number | null; // In seconds
 }
 interface Invoice {
@@ -59,17 +60,17 @@ export async function startAutopay(db: Database, keys: Keys, studioId: string, p
   const { until } = planState(await readPlan(db, studioId));
   // Days that are free or paid already are never lost: the first payment comes after them.
   const startsAt = until.getTime() > Date.now() + DAY_MS ? until : null;
-  const { id, planId } = await ask(
+  const { id, planId, url } = await ask(
     (async () => {
       const planId = await razorpayPlan(db, keys, plan);
-      const { id } = await razorpay<Subscription>(keys, "/subscriptions", {
+      const { id, short_url } = await razorpay<Subscription>(keys, "/subscriptions", {
         plan_id: planId,
         total_count: plan === "year" ? YEARS : YEARS * 12,
         customer_notify: true,
         ...(startsAt && { start_at: Math.floor(startsAt.getTime() / 1000) }),
         notes: { studio: studioId },
       });
-      return { id, planId };
+      return { id, planId, url: short_url };
     })().catch((error: unknown) => {
       if (!isUnknown(error)) throw error;
       // Subscriptions have to be turned on in the Razorpay account.
@@ -81,7 +82,7 @@ export async function startAutopay(db: Database, keys: Keys, studioId: string, p
   await withStudio(db, studioId, (tx) =>
     tx.insert(autopays).values({ subscriptionId: id, studioId, mode: modeOf(keys), razorpayPlanId: planId, plan, amountPaise, nextChargeAt: startsAt }),
   );
-  return { subscriptionId: id, keyId: keys.keyId, amountPaise, startsAt };
+  return url;
 }
 
 /* Asks Razorpay about this artist's subscriptions, and adds what was paid. */

@@ -64,9 +64,9 @@ export function planRoutes(db: Database, config: Config) {
     // Nobody pays twice because the first answer got lost.
     if ((await check(studioId, userId)) || (await liveAutopay(db, keys, studioId))) return void res.json(await read(studioId));
     const [user] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, userId));
-    // With their number filled in, the window opens right at the QR code and the UPI apps.
-    const order = isAutomatic ? await startAutopay(db, keys, studioId, plan) : await startPayment(db, keys, studioId, plan);
-    res.status(201).json({ order: { ...order, phone: user!.phone } });
+    // Both are pages at Razorpay. Nothing of the payment happens on our own site.
+    const url = isAutomatic ? await startAutopay(db, keys, studioId, plan) : await startPayment(db, keys, studioId, plan, user!.phone);
+    res.status(201).json({ url });
   });
 
   router.post("/stop", limiter(20, 60), async (req, res) => {

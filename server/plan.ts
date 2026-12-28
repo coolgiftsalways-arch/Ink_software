@@ -120,7 +120,34 @@ export async function checkKeys(keys: Keys) {
   );
 }
 
-/* The finished payment of an order, if there is one. */
+/* A page at Razorpay with the QR code, the UPI apps and cards. */
+interface PayLink {
+  id: string;
+  short_url: string;
+  status: string; // "paid" only when the whole amount is there
+  amount: number;
+  amount_paid: number;
+  currency: string;
+  payments: { payment_id?: string }[] | { payment_id?: string } | null;
+}
+const isLink = (id: string) => id.startsWith("plink_");
+const LINK_MS = DAY_MS; // How long a link can be paid
+
+/* Undefined if these keys don't know the link: it was made with other ones. */
+const readLink = (keys: Keys, id: string) =>
+  razorpay<PayLink>(keys, `/payment_links/${id}`).catch((error: unknown) => {
+    if (error instanceof RazorpayError && [400, 404].includes(error.status)) return undefined;
+    throw error;
+  });
+
+async function findPaidLink(keys: Keys, id: string, amount: number) {
+  const link = await readLink(keys, id);
+  if (link?.status !== "paid" || link.amount_paid !== amount || link.currency !== "INR") return undefined;
+  return { id: [link.payments].flat()[0]?.payment_id ?? id };
+}
+
+/* The finished payment of an order, if there is one. Orders were used before
+   links; one can still be open for a few days. */
 async function findPaid(keys: Keys, orderId: string, amount: number) {
   const read = async () => (await razorpay<{ items: Paid[] }>(keys, `/orders/${orderId}/payments`)).items;
   const matches = (status: string) => (paid: Paid) =>
@@ -159,7 +186,7 @@ export async function settle(db: Database, config: Config, studioId: string, use
   );
   let isPaid = false;
   for (const { id, orderId, amountPaise, plan } of open) {
-    const paid = await ask(findPaid(keys, orderId, amountPaise));
+    const paid = await ask((isLink(orderId) ? findPaidLink : findPaid)(keys, orderId, amountPaise));
     if (!paid) continue;
     isPaid = true;
     await withStudio(db, studioId, async (tx) => {
@@ -177,15 +204,42 @@ export async function settle(db: Database, config: Config, studioId: string, use
   return isPaid;
 }
 
-export async function startPayment(db: Database, keys: Keys, studioId: string, plan: PlanName) {
-  const amountPaise = PLANS[plan].pricePaise;
-  const order = await ask(
-    razorpay<{ id: string }>(keys, "/orders", {
+/* Gives the address of the page to pay on. */
+export async function startPayment(db: Database, keys: Keys, studioId: string, plan: PlanName, phone: string) {
+  const { pricePaise: amountPaise, name } = PLANS[plan];
+  // The same link again while it's open, so nobody pays two of them.
+  const open = await withStudio(db, studioId, (tx) =>
+    tx
+      .select({ id: payments.orderId })
+      .from(payments)
+      .where(
+        and(
+          eq(payments.studioId, studioId),
+          eq(payments.plan, plan),
+          eq(payments.amountPaise, amountPaise),
+          isNull(payments.paidAt),
+          gt(payments.createdAt, new Date(Date.now() - LINK_MS / 2)),
+        ),
+      )
+      .orderBy(desc(payments.createdAt))
+      .limit(3),
+  );
+  for (const { id } of open) {
+    const link = isLink(id) ? await ask(readLink(keys, id)) : undefined;
+    if (link?.status === "created") return link.short_url;
+  }
+  const link = await ask(
+    razorpay<PayLink>(keys, "/payment_links", {
       amount: amountPaise,
       currency: "INR",
-      receipt: studioId, // 36 characters, the most is 40
+      description: `Ink Studio, ${name}`,
+      customer: { contact: `+${phone}` },
+      notify: { sms: false, email: false },
+      reminder_enable: false,
+      expire_by: Math.floor((Date.now() + LINK_MS) / 1000),
+      notes: { studio: studioId },
     }),
   );
-  await withStudio(db, studioId, (tx) => tx.insert(payments).values({ studioId, orderId: order.id, amountPaise, plan }));
-  return { orderId: order.id, keyId: keys.keyId, amountPaise };
+  await withStudio(db, studioId, (tx) => tx.insert(payments).values({ studioId, orderId: link.id, amountPaise, plan }));
+  return link.short_url;
 }

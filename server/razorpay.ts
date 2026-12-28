@@ -44,7 +44,7 @@ export async function testKeys(keys: Keys) {
     }
   };
   const [once, automatic] = await Promise.all([
-    look("/orders", "Check in Razorpay if your account is activated."),
+    look("/payment_links", "Check in Razorpay if Payment Links work in your account."),
     look("/subscriptions", "Turn on Subscriptions in Razorpay."),
   ]);
   return { once, automatic };

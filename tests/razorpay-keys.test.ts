@@ -7,8 +7,8 @@ import { startApp } from "./helpers.ts";
 const realFetch = globalThis.fetch;
 const TEST = { keyId: "rzp_test_Abc12345", keySecret: "testSecret123456" };
 const LIVE = { keyId: "rzp_live_Abc12345", keySecret: "liveSecret123456" };
-const paid = new Map<string, { id: string; status: string; amount: number; currency: string }[]>(); // Per order
-const ownerOf = new Map<string, string>(); // Which key made an order
+const links = new Map<string, object>();
+const ownerOf = new Map<string, string>(); // Which key made a link
 let isDown = false;
 globalThis.fetch = async (input, init) => {
   const url = String(input);
@@ -19,16 +19,16 @@ globalThis.fetch = async (input, init) => {
     return Response.json({ error: { description: "Authentication failed" } }, { status: 401 });
   }
   if (new URL(url).pathname === "/v1/subscriptions") return Response.json({ error: { description: "Not enabled" } }, { status: 400 });
-  const order = new URL(url).pathname.split("/")[3];
-  if (order) {
-    if (ownerOf.get(order) !== id) return Response.json({ error: { description: "The id provided does not exist" } }, { status: 400 });
-    return Response.json({ items: paid.get(order) });
+  const linkId = new URL(url).pathname.split("/")[3];
+  if (linkId) {
+    if (ownerOf.get(linkId) !== id) return Response.json({ error: { description: "The id provided does not exist" } }, { status: 400 });
+    return Response.json(links.get(linkId));
   }
   if (init?.method !== "POST") return Response.json({ items: [] });
-  const made = `order_${ownerOf.size + 1}`;
+  const made = `plink_${ownerOf.size + 1}`;
   ownerOf.set(made, id!);
-  paid.set(made, []);
-  return Response.json({ id: made });
+  links.set(made, { id: made, short_url: `https://rzp.io/i/${made}`, status: "created", currency: "INR", contact: JSON.parse(String(init.body)).customer.contact });
+  return Response.json(links.get(made));
 };
 
 const admin = { email: "owner@example.com", password: "a long password" };
@@ -83,19 +83,20 @@ test("the secret is encrypted, and no browser gets it back", async () => {
   assert.ok(!JSON.stringify(rows).includes(TEST.keySecret));
 });
 
-test("after a switch to live keys, an old test order doesn't stop a real payment", async () => {
-  const first = (await asha.send("POST", "/plan/pay")).data.order;
-  assert.equal(first.keyId, TEST.keyId);
-  assert.equal(first.phone, "919800000001");
+test("after a switch to live keys, an old test link doesn't stop a real payment", async () => {
+  const first = (await asha.send("POST", "/plan/pay")).data;
+  const idOf = (page: { url: string }) => page.url.split("/").pop()!;
+  assert.equal(ownerOf.get(idOf(first)), TEST.keyId);
+  assert.equal((links.get(idOf(first)) as { contact: string }).contact, "+919800000001");
   assert.ok(!JSON.stringify(first).includes(TEST.keySecret));
 
   assert.equal((await owner("POST", "/admin/keys", LIVE)).data.setup.payments, "on");
   const { status, data } = await asha.send("POST", "/plan/pay");
   assert.equal(status, 201);
-  assert.equal(data.order.keyId, LIVE.keyId);
+  assert.equal(ownerOf.get(idOf(data)), LIVE.keyId);
   assert.equal((await asha.send("POST", "/plan/check")).data.plan.state, "trial");
 
-  paid.get(data.order.orderId)!.push({ id: "pay_1", status: "captured", amount: 49900, currency: "INR" });
+  Object.assign(links.get(idOf(data))!, { status: "paid", amount_paid: 49900, payments: [{ payment_id: "pay_1" }] });
   const checked = (await asha.send("POST", "/plan/check")).data;
   assert.equal(checked.plan.state, "paid");
   assert.equal(checked.payments.length, 1);

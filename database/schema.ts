@@ -501,7 +501,7 @@ export const payments = pgTable(
     studioId: uuid("studio_id")
       .notNull()
       .references(() => studios.id, { onDelete: "cascade" }),
-    orderId: text("order_id").notNull().unique(), // Razorpay's
+    orderId: text("order_id").notNull().unique(), // Razorpay's payment link, or an order
     paymentId: text("payment_id").unique(),
     amountPaise: integer("amount_paise").notNull(),
     paidAt: timestamp("paid_at", { withTimezone: true }), // Empty: not finished

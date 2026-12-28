@@ -10,7 +10,11 @@ import { indiaDay } from "../server/time.ts";
 import { booking, finishPage, startApp, tattooRequest } from "./helpers.ts";
 
 const realFetch = globalThis.fetch;
-/* A small Razorpay: orders, and what was paid for them. */
+/* A small Razorpay: payment links, and orders from before there were links. */
+interface Link { id: string; short_url: string; status: string; amount: number; amount_paid: number; currency: string; payments: { payment_id: string }[] | null }
+const links = new Map<string, Link>();
+const payLink = (url: string, payment: string, amount = 49900, status = "paid") =>
+  Object.assign([...links.values()].find((link) => link.short_url === url)!, { status, amount_paid: amount, payments: [{ payment_id: payment }] });
 const orders = new Map<string, { id: string; status: string; amount: number; currency: string }[]>();
 let captures = 0;
 let isDown = false;
@@ -20,13 +24,15 @@ globalThis.fetch = async (input, init) => {
   assert.equal(new Headers(init?.headers).get("Authorization"), `Basic ${btoa("rzp_test_1:secret")}`);
   if (isDown) return Response.json({ error: { description: "down" } }, { status: 500 });
   const [, thing, id, action] = new URL(url).pathname.replace("/v1", "").split("/");
-  if (thing === "orders" && !id) {
+  if (thing === "payment_links" && !id) {
     const body = JSON.parse(String(init!.body));
     assert.equal(body.amount, 49900);
-    const order = `order_${orders.size + 1}`;
-    orders.set(order, []);
-    return Response.json({ id: order });
+    assert.deepEqual(body.notify, { sms: false, email: false });
+    const made = `plink_${links.size + 1}`;
+    links.set(made, { id: made, short_url: `https://rzp.io/i/${made}`, status: "created", amount: body.amount, amount_paid: 0, currency: "INR", payments: null });
+    return Response.json(links.get(made));
   }
+  if (thing === "payment_links") return Response.json(links.get(id!));
   if (thing === "orders") return Response.json({ items: orders.get(id!) });
   const paid = [...orders.values()].flat().find((item) => item.id === id)!;
   assert.equal(action, "capture");
@@ -99,34 +105,44 @@ test("after the trial an artist can read, chat and delete, but not go on", async
 
 test("a payment adds one month, once, and only if Razorpay has the money", async () => {
   const { data } = await asha.send("POST", "/plan/pay");
-  assert.equal(data.order.keyId, "rzp_test_1");
-  assert.ok(!JSON.stringify(data).includes("secret"));
+  assert.deepEqual(Object.keys(data), ["url"]); // Razorpay's page, and no keys
+  assert.match(data.url, /^https:\/\/rzp\.io\//);
   assert.equal((await asha.send("POST", "/plan/check")).data.plan.state, "over");
+  // Tapping again opens the same page, so nobody pays two of them.
+  assert.equal((await asha.send("POST", "/plan/pay")).data.url, data.url);
 
-  const paid = { id: "pay_1", status: "failed", amount: 49900, currency: "INR" };
-  orders.get(data.order.orderId)!.push(paid);
+  payLink(data.url, "pay_1", 49900, "expired");
   assert.equal((await asha.send("POST", "/plan/check")).data.plan.state, "over");
-  Object.assign(paid, { status: "captured", amount: 100 }); // Not the whole price
+  payLink(data.url, "pay_1", 100); // Not the whole price
   assert.equal((await asha.send("POST", "/plan/check")).data.plan.state, "over");
-  Object.assign(paid, { status: "authorized", amount: 49900 });
+  payLink(data.url, "pay_1");
 
   const both = await Promise.all([asha.send("POST", "/plan/check"), asha.send("POST", "/plan/check")]);
-  assert.ok(captures >= 1);
   for (const { data: now } of both) assert.equal(now.plan.state, "paid");
   const { plan, payments } = (await asha.send("GET", "/plan")).data;
   assert.ok(days(plan.until) > 27 && days(plan.until) < 32);
   assert.equal(payments.length, 1);
+  assert.equal(payments[0].paymentId, "pay_1");
   assert.equal((await kabir.send("GET", "/plan")).data.payments.length, 0);
   assert.equal((await asha.send("PUT", "/studio/deposit", { upiId: "", amount: null })).status, 200);
 });
 
 test("paying again after a lost answer uses the money that arrived", async () => {
   const { data } = await kabir.send("POST", "/plan/pay");
-  orders.get(data.order.orderId)!.push({ id: "pay_2", status: "captured", amount: 49900, currency: "INR" });
+  payLink(data.url, "pay_2");
   const again = await kabir.send("POST", "/plan/pay");
-  assert.equal(again.data.order, undefined);
+  assert.equal(again.data.url, undefined);
   assert.equal(again.data.plan.state, "paid");
   assert.ok(days(again.data.plan.until) > 42); // The free days are not lost
+});
+
+test("a payment from before there were links still counts", async () => {
+  orders.set("order_old", [{ id: "pay_old", status: "authorized", amount: 49900, currency: "INR" }]);
+  const { rows } = await app.pglite.query<{ id: string }>("SELECT id FROM studios WHERE name = 'Kabir Tattoo'");
+  await app.pglite.exec(`BEGIN; SELECT set_config('app.studio_id', '${rows[0]!.id}', true);
+    INSERT INTO payments (studio_id, order_id, amount_paise, plan) VALUES ('${rows[0]!.id}', 'order_old', 49900, 'month'); COMMIT`);
+  assert.equal((await kabir.send("POST", "/plan/check")).data.payments.length, 2);
+  assert.equal(captures, 1);
 });
 
 test("when Razorpay is down, the plan page still opens", async () => {

@@ -161,6 +161,8 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
   everything is free. Keys that start with `rzp_test_` never move real money.
 - Artists choose a month or a year, and pay once or automatically. The server asks
   Razorpay itself whether the money arrived (`server/plan.ts`).
+- Artists pay on Razorpay's own page (a payment link), never in a window on this site. The plan
+  page opens it in a new tab and sees by itself when the money arrived.
 - Automatic payment uses Razorpay Subscriptions (UPI AutoPay or a card). Turn on
   Subscriptions in the Razorpay dashboard first, otherwise artists are asked to pay once.
   The live site asks Razorpay every hour what was paid (`server/autopay.ts`). Blocking an

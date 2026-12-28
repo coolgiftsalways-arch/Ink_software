@@ -9,62 +9,9 @@ interface PlanPage {
   plan: Plan;
   payments: { id: string; plan: PlanName; paymentId: string; amountPaise: number; paidAt: string }[];
 }
-interface Order {
-  orderId?: string;
-  subscriptionId?: string; // Instead of an order: automatic payment
-  keyId: string;
-  amountPaise: number;
-  phone: string;
-}
-
 export const PLAN_NAMES = { month: "monthly plan", year: "yearly plan" } as const;
-const CHECKOUT = "https://checkout.razorpay.com/v1/checkout.js";
-let loading: Promise<void> | undefined;
-
-/* Razorpay's own payment window. Loaded only when somebody wants to pay. */
-const loadCheckout = () =>
-  (loading ??= new Promise<void>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = CHECKOUT;
-    script.onload = () => resolve();
-    script.onerror = () => {
-      loading = undefined;
-      script.remove();
-      reject(new Error("The payment window didn’t open. Check your internet, and turn off an ad blocker for this page."));
-    };
-    document.head.append(script);
-  }));
-
-const UPI_FIRST = {
-  display: {
-    blocks: { upi: { name: "Scan the QR code, or use a UPI app", instruments: [{ method: "upi" }] } },
-    sequence: ["block.upi"],
-    preferences: { show_default_blocks: true }, // Cards and net banking below
-  },
-};
-
-/* UPI comes first: a QR code to scan on a computer, the UPI apps on a phone.
-   Resolves when the window closes: true after a payment. */
-function payIn(order: Order, name: string, plan: PlanName) {
-  return new Promise<boolean>((resolve) => {
-    const Razorpay = (window as unknown as { Razorpay: new (options: object) => { open: () => void } }).Razorpay;
-    new Razorpay({
-      key: order.keyId,
-      ...(order.subscriptionId
-        ? { subscription_id: order.subscriptionId }
-        : { order_id: order.orderId, amount: order.amountPaise, currency: "INR", config: UPI_FIRST }),
-      name: "Ink Convention",
-      description: `Ink Studio, ${PLAN_NAMES[plan]}`,
-      prefill: { name, contact: `+${order.phone}`, method: "upi" },
-      remember_customer: false,
-      theme: { color: "#12161d" },
-      handler: () => resolve(true),
-      modal: { ondismiss: () => resolve(false), escape: false, backdropclose: false },
-    }).open();
-  });
-}
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const LOOK_MS = 6000; // How often the page asks if the money arrived
+const LOOK_FOR_MS = 20 * 60_000;
 
 export const planText = ({ state, until }: Plan) =>
   state === "over"
@@ -76,12 +23,13 @@ export const planText = ({ state, until }: Plan) =>
 export const daysLeft = ({ until }: Pick<Plan, "until">) => Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 86_400_000));
 
 export function PlanCard() {
-  const { studio, setPlan } = useStudio();
+  const { setPlan } = useStudio();
   const [page, setPage] = useState<PlanPage>();
   const [wanted, setWanted] = useState<PlanName>("month");
-  const [busy, setBusy] = useState<"" | "auto" | "once" | "stop">("");
+  const [busy, setBusy] = useState<"" | "auto" | "once" | "stop" | "check">("");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [waiting, setWaiting] = useState<{ url: string; isAutomatic: boolean; before: number }>();
 
   const show = useCallback((fresh: PlanPage) => {
     setPage(fresh);
@@ -92,7 +40,7 @@ export function PlanCard() {
     api<PlanPage>("/plan").then(show).catch((loadError: Error) => setError(loadError.message));
   }, [show]);
 
-  async function run(what: "auto" | "once" | "stop", action: () => Promise<void>) {
+  async function run(what: "auto" | "once" | "stop" | "check", action: () => Promise<void>) {
     setBusy(what);
     setError("");
     setNote("");
@@ -105,31 +53,61 @@ export function PlanCard() {
     }
   }
 
+  /* Razorpay's page opens in its own tab, and this one stays. */
   async function pay(isAutomatic: boolean) {
     const before = page!.payments.length;
-    const started = await api<PlanPage & { order?: Order }>("/plan/pay", { method: "POST", body: { plan: wanted, isAutomatic } });
-    if (!started.order) {
-      show(started); // It had arrived after all
-      setNote(started.plan.autopay ? "Automatic payment is already on." : "Your earlier payment has arrived. Thank you!");
-      return;
-    }
-    await loadCheckout();
-    const isDone = await payIn(started.order, studio.name, wanted);
-    if (isDone) setNote("Received. Confirming it…");
-    // The bank can need a few seconds. Closing the window can also mean "paid in the UPI app".
-    for (let attempt = 0; attempt < (isDone ? 6 : 1); attempt += 1) {
-      const fresh = await api<PlanPage>("/plan/check", { method: "POST" });
-      show(fresh);
-      if (isAutomatic && fresh.plan.autopay) return setNote("Automatic payment is on. Thank you!");
-      if (fresh.payments.length > before) return setNote("Payment received. Thank you!");
-      if (isDone) await wait(2500);
-    }
-    if (isDone) setNote("Your bank is still working on it. Open this page again in a few minutes. Please don’t pay twice.");
-    else {
-      setNote("");
-      setError("Payment not finished yet. Tap a button to pay.");
+    // Right at the tap, because browsers block tabs that open later.
+    const tab = window.open("", "_blank");
+    try {
+      const started = await api<PlanPage & { url?: string }>("/plan/pay", { method: "POST", body: { plan: wanted, isAutomatic } });
+      if (!started.url) {
+        tab?.close();
+        show(started); // It had arrived after all
+        setNote(started.plan.autopay ? "Automatic payment is already on." : "Your earlier payment has arrived. Thank you!");
+        return;
+      }
+      setWaiting({ url: started.url, isAutomatic, before });
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = started.url;
+      }
+    } catch (failure) {
+      tab?.close();
+      throw failure;
     }
   }
+
+  const look = useCallback(async () => {
+    if (!waiting) return false;
+    const fresh = await api<PlanPage>("/plan/check", { method: "POST" });
+    show(fresh);
+    const isOn = waiting.isAutomatic && Boolean(fresh.plan.autopay);
+    if (!isOn && fresh.payments.length <= waiting.before) return false;
+    setWaiting(undefined);
+    setError("");
+    setNote(isOn ? "Automatic payment is on. Thank you!" : "Payment received. Thank you!");
+    return true;
+  }, [waiting, show]);
+
+  /* Looks again and again, and at once when the artist comes back to this tab. */
+  useEffect(() => {
+    if (!waiting) return;
+    const end = Date.now() + LOOK_FOR_MS;
+    const again = () => {
+      if (document.visibilityState === "visible" && Date.now() < end) void look().catch(() => {});
+    };
+    const timer = setInterval(again, LOOK_MS);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [waiting, look]);
+
+  const checkNow = () =>
+    run("check", async () => {
+      if (!(await look())) setError("It hasn’t arrived yet. If you just paid, wait a minute. Please don’t pay twice.");
+    });
 
   const stop = () => {
     if (!window.confirm("Stop automatic payment? You keep the days you already have.")) return;
@@ -166,6 +144,18 @@ export function PlanCard() {
           </p>
           <Button kind="light" busy={busy === "stop"} onClick={stop}>Stop</Button>
         </div>
+      ) : waiting ? (
+        <div className="pay-wait">
+          <p role="status">
+            <strong>{waiting.isAutomatic ? "Agree on Razorpay’s page" : "Pay on Razorpay’s page"}</strong>
+            It opened in a new tab, with the QR code to scan. Come back here afterwards. This page notices your payment by itself.
+          </p>
+          <div className="actions">
+            <a className="button button--coral" href={waiting.url} target="_blank" rel="noreferrer">Open the payment page</a>
+            <Button kind="light" busy={busy === "check"} onClick={() => void checkNow()}>I’ve paid</Button>
+            <Button kind="light" onClick={() => { setWaiting(undefined); setError(""); }}>Back</Button>
+          </div>
+        </div>
       ) : (
         <>
           <fieldset className="plan-choice">
@@ -184,10 +174,10 @@ export function PlanCard() {
             <Button kind="light" busy={busy === "once"} disabled={Boolean(busy)} onClick={() => void run("once", () => pay(false))}>Pay {price} once</Button>
           </div>
           <small className="small-print">
-            <b>Automatically:</b> you agree once in your UPI app or with a card. Then {price} is taken every {every(wanted)}, {isLater ? `for the first time on ${dateOf(plan.until)}` : "starting today"}, until you stop it here. Your bank may take a small amount to check, and gives it back.
+            <b>Automatically:</b> you agree once on Razorpay’s page, in your UPI app or with a card. Then {price} is taken every {every(wanted)}, {isLater ? `for the first time on ${dateOf(plan.until)}` : "starting today"}, until you stop it here. Your bank may take a small amount to check, and gives it back.
           </small>
           <small className="small-print">
-            <b>Once:</b> scan the QR code, or use a UPI app, a card or net banking. Nothing more is taken. Secure payment by Razorpay. <Link to="/refund-policy">Refunds</Link>
+            <b>Once:</b> Razorpay’s page opens. Scan the QR code there, or use a UPI app, a card or net banking. Nothing more is taken. <Link to="/refund-policy">Refunds</Link>
           </small>
         </>
       )}

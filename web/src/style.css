@@ -1548,6 +1548,9 @@ textarea.input { resize: vertical; }
 .autopay { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 16px; background: var(--mint-soft); border-radius: 14px; }
 .autopay p { flex: 1 1 220px; margin: 0; }
 .autopay strong { display: block; }
+.pay-wait { margin-top: 14px; padding: 18px; background: var(--mint-soft); border-radius: 14px; }
+.pay-wait p { margin: 0 0 14px; }
+.pay-wait strong { display: block; }
 
 .plain-list { display: grid; margin-top: 14px; }
 .plain-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
