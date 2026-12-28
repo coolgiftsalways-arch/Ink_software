@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { ShieldCheck } from "lucide-react";
 
 import { api } from "../api.ts";
 import { resendOtp, sendOtp, startWidget, verifyOtp } from "../msg91.ts";
@@ -50,8 +51,6 @@ function AuthPage({ title, children }: { title: string; children: ReactNode }) {
         <div data-reveal>
           <h1>{title}</h1>
           {children}
-          {/* MSG91 draws its captcha here. */}
-          <div id="msg91-captcha" />
         </div>
       </main>
     </div>
@@ -149,6 +148,16 @@ function VerifyPhone({ onVerified }: {
         <Button type="submit" busy={busy || (!settings && !error)} disabled={!settings}>
           Send OTP
         </Button>
+        {/* hCaptcha asks for this text when its box isn't shown. */}
+        {settings && !settings.testMode && (
+          <small className="auth-check">
+            <ShieldCheck size={16} aria-hidden="true" />
+            <span>
+              Protected by hCaptcha. Its <a href="https://www.hcaptcha.com/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>{" "}
+              and <a href="https://www.hcaptcha.com/terms" target="_blank" rel="noreferrer">Terms</a> apply.
+            </span>
+          </small>
+        )}
       </form>
     );
   }

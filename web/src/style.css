@@ -147,6 +147,9 @@ textarea.input { resize: vertical; }
 }
 .auth-form > div { max-width: 400px; margin: 0 auto; }
 .auth-form h1 { margin-bottom: 22px; }
+.auth-form p + .form { margin-top: 20px; }
+.auth-check { display: flex; align-items: center; justify-content: center; gap: 7px; color: #5b5e65; }
+.auth-check svg { flex: none; }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; margin-top: 22px; }
 .auth-links a { display: inline-block; padding: 6px 0; font-weight: 700; }
 

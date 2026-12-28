@@ -91,7 +91,7 @@ export function Privacy() {
               Expo, to deliver alerts to artists. An alert has the client’s first name, but not
               what they wrote.
             </li>
-            <li>MSG91, which sends and checks OTPs.</li>
+            <li>MSG91, which sends and checks OTPs, and hCaptcha, which keeps robots out when an OTP is asked for.</li>
             <li>WhatsApp (Meta) and our messaging provider, for messages on WhatsApp.</li>
             <li>
               An AI provider, when the assistant on an artist’s page uses AI. It then gets the
