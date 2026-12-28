@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 
-import { CURVE, darkest, findLimb, paintInk, type Pixels, settle, STRENGTH } from "./ink.ts";
+import { CURVE, darkest, findBody, paintInk, type Pixels, settle, STRENGTH } from "./ink.ts";
 import { FILLS, INKS, isPlain, redraw, SHADES } from "./look.ts";
 import type { Age, Look, Placement, RoomPhoto } from "./types.ts";
 
@@ -150,7 +150,7 @@ function Ink({ url, body, design, at, age }: { url: (id: string) => string; body
     const frame = requestAnimationFrame(() => {
       const { sharp, soft, small } = skin;
       const zoom = width / small.width;
-      const found = findLimb(small, x * small.width, y * small.height);
+      const { limb: found, skin: body } = findBody(small, x * small.width, y * small.height);
       const limb = found && {
         ...found,
         x: found.x * zoom,
@@ -158,7 +158,7 @@ function Ink({ url, body, design, at, age }: { url: (id: string) => string; body
         left: { ...found.left, at: found.left.at * zoom },
         right: { ...found.right, at: found.right.at * zoom },
       };
-      const part = paintInk({ skin: sharp, soft, ...art, age, limb, at: { x, y, width: size, angle, curve, strength, isFlipped } });
+      const part = paintInk({ skin: sharp, soft, ...art, age, limb, body, at: { x, y, width: size, angle, curve, strength, isFlipped } });
       const context = canvas.current!.getContext("2d")!;
       const { width: wideAll, height: highAll } = canvas.current!;
       context.clearRect(0, 0, wideAll, highAll);

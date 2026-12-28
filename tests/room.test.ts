@@ -4,7 +4,7 @@ import { after, before, test } from "node:test";
 import { withInk } from "../server/routes/room.ts";
 import { readRoomToken, roomToken } from "../server/secrets.ts";
 import { cleanPaper } from "../web/src/photo.ts";
-import { findLimb, paintInk, settle } from "../web/src/room/ink.ts";
+import { findBody, findLimb, paintInk, settle } from "../web/src/room/ink.ts";
 import { FILLS, INKS, redraw, SHADES } from "../web/src/room/look.ts";
 import { startApp, tattooRequest } from "./helpers.ts";
 
@@ -349,6 +349,38 @@ test("the design finds the arm and bends around it", () => {
   assert.ok(bent.inked.every((x) => x >= 57 && x <= 143), "ink stays on the arm");
   const gaps = bent.starts.slice(1).map((x, index) => x - bent.starts[index]!);
   assert.ok(gaps[0]! < gaps[Math.floor(gaps.length / 2)]!, "lines get closer at the edge");
+});
+
+test("ink stays on the skin and bends smoothly while it is dragged", () => {
+  const design = { data: new Uint8ClampedArray(40 * 40 * 4).fill(0), width: 40, height: 40 };
+  const pale = arm();
+  // The same arm on deep skin, with another hand touching it from the right.
+  const deep = arm();
+  for (let at = 0; at < deep.data.length; at += 4) for (let color = 0; color < 3; color += 1) deep.data[at + color]! *= [0.42, 0.38, 0.35][color]!;
+  for (let y = 130; y < 170; y += 1) for (let x = 140; x < 200; x += 1) deep.data.set([84, 56, 41], (y * 200 + x) * 4);
+  for (const skin of [pale, deep]) {
+    let before: number | undefined;
+    for (let x = 48; x <= 130; x += 2) {
+      const { limb, skin: body } = findBody(skin, x, 80);
+      assert.ok(body && limb && limb.hold! > 0.9, `the arm is found from ${x}`);
+      const middle = (x + ((limb.left.at + limb.right.at) / 2) * limb.across[0]);
+      assert.ok(Math.abs(middle - 100) < 3, `the middle stays in the middle: ${middle}`);
+      if (before !== undefined) assert.ok(Math.abs(middle - before) < 1, "without jumps");
+      before = middle;
+    }
+    const { limb, skin: body } = findBody(skin, 62, 80);
+    for (const curve of [0, 1]) {
+      const part = paintInk({ skin, soft: skin, design, limb, body, at: { x: 62 / 200, y: 0.4, width: 0.3, angle: 0, curve } });
+      for (let row = 0; row < part.height; row += 1) {
+        for (let x = 0; x < part.width; x += 1) if (x + part.left < 57) assert.ok(part.data[(row * part.width + x) * 4 + 3]! < 60, "nothing on the wall");
+      }
+    }
+  }
+  const back = findBody(arm(true), 100, 100);
+  assert.equal(back.limb, undefined, "a back stays flat");
+  assert.ok(back.skin!.data.every((value) => value === 1), "and is skin everywhere");
+  const grey = { width: 200, height: 200, data: arm().data.map((_, at) => (at % 4 === 3 ? 255 : 128)) };
+  assert.equal(findBody(grey, 100, 100).skin, undefined, "a photo without colour has no outline, so nothing is hidden");
 });
 
 /* A black ring on white paper, with a small dot next to it. */
