@@ -3,10 +3,7 @@ import { Link } from "react-router";
 
 import { INCLUDED, PRICES, TRIAL_DAYS } from "../../../server/prices.ts";
 import { Icon } from "./Site.tsx";
-import skin from "./tour/skin.webp";
-import compass from "./tour/skin-compass.webp";
-import mandala from "./tour/skin-mandala.webp";
-import rose from "./tour/skin-rose.webp";
+import sleeve from "./tour/sleeve.webp";
 import calendar from "./tour/calendar.webp";
 import calendarPhone from "./tour/calendar-phone.webp";
 import page from "./tour/page.webp";
@@ -16,38 +13,21 @@ import requestsPhone from "./tour/requests-phone.webp";
 import room from "./tour/room.webp";
 import roomPhone from "./tour/room-phone.webp";
 
-const DESIGNS = [
-  { name: "Mandala", photo: mandala },
-  { name: "Rose", photo: rose },
-  { name: "Compass", photo: compass },
-];
-
-/* Drag the line: the skin on one side, the tattoo on the other. */
 function OnSkin() {
-  const [design, setDesign] = useState(DESIGNS[0]!);
-  const [at, setAt] = useState(38);
   return (
     <section className="tour tour--dark" aria-labelledby="tour-skin">
       <div className="tour-in tour-split">
         <div>
           <h2 id="tour-skin">See it before the needle</h2>
           <p>
-            Your client sends a photo of the spot. You place the design on it, and both of you
-            see it bend with the body and sit in the skin. Then you agree, and book.
+            Your client sends a photo of the spot. In the Design Room you place your design on it,
+            and both of you see it bend with the body. Then you agree, and book.
           </p>
-          <div className="tour-pick" role="group" aria-label="Design">
-            {DESIGNS.map((item) => (
-              <button key={item.name} type="button" aria-pressed={item === design} onClick={() => setDesign(item)}>{item.name}</button>
-            ))}
-          </div>
-          <small>Made in our Design Room. It shows an idea, the real tattoo can look a little different.</small>
         </div>
-        <div className="tour-skin" style={{ "--at": `${at}%` } as React.CSSProperties}>
-          <img src={design.photo} alt={`${design.name} tattoo shown on the palm of a hand`} loading="lazy" width="925" height="1036" />
-          <img className="is-before" src={skin} alt="" loading="lazy" width="925" height="1036" />
-          <input type="range" min="0" max="100" value={at} aria-label="How much of the tattoo you see" aria-valuetext={`${100 - at}% with the tattoo`} onChange={(event) => setAt(Number(event.target.value))} />
-          <span className="tour-line" aria-hidden="true"><b /></span>
-        </div>
+        <figure className="tour-sleeve">
+          <img src={sleeve} alt="Black and grey sleeve on an arm: a helmet, the Colosseum and a roaring lion" loading="lazy" width="672" height="992" />
+          <figcaption>A finished sleeve, in black and grey.</figcaption>
+        </figure>
       </div>
     </section>
   );
