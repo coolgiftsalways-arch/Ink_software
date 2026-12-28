@@ -6,6 +6,7 @@ import {
   appointments,
   auditLog,
   automationSettings,
+  calendarNotes,
   clients,
   consents,
   enquiries,
@@ -24,7 +25,7 @@ import {
 } from "../../database/schema.ts";
 import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
-import { hasPlans, isReady, wasReady, withStudio, type Database } from "../db.ts";
+import { hasNotes, hasPlans, isReady, wasReady, withStudio, type Database } from "../db.ts";
 import { roomFolder, type Files } from "../files.ts";
 import { HttpError, parse } from "../http.ts";
 import { planFor } from "../plan.ts";
@@ -99,6 +100,21 @@ const calendarRange = z.object({
   from: z.iso.date("That page doesn’t exist."),
   days: z.coerce.number().int().min(1).max(62),
 });
+
+const MOST_NOTES = 30; // On one day
+
+const calendarNote = z.object({
+  day: z.iso.date("Choose a date.").refine((day) => /^20\d\d/.test(day), "Choose a valid date."),
+  time: z.union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a valid time.")]),
+  text: z.string().trim().min(1, "Write your note first.").max(500, "That note is too long."),
+});
+
+const noteFields = {
+  id: calendarNotes.id,
+  day: calendarNotes.day,
+  time: calendarNotes.time,
+  text: calendarNotes.text,
+};
 
 /* Everything here belongs to the studio that is logged in. */
 export function studioRoutes(
@@ -574,11 +590,78 @@ export function studioRoutes(
     const { from, days } = parse(calendarRange, req.query);
     const start = indiaTime(from, 0);
     const end = new Date(start.getTime() + days * 86_400_000);
-    res.json({
-      appointments: await withStudio(db, studioId, (tx) =>
-        readAppointments(tx, studioId, start, end),
-      ),
+    const ready = await hasNotes(db);
+    res.json(
+      await withStudio(db, studioId, async (tx) => ({
+        appointments: await readAppointments(tx, studioId, start, end),
+        // Missing until "npm run db:setup" made the table.
+        notes: ready
+          ? await tx
+              .select(noteFields)
+              .from(calendarNotes)
+              .where(
+                and(
+                  eq(calendarNotes.studioId, studioId),
+                  gte(calendarNotes.day, from),
+                  lt(calendarNotes.day, indiaDay(end)),
+                ),
+              )
+              .orderBy(asc(calendarNotes.day), asc(calendarNotes.time), asc(calendarNotes.createdAt))
+          : undefined,
+      })),
+    );
+  });
+
+  /* The artist's own notes on a day. Clients never see them. */
+  const noteId = (id: unknown) => parse(z.uuid("That note doesn’t exist."), id);
+  const noteGone = () => new HttpError(404, "That note doesn’t exist any more.");
+
+  router.use("/calendar/notes", async (_req, _res, next) => {
+    if (!(await hasNotes(db))) throw new HttpError(404, "Notes are not ready yet.");
+    next();
+  });
+
+  router.post("/calendar/notes", async (req, res) => {
+    const { studioId } = req.session;
+    const note = parse(calendarNote, req.body);
+    const saved = await withStudio(db, studioId, async (tx) => {
+      const [day] = await tx
+        .select({ notes: count() })
+        .from(calendarNotes)
+        .where(and(eq(calendarNotes.studioId, studioId), eq(calendarNotes.day, note.day)));
+      if (day!.notes >= MOST_NOTES) throw new HttpError(409, "This day is full of notes. Delete one first.");
+      const [row] = await tx.insert(calendarNotes).values({ studioId, ...note }).returning(noteFields);
+      return row;
     });
+    res.status(201).json({ note: saved });
+  });
+
+  router.put("/calendar/notes/:id", async (req, res) => {
+    const { studioId } = req.session;
+    const id = noteId(req.params.id);
+    const note = parse(calendarNote, req.body);
+    const [saved] = await withStudio(db, studioId, (tx) =>
+      tx
+        .update(calendarNotes)
+        .set(note)
+        .where(and(eq(calendarNotes.studioId, studioId), eq(calendarNotes.id, id)))
+        .returning(noteFields),
+    );
+    if (!saved) throw noteGone();
+    res.json({ note: saved });
+  });
+
+  router.delete("/calendar/notes/:id", async (req, res) => {
+    const { studioId } = req.session;
+    const id = noteId(req.params.id);
+    const gone = await withStudio(db, studioId, (tx) =>
+      tx
+        .delete(calendarNotes)
+        .where(and(eq(calendarNotes.studioId, studioId), eq(calendarNotes.id, id)))
+        .returning({ id: calendarNotes.id }),
+    );
+    if (!gone.length) throw noteGone();
+    res.json({ ok: true });
   });
 
   /* What the artist should see first: the next bookings, and how many fall

@@ -143,6 +143,14 @@ export interface Appointment {
   isDone: boolean;
 }
 
+/* The artist's own note on a day. `time` is "16:30", or empty for the whole day. */
+export interface CalendarNote {
+  id: string;
+  day: string;
+  time: string;
+  text: string;
+}
+
 export interface Schedule {
   thisWeek: { from: string; to: string; appointments: Appointment[] };
   lastWeek: { from: string; to: string; appointments: Appointment[] };

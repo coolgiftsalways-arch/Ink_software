@@ -198,3 +198,32 @@ test("deleting an enquiry deletes everything in it, but only your own", async ()
   for (const index of planned) await run(index, at(wish.day, "10:00"));
   assert.equal(sent.length, 0);
 });
+
+test("an artist can write, change and delete notes on a day", async () => {
+  const notes = async (from: string, artist = asha) => (await artist.send("GET", `/calendar?from=${from}&days=1`)).data.notes;
+  const note = { day: "2027-03-05", time: "", text: "  Order black ink  " };
+  const { status, data } = await asha.send("POST", "/calendar/notes", note);
+  assert.equal(status, 201);
+  assert.equal(data.note.text, "Order black ink");
+  await asha.send("POST", "/calendar/notes", { ...note, time: "16:30", text: "Guest artist" });
+  assert.deepEqual((await notes(note.day)).map((item: any) => item.text), ["Order black ink", "Guest artist"]);
+  assert.equal((await notes("2027-03-04")).length, 0);
+  assert.equal((await notes("2027-03-06")).length, 0);
+
+  // Another studio can't see, change or delete it. Without a login nobody can.
+  const path = `/calendar/notes/${data.note.id}`;
+  assert.equal((await notes(note.day, kabir)).length, 0);
+  assert.equal((await kabir.send("PUT", path, note)).status, 404);
+  assert.equal((await kabir.send("DELETE", path)).status, 404);
+  assert.equal((await app.browser()("POST", "/calendar/notes", note)).status, 401);
+
+  for (const change of [{ text: "  " }, { text: "x".repeat(501) }, { day: "2027-02-30" }, { day: "0001-01-01" }, { time: "25:00" }]) {
+    assert.equal((await asha.send("POST", "/calendar/notes", { ...note, ...change })).status, 400, JSON.stringify(change));
+  }
+  assert.equal((await asha.send("PUT", path, { day: "2027-03-06", time: "09:00", text: "Day off" })).status, 200);
+  assert.deepEqual(await notes("2027-03-06"), [{ id: data.note.id, day: "2027-03-06", time: "09:00", text: "Day off" }]);
+  assert.equal((await asha.send("DELETE", path)).status, 200);
+  assert.equal((await asha.send("DELETE", path)).status, 404);
+  assert.equal((await asha.send("DELETE", "/calendar/notes/x")).status, 400);
+  assert.equal((await notes("2027-03-06")).length, 0);
+});

@@ -412,6 +412,9 @@ test("before db:setup, the live site keeps working without the new parts", async
     assert.equal((await artist.send("GET", "/clients")).data.clients.length, 1);
     assert.equal((await artist.send("GET", "/reviews")).data.reviews.length, 0);
     assert.equal((await artist.send("GET", "/alerts")).data.publicKey, "");
+    const calendar = (await artist.send("GET", `/calendar?from=2027-03-05&days=1`)).data;
+    assert.deepEqual(calendar, { appointments: [] }); // No notes yet
+    assert.equal((await artist.send("POST", "/calendar/notes", { day: "2027-03-05", time: "", text: "Hi" })).status, 404);
     await finishPage(artist);
     assert.equal((await old.browser()("GET", "/artists")).data.artists.length, 1);
     for (const url of ["/plan", "/admin", "/texts"]) assert.ok((await artist.send("GET", url)).status >= 404);

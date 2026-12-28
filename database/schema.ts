@@ -553,6 +553,22 @@ export const unlistedStudios = pgTable("unlisted_studios", {
     .references(() => studios.id, { onDelete: "cascade" }),
 });
 
+/* What an artist writes on a day of their own calendar. */
+export const calendarNotes = pgTable(
+  "calendar_notes",
+  {
+    id: id(),
+    studioId: uuid("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    time: text("time").notNull().default(""), // Such as 16:30. Empty: the whole day
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.studioId, table.day)],
+);
+
 /* The owner's Razorpay keys, saved in the admin panel. One row for each
    APP_SECRET, so test keys on a laptop never reach the live site. */
 export const razorpayKeys = pgTable("razorpay_keys", {

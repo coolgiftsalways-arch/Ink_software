@@ -176,6 +176,13 @@
       "when": 1798452571541,
       "tag": "0024_finished_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798461531652,
+      "tag": "0025_calendar_notes",
+      "breakpoints": true
     }
   ]
 }
