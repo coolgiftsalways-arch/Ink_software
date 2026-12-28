@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { ChevronDown, ExternalLink, LogOut, Menu, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, ExternalLink, Menu, X, type LucideIcon } from "lucide-react";
 
+import { AccountMenu, type AccountItem } from "./AccountMenu.tsx";
 import { Glide, Logo } from "./ui.tsx";
 
 export interface Item {
@@ -67,6 +68,8 @@ function MenuItem({ item }: { item: Item }) {
 export function Shell({
   label,
   name,
+  detail,
+  account,
   home,
   groups,
   bar,
@@ -77,6 +80,8 @@ export function Shell({
 }: {
   label: string;
   name: string; // Who is logged in
+  detail: string; // Under the name in the account menu
+  account: AccountItem[]; // What is in the account menu
   home: string;
   groups: Group[];
   bar: string[]; // The names of the items at the bottom of a phone
@@ -129,7 +134,7 @@ export function Shell({
     <div className={`shell ${className}`}>
       <header className="top" inert={isOpen}>
         <Logo />
-        <span>{name}</span>
+        <AccountMenu name={name} detail={detail} items={account} onLogOut={onLogOut} />
       </header>
 
       <div className={`side-shade ${isOpen ? "is-open" : ""}`} onClick={() => setIsOpen(false)} />
@@ -153,10 +158,6 @@ export function Shell({
               </section>
             );
           })}
-        </div>
-        <div className="side-foot">
-          <button type="button" className="side-item" onClick={onLogOut}><LogOut size={19} aria-hidden="true" /> <span>Log out</span></button>
-          <p>{name}</p>
         </div>
       </nav>
 

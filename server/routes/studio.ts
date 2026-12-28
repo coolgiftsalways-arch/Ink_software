@@ -20,6 +20,7 @@ import {
   rooms,
   studios,
   unlistedStudios,
+  users,
 } from "../../database/schema.ts";
 import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
@@ -114,8 +115,10 @@ export function studioRoutes(
       .from(studios)
       .where(eq(studios.id, req.session.studioId));
     const { studioId, userId } = req.session;
+    const [account] = await db.select({ phone: users.phone, since: users.createdAt }).from(users).where(eq(users.id, userId));
     res.json({
       studio,
+      account,
       testMode: config.isDev,
       plan: await planFor(db, config, studioId),
       isAdmin: await isAdmin(db, config, userId),

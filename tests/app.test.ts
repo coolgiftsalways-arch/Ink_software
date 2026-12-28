@@ -174,6 +174,28 @@ test("resetting the password logs out every device", async () => {
   assert.equal(oldPassword.status, 401);
 });
 
+test("an artist changes the password with the old one", async () => {
+  const phone = "9000000014";
+  const mine = await app.signUp(phone, "New Password");
+  const other = app.browser();
+  await other("POST", "/auth/login", { phone, password: "correct-horse" });
+  const change = (current: string, password: string) => mine.send("POST", "/auth/change-password", { current, password });
+  assert.equal((await change("wrong-one", "brand-new-one")).status, 400);
+  assert.equal((await change("correct-horse", "short")).status, 400);
+  assert.equal((await other("GET", "/me")).status, 200);
+  assert.equal((await change("correct-horse", "brand-new-one")).status, 200);
+  const me = await mine.send("GET", "/me");
+  assert.equal(me.data.account.phone, `91${phone}`);
+  assert.ok(!Number.isNaN(Date.parse(me.data.account.since)));
+  assert.equal((await other("GET", "/me")).status, 401);
+  assert.equal((await other("POST", "/auth/login", { phone, password: "correct-horse" })).status, 401);
+  assert.equal((await other("POST", "/auth/login", { phone, password: "brand-new-one" })).status, 200);
+  assert.equal((await app.browser()("POST", "/auth/change-password", { current: "brand-new-one", password: "correct-horse" })).status, 401);
+  // Guessing it on a phone that is still logged in has a limit too.
+  for (let i = 0; i < 6; i += 1) await change("wrong-one", "brand-new-one");
+  assert.equal((await change("brand-new-one", "correct-horse")).status, 429);
+});
+
 test("an artist can log out a lost phone", async () => {
   const phone = "9000000005";
   const lost = await app.signUp(phone, "Lost Phone");

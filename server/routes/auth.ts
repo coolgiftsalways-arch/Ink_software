@@ -233,6 +233,32 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
     res.json({ ok: true });
   });
 
+  /* Only with the password of now. A lost phone that is still logged in can't
+     take over the account, and all other devices are logged out. */
+  const perUser = limiter(8, 15, {
+    keyGenerator: (req) => req.session.userId,
+    skipSuccessfulRequests: true,
+  });
+  router.post("/change-password", login.require, perUser, async (req, res) => {
+    const body = parse(
+      z.object({ current: z.string("Enter your password.").max(200), password: newPassword }),
+      req.body,
+    );
+    const { userId, studioId, id } = req.session;
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    // Not 401: that would send the browser to the login page.
+    if (!(await checkPassword(body.current, user?.passwordHash))) {
+      throw new HttpError(400, "The password you use now is wrong.");
+    }
+    const passwordHash = await hashPassword(body.password);
+    await withStudio(db, studioId, async (tx) => {
+      await tx.update(users).set({ passwordHash }).where(eq(users.id, userId));
+      await tx.delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, id)));
+      await tx.insert(auditLog).values({ studioId, userId, action: "changed_password" });
+    });
+    res.json({ ok: true });
+  });
+
   router.get("/devices", login.require, async (req, res) => {
     const rows = await db
       .select({

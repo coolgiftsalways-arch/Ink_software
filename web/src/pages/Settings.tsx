@@ -1,20 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
-import { Copy, ExternalLink, Monitor, Smartphone } from "lucide-react";
+import { Link, Navigate, useLocation, useParams } from "react-router";
+import { Copy, ExternalLink } from "lucide-react";
 
-import { api, ApiError, timeAgo, type Studio } from "../api.ts";
+import { api, ApiError, type Studio } from "../api.ts";
 import { useStudio } from "../App.tsx";
 import { alertState, turnOffAlerts, turnOnAlerts, type AlertState } from "../alerts.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
-
+import { AccountRows, DeleteAccount, Devices, PasswordForm } from "./Account.tsx";
 import { PlanCard } from "./Plan.tsx";
-
-interface Device {
-  id: string;
-  device: string;
-  lastSeenAt: string;
-  current: boolean;
-}
 
 /* The booking link at the top of the menu. */
 export function CopyLink({ slug }: { slug: string }) {
@@ -59,46 +52,6 @@ export function ShareLink({ slug }: { slug: string }) {
       </div>
       <small role="status">{status}</small>
     </div>
-  );
-}
-
-function StudioForm() {
-  const { studio, setStudio } = useStudio();
-  const [name, setName] = useState(studio.name);
-  const [city, setCity] = useState(studio.city);
-  const [address, setAddress] = useState(studio.address);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setSaved(false);
-    try {
-      const data = await api<{ studio: Studio }>("/studio", {
-        method: "PATCH",
-        body: { name, city, address },
-      });
-      setStudio(data.studio);
-      setSaved(true);
-    } catch (saveError) {
-      setError((saveError as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="form" onSubmit={save}>
-      <Field label="Artist or studio name" hint="Your booking link stays the same" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} required />
-      <Field label="City" maxLength={60} value={city} onChange={(event) => setCity(event.target.value)} required />
-      <Field label="Studio address (optional)" hint="Clients get it with their booking" maxLength={160} value={address} onChange={(event) => setAddress(event.target.value)} />
-      <Notice>{error}</Notice>
-      <Notice good>{saved && "Saved"}</Notice>
-      <Button type="submit" busy={busy}>Save</Button>
-    </form>
   );
 }
 
@@ -236,77 +189,6 @@ function TextsForm() {
   );
 }
 
-function Devices() {
-  const navigate = useNavigate();
-  const [devices, setDevices] = useState<Device[]>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const load = () =>
-    api<{ devices: Device[] }>("/auth/devices").then((data) => setDevices(data.devices));
-
-  useEffect(() => {
-    load().catch((loadError: Error) => setError(loadError.message));
-  }, []);
-
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError("");
-    try {
-      await action();
-    } catch (actionError) {
-      setError((actionError as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      {!devices && !error && <Loading />}
-      <ul className="devices">
-        {devices?.map((device) => {
-          const Icon = /iPhone|iPad|Android/.test(device.device) ? Smartphone : Monitor;
-          return (
-            <li key={device.id}>
-              <Icon size={20} aria-hidden="true" />
-              <span>
-                <strong>{device.device}</strong>
-                {device.current ? "This device" : `Last used ${timeAgo(device.lastSeenAt).toLowerCase()}`}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <Notice>{error}</Notice>
-      <div className="actions">
-        <Button
-          kind="light"
-          busy={busy}
-          onClick={() => run(async () => {
-            await api("/auth/logout", { method: "POST" });
-            navigate("/login", { replace: true });
-          })}
-        >
-          Log out
-        </Button>
-        {devices && devices.length > 1 && (
-          <Button
-            kind="light"
-            busy={busy}
-            onClick={() => run(async () => {
-              await api("/auth/logout-others", { method: "POST" });
-              await load();
-            })}
-          >
-            Log out other devices
-          </Button>
-        )}
-      </div>
-    </>
-  );
-}
-
 /* Whether clients find this artist on the public "Find an artist" page. */
 function Listing() {
   const [isListed, setIsListed] = useState<boolean>();
@@ -347,12 +229,12 @@ function Listing() {
 /* Each part is a short page of its own, listed in the menu under Settings. */
 export const settingsParts = ({ plan, hasForms }: { plan?: object; hasForms: boolean }) =>
   [
-    { id: "", name: "Your studio", isReady: true },
+    { id: "", name: "Account information", isReady: true },
     { id: "plan", name: "Your plan", isReady: Boolean(plan) },
     { id: "deposit", name: "Deposit by UPI", isReady: true },
     { id: "forms", name: "Consent and aftercare", isReady: hasForms },
     { id: "alerts", name: "Alerts", isReady: hasForms },
-    { id: "devices", name: "Your devices", isReady: true },
+    { id: "security", name: "Security", isReady: true },
   ].filter((part) => part.isReady);
 
 export default function Settings() {
@@ -369,18 +251,24 @@ export default function Settings() {
 
   // Older messages link to /settings#plan.
   if (!part && hash === "#plan" && studio.plan) return <Navigate to="/settings/plan" replace />;
+  if (part === "devices") return <Navigate to="/settings/security" replace />;
   if (!here) return <Navigate to="/settings" replace />;
   return (
     <div className="settings" ref={scope}>
       <h1>{here.name}</h1>
-      {part === "" && <><section className="card" data-reveal><StudioForm /></section><Listing /></>}
-      {part !== "" && (
+      {part === "" && <><AccountRows /><Listing /><DeleteAccount /></>}
+      {part === "security" && (
+        <>
+          <section className="card" data-reveal><h2>Change password</h2><PasswordForm /></section>
+          <section className="card" data-reveal><h2>Where you are logged in</h2><Devices /></section>
+        </>
+      )}
+      {part !== "" && part !== "security" && (
         <section className="card" data-reveal key={part}>
           {part === "plan" && <PlanCard />}
           {part === "deposit" && <DepositForm />}
           {part === "forms" && <TextsForm />}
           {part === "alerts" && <Alerts />}
-          {part === "devices" && <Devices />}
         </section>
       )}
     </div>

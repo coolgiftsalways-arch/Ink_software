@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useOutletContext } from "react-router";
-import { BarChart3, CalendarDays, ClipboardList, Eye, Images, MessagesSquare, Settings as SettingsIcon, ShieldCheck, Star, Users, Zap } from "lucide-react";
+import { BarChart3, Bell, CalendarDays, CircleUser, ClipboardList, CreditCard, LifeBuoy, Eye, Images, MessagesSquare, Settings as SettingsIcon, ShieldCheck, ShieldUser, Star, Users, Zap } from "lucide-react";
 
 import { api, ApiError, LOGGED_OUT, type Plan, type Studio } from "./api.ts";
 import { Login, ResetPassword, SignUp } from "./pages/Auth.tsx";
@@ -12,12 +12,14 @@ import Enquiries, { EnquiryPanel, PickEnquiry } from "./pages/Enquiries.tsx";
 import Inbox from "./pages/Inbox.tsx";
 import MyChats from "./pages/MyChats.tsx";
 import MyPage from "./pages/MyPage.tsx";
+import { showPhone } from "./pages/Account.tsx";
 import { daysLeft, planText } from "./pages/Plan.tsx";
 import Reviews from "./pages/Reviews.tsx";
 import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
 import Settings, { CopyLink, settingsParts } from "./pages/Settings.tsx";
 import StatsPage from "./pages/Stats.tsx";
 import { Shell } from "./Shell.tsx";
+import { useThemeColors } from "./theme.ts";
 import { Button, Loading, Notice } from "./ui.tsx";
 
 // Their photos and fonts only load on these pages.
@@ -31,7 +33,12 @@ const Refunds = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default
 const Admin = lazy(() => import("./pages/Admin.tsx"));
 const Terms = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Terms })));
 
+interface Account {
+  phone: string;
+  since: string;
+}
 interface StudioContext {
+  account?: Account;
   studio: Studio;
   setStudio: (studio: Studio) => void;
   testMode: boolean;
@@ -48,8 +55,10 @@ const UNREAD_MS = 15_000;
 
 /* Everything behind the login. */
 function StudioApp() {
+  useThemeColors();
   const { pathname } = useLocation();
   const [studio, setStudio] = useState<Studio>();
+  const [account, setAccount] = useState<Account>();
   const [testMode, setTestMode] = useState(false);
   const [plan, setPlan] = useState<Plan>();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -60,8 +69,9 @@ function StudioApp() {
 
   const load = useCallback(() => {
     setError("");
-    api<{ studio: Studio; testMode: boolean; plan?: Plan; isAdmin: boolean; hasForms: boolean }>("/me")
+    api<{ studio: Studio; account?: Account; testMode: boolean; plan?: Plan; isAdmin: boolean; hasForms: boolean }>("/me")
       .then((data) => {
+        setAccount(data.account);
         setTestMode(data.testMode);
         setPlan(data.plan);
         setIsAdmin(data.isAdmin);
@@ -117,6 +127,14 @@ function StudioApp() {
       home="/enquiries"
       bar={["Enquiries", "Inbox", "Calendar", "My page"]}
       top={<CopyLink slug={studio.slug} />}
+      detail={account ? showPhone(account.phone) : studio.city}
+      account={[
+        ...(plan ? [{ name: "Your plan", to: "/settings/plan", icon: CreditCard, note: plan.state === "over" ? "Ended" : `${daysLeft(plan)} ${daysLeft(plan) === 1 ? "day" : "days"} left` }] : []),
+        { name: "Account information", to: "/settings", icon: CircleUser },
+        { name: "Security", to: "/settings/security", icon: ShieldCheck },
+        ...(hasForms ? [{ name: "Alerts", to: "/settings/alerts", icon: Bell }] : []),
+        { name: "Get help", to: "/contact", icon: LifeBuoy, isOutside: true },
+      ]}
       onLogOut={() => void logOut()}
       groups={[
         {
@@ -151,7 +169,7 @@ function StudioApp() {
               icon: SettingsIcon,
               parts: settingsParts({ plan, hasForms }).map(({ id, name }) => ({ name, to: id ? `/settings/${id}` : "/settings" })),
             },
-            ...(isAdmin ? [{ name: "Admin", to: "/admin", icon: ShieldCheck }] : []),
+            ...(isAdmin ? [{ name: "Admin", to: "/admin", icon: ShieldUser }] : []),
           ],
         },
       ]}
@@ -162,7 +180,7 @@ function StudioApp() {
             <Link to="/settings/plan">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
           </p>
         )}
-        <Outlet context={{ studio, setStudio, testMode, setUnread, plan, setPlan, hasForms, isAdmin } satisfies StudioContext} />
+        <Outlet context={{ account, studio, setStudio, testMode, setUnread, plan, setPlan, hasForms, isAdmin } satisfies StudioContext} />
     </Shell>
   );
 }

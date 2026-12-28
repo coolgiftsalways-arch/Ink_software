@@ -207,6 +207,14 @@ characters, change them there), and stays open for 12 hours. Artists whose numbe
 logged out and its page goes offline, nothing is deleted), give free days, and hide a
 review. It never shows an artist's clients.
 
+## The account menu and the dark theme
+
+The round button at the top right has the plan, account information, security, alerts, the
+theme and log out. An artist changes the password with the old one, which logs out all other
+devices. The theme (light, dark, or like the device) is kept on the device and only colours
+the dashboard and the admin panel, never a client's pages. All colours are named at the top of
+`web/src/style.css`: use those names in new styles, so that both themes work.
+
 ## Alerts
 
 Artists turn them on under **Settings**, on each device. No account is needed: the

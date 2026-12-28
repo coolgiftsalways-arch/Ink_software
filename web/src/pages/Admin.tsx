@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { BadgeCheck, CalendarCheck, Globe, Hourglass, Inbox, IndianRupee, LayoutDashboard, Search, Settings2, Star, Users } from "lucide-react";
+import { BadgeCheck, CalendarCheck, Globe, Hourglass, Inbox, IndianRupee, KeyRound, LayoutDashboard, Search, Settings2, Star, Users } from "lucide-react";
 
 import { api, ApiError, dateOf, rupees, timeAgo } from "../api.ts";
 import { Shell } from "../Shell.tsx";
+import { useThemeColors } from "../theme.ts";
 import { Button, Field, Glide, Loading, Logo, Notice, Stars, useReveal } from "../ui.tsx";
 import "./admin.css";
 import {
@@ -76,6 +77,7 @@ const lastHere = ({ lastSeenAt }: Artist) =>
 
 /* For the owner of the site. */
 export default function Admin() {
+  useThemeColors();
   const [page, setPage] = useState<AdminPage>();
   const [isLoggedOut, setIsLoggedOut] = useState(false);
   const wanted = useParams()["*"] ?? "";
@@ -162,6 +164,8 @@ export default function Admin() {
       name="Admin"
       home="/admin"
       bar={["Overview", "Artists", "Payments", "Reviews"]}
+      detail="The owner of the site"
+      account={[{ name: "Payment keys", to: "/admin/payments", icon: KeyRound }, { name: "Setup", to: "/admin/setup", icon: Settings2 }]}
       onLogOut={() => void logOut()}
       groups={[
         { items: [menuItem("")] },
