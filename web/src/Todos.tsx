@@ -22,7 +22,7 @@ export interface Todo {
 function planTodo(plan: Plan): Todo | undefined {
   const { state, until, autopay } = plan;
   const left = daysLeft(plan);
-  const about = { icon: CreditCard, to: "/settings/plan" };
+  const about = { icon: CreditCard, to: "/billing" };
   const id = (stage: string | number) => `plan ${until.slice(0, 10)} ${stage}`;
   const price = `${rupees(plan.prices.month)} a month`;
   if (state === "over") {

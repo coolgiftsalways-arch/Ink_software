@@ -172,7 +172,7 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
   alerts on, and the first two on WhatsApp if `TEMPLATE_PLAN_REMINDER` is set
   (`server/billing.ts`). Submit this text in Interakt, like the others below "Connect
   WhatsApp":
-  `Hi {{1}}, a reminder: your Ink Studio plan ends on {{2}}. You can continue for {{3}} a month under Settings, Your plan: {{4}} . If you already paid, you can ignore this.`
+  `Hi {{1}}, a reminder: your Ink Studio plan ends on {{2}}. You can continue for {{3}} a month under Billing: {{4}} . If you already paid, you can ignore this.`
 - Every payment has a PDF receipt (`server/receipt.ts`). It is not a GST tax invoice.
 - When a plan ends, the artist's page stays online. They can read everything, chat,
   answer deposits and delete, but not make quotes, designs or bookings until they pay.

@@ -217,7 +217,7 @@ export default function Admin() {
                     <WhatsApp
                       kind="light"
                       phone={artist.phone}
-                      text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.prices.month)} a month under Settings, Your plan: ${window.location.origin}/settings/plan`}
+                      text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.prices.month)} a month under Billing: ${window.location.origin}/billing`}
                       label="Remind"
                     />
                   </li>

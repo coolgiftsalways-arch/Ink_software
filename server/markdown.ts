@@ -1,7 +1,7 @@
 import TurndownService from "turndown";
 
 import { COMPANY } from "./company.ts";
-import { INCLUDED, PRICES, TRIAL_DAYS } from "./prices.ts";
+import { FEATURES, PRICES, TRIAL_DAYS } from "./prices.ts";
 import type { publicPage } from "./portfolio.ts";
 import type { FoundArtists } from "./search.ts";
 import { SITE_PAGES } from "./share.ts";
@@ -89,7 +89,7 @@ export const homeMarkdown = (site: string) => [
   "",
   "Everything is included:",
   "",
-  ...INCLUDED.map((item) => `- ${item}`),
+  ...FEATURES.flatMap(({ items }) => items).map((item) => `- ${item}`),
   "",
   ...contact(),
   "",

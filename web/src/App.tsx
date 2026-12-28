@@ -16,6 +16,7 @@ import { showPhone } from "./pages/Account.tsx";
 import { daysLeft, planText } from "./pages/Plan.tsx";
 import Reviews from "./pages/Reviews.tsx";
 import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
+import Billing, { BILLING_PARTS } from "./pages/Billing.tsx";
 import Settings, { CopyLink, settingsParts } from "./pages/Settings.tsx";
 import StatsPage from "./pages/Stats.tsx";
 import { Shell } from "./Shell.tsx";
@@ -136,7 +137,7 @@ function StudioApp() {
       bell={<TodoBell {...todos} />}
       detail={account ? showPhone(account.phone) : studio.city}
       account={[
-        ...(plan ? [{ name: "Your plan", to: "/settings/plan", icon: CreditCard, note: plan.state === "over" ? "Ended" : `${daysLeft(plan)} ${daysLeft(plan) === 1 ? "day" : "days"} left` }] : []),
+        ...(plan ? [{ name: "Billing", to: "/billing", icon: CreditCard, note: plan.state === "over" ? "Ended" : `${daysLeft(plan)} ${daysLeft(plan) === 1 ? "day" : "days"} left` }] : []),
         { name: "Account information", to: "/settings", icon: CircleUser },
         { name: "Security", to: "/settings/security", icon: ShieldCheck },
         ...(hasForms ? [{ name: "Alerts", to: "/settings/alerts", icon: Bell }] : []),
@@ -174,18 +175,21 @@ function StudioApp() {
               name: "Settings",
               to: "/settings",
               icon: SettingsIcon,
-              parts: settingsParts({ plan, hasForms }).map(({ id, name }) => ({ name, to: id ? `/settings/${id}` : "/settings" })),
+              parts: settingsParts({ hasForms }).map(({ id, name }) => ({ name, to: id ? `/settings/${id}` : "/settings" })),
             },
+            ...(plan
+              ? [{ name: "Billing", to: "/billing", icon: CreditCard, parts: BILLING_PARTS.map(({ id, name }) => ({ name, to: id ? `/billing/${id}` : "/billing" })) }]
+              : []),
             ...(isAdmin ? [{ name: "Admin", to: "/admin", icon: ShieldUser }] : []),
           ],
         },
       ]}
     >
         {isHome && <TodoCards {...todos} />}
-        {plan && !isPlanInCards && pathname !== "/settings/plan" && (plan.state === "over" || (daysLeft(plan) <= 5 && (!plan.autopay || plan.autopay.isRetrying))) && (
+        {plan && !isPlanInCards && !pathname.startsWith("/billing") && (plan.state === "over" || (daysLeft(plan) <= 5 && (!plan.autopay || plan.autopay.isRetrying))) && (
           <p className={`plan-bar ${plan.state === "over" ? "plan-bar--over" : ""}`}>
             <span>{planText(plan)}.{plan.state === "over" && " You can still read everything and answer your chats."}</span>
-            <Link to="/settings/plan">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
+            <Link to="/billing">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
           </p>
         )}
         <Outlet context={{ account, studio, setStudio, testMode, setUnread, plan, setPlan, hasForms, isAdmin } satisfies StudioContext} />
@@ -238,6 +242,7 @@ export default function App() {
         <Route path="/my-page" element={<MyPage />} />
         <Route path="/automations" element={<Automations />} />
         <Route path="/stats" element={<StatsPage />} />
+        <Route path="/billing/:part?" element={<Billing />} />
         <Route path="/settings/:part?" element={<Settings />} />
       </Route>
       <Route path="*" element={<NotFound />} />

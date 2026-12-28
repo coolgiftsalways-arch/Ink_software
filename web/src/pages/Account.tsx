@@ -107,7 +107,7 @@ export function AccountRows() {
       <Rows icon={Settings2} title="Account settings">
         {account && <Row name="Mobile number" value={`${showPhone(account.phone)}. You log in with it`} />}
         <Row name="Password" value="••••••••••••"><GoTo to="/settings/security" label="Change your password" /></Row>
-        {plan && <Row name="Your plan" value={planText(plan)}><GoTo to="/settings/plan" label="See your plan" /></Row>}
+        {plan && <Row name="Your plan" value={planText(plan)}><GoTo to="/billing" label="See your plan" /></Row>}
         <Row name="Deposit by UPI" value={!studio.upiId ? "Not set up yet" : studio.depositPaise ? `${rupees(studio.depositPaise)} to ${studio.upiId}` : studio.upiId}>
           <GoTo to="/settings/deposit" label="Change the deposit" />
         </Row>

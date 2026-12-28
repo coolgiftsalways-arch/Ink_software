@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { INCLUDED, PRICES, TRIAL_DAYS } from "../../../server/prices.ts";
+import { PRICES, TRIAL_DAYS } from "../../../server/prices.ts";
+import { PlanCards } from "../PlanCards.tsx";
 import { Icon } from "./Site.tsx";
 import sleeve from "./tour/sleeve.webp";
 import sketch from "./tour/sleeve-sketch.webp";
@@ -99,19 +100,19 @@ export default function Tour() {
       <Screens />
 
       <section className="tour tour--price" aria-labelledby="tour-price">
-        <div className="tour-in tour-split">
-          <div>
-            <h2 id="tour-price">One price, everything in it</h2>
-            <p className="tour-cost"><strong><span>₹</span>{PRICES.month / 100}</strong> a month</p>
-            <p>or {rupees(PRICES.year)} a year, which is two months free.</p>
-            <div className="front-actions">
-              <Link className="is-dark" to="/signup">Try {TRIAL_DAYS} days free <Icon name="right" /></Link>
-            </div>
-            <p className="tour-small">No card needed to start. We take nothing from what your clients pay you.</p>
-          </div>
-          <ul className="tour-list">
-            {INCLUDED.map((item) => <li key={item}>{item}</li>)}
-          </ul>
+        <div className="tour-in">
+          <h2 id="tour-price">Start free. Everything is in every plan</h2>
+          <PlanCards
+            action={(id) => (
+              <Link className={`button button--${id === "year" ? "coral" : "light"}`} to="/signup">{id === "trial" ? "Start free" : `Try ${TRIAL_DAYS} days free`}</Link>
+            )}
+            note={(id) =>
+              id === "trial" ? "No card needed to start."
+                : id === "month" ? `${rupees(PRICES.month)} a month after the free days. Stop anytime.`
+                : `${rupees(PRICES.year)} for 12 months after the free days.`
+            }
+          />
+          <p className="tour-small">We take nothing from what your clients pay you.</p>
         </div>
       </section>
 

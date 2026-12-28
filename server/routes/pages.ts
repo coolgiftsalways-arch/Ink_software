@@ -32,7 +32,7 @@ export async function loadDraw(): Promise<{ draw: Draw; stylesOf: (file: string)
 export const APP_PAGES = [
   "/admin{/*rest}", "/example", "/login", "/reset-password", "/my-chats", "/room/:token",
   "/enquiries{/:id}", "/inbox{/:id}", "/rooms/:id", "/clients{/:id}", "/consents/:id",
-  "/reviews", "/calendar", "/my-page", "/automations", "/stats", "/settings{/:part}",
+  "/reviews", "/calendar", "/my-page", "/automations", "/stats", "/settings{/:part}", "/billing{/:part}",
 ];
 
 const FILES: Record<string, string> = {

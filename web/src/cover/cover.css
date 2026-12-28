@@ -448,14 +448,8 @@
 .tour-screen img { display: block; width: 100%; height: auto; border: 1px solid #cfccc3; border-radius: 10px; }
 .tour-screen figcaption { margin-top: 12px; color: #5f6165; font-size: 14px; }
 
-.tour-cost { margin-top: 22px; font-weight: 700; }
-.tour-cost strong { font: 400 clamp(64px, 10vw, 104px) / 1 "Anton", Impact, sans-serif; letter-spacing: -0.02em; color: var(--black); }
-.tour-cost span { margin-right: 0.06em; font: 800 0.72em "Manrope Variable", system-ui, sans-serif; } /* Anton has no ₹ */
 .tour .front-actions { max-width: 380px; }
 .tour .tour-small { margin-top: 14px; font-size: 14px; }
-.tour-list { display: grid; }
-.tour-list li { position: relative; padding: 13px 0 13px 34px; border-top: 1px solid #dfddd6; font-weight: 600; }
-.tour-list li::before { position: absolute; left: 4px; top: 17px; width: 9px; height: 15px; content: ""; border: solid #d8452f; border-width: 0 3px 3px 0; rotate: 40deg; }
 
 .tour-client { display: grid; gap: 26px; align-items: end; }
 .tour-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 26px; min-height: 58px; padding: 0 22px; background: #fff; border-radius: 4px; color: var(--black); font-weight: 750; text-decoration: none; }
@@ -468,6 +462,7 @@
 @media (min-width: 900px) {
   .tour-split { grid-template-columns: 1fr 1fr; gap: clamp(48px, 7vw, 110px); }
   .tour-steps { grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 44px; }
-  .tour-list { align-self: center; }
   .tour-client { grid-template-columns: 1fr auto; }
 }
+
+.tour--price .plans { margin-top: 28px; }

@@ -7,7 +7,6 @@ import { useStudio } from "../App.tsx";
 import { alertState, turnOffAlerts, turnOnAlerts, type AlertState } from "../alerts.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
 import { AccountRows, DeleteAccount, Devices, PasswordForm } from "./Account.tsx";
-import { PlanCard } from "./Plan.tsx";
 
 /* The booking link at the top of the menu. */
 export function CopyLink({ slug }: { slug: string }) {
@@ -227,10 +226,9 @@ function Listing() {
 }
 
 /* Each part is a short page of its own, listed in the menu under Settings. */
-export const settingsParts = ({ plan, hasForms }: { plan?: object; hasForms: boolean }) =>
+export const settingsParts = ({ hasForms }: { hasForms: boolean }) =>
   [
     { id: "", name: "Account information", isReady: true },
-    { id: "plan", name: "Your plan", isReady: Boolean(plan) },
     { id: "deposit", name: "Deposit by UPI", isReady: true },
     { id: "forms", name: "Consent and aftercare", isReady: hasForms },
     { id: "alerts", name: "Alerts", isReady: hasForms },
@@ -249,8 +247,8 @@ export default function Settings() {
     window.scrollTo(0, 0);
   }, [here?.name]);
 
-  // Older messages link to /settings#plan.
-  if (!part && hash === "#plan" && studio.plan) return <Navigate to="/settings/plan" replace />;
+  // Older messages link to these.
+  if (part === "plan" || (!part && hash === "#plan")) return <Navigate to="/billing" replace />;
   if (part === "devices") return <Navigate to="/settings/security" replace />;
   if (!here) return <Navigate to="/settings" replace />;
   return (
@@ -265,7 +263,6 @@ export default function Settings() {
       )}
       {part !== "" && part !== "security" && (
         <section className="card" data-reveal key={part}>
-          {part === "plan" && <PlanCard />}
           {part === "deposit" && <DepositForm />}
           {part === "forms" && <TextsForm />}
           {part === "alerts" && <Alerts />}
