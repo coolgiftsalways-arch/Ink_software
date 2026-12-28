@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, ImagePlus, Trash2, UserRound } from "lucide-react";
 
 import { pageSteps } from "../../../server/finished.ts";
-import { api, type Photo, type PortfolioDetails } from "../api.ts";
+import { api, type Photo, type PortfolioDetails, type Studio } from "../api.ts";
 import { useStudio } from "../App.tsx";
 import { PhotoError, photoUrl, preparePhoto } from "../photo.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
 import { ShareLink } from "./Settings.tsx";
+import { DEFAULT_THEME, FILTERS, THEMES } from "../themes.ts";
 
 interface Portfolio {
   details: PortfolioDetails & { showAddress: boolean };
@@ -185,6 +186,7 @@ function PhotoCard({
   busy,
   onChange,
   onMove,
+  onHero,
   onDelete,
 }: {
   photo: Photo;
@@ -195,6 +197,7 @@ function PhotoCard({
   busy: boolean;
   onChange: (values: { title: string; style: string }) => void;
   onMove: (step: number) => void;
+  onHero: () => void;
   onDelete: () => void;
 }) {
   const [title, setTitle] = useState(photo.title);
@@ -228,6 +231,11 @@ function PhotoCard({
         <button type="button" aria-label={`Move ${name} back`} disabled={busy || isLast} onClick={() => onMove(1)}>
           <ArrowRight size={18} aria-hidden="true" />
         </button>
+        {!isFirst && (
+          <button type="button" className="hero-pick" disabled={busy} onClick={onHero}>
+            Use as hero
+          </button>
+        )}
         <button type="button" aria-label={`Delete ${name}`} disabled={busy} onClick={onDelete}>
           <Trash2 size={18} aria-hidden="true" />
         </button>
@@ -272,7 +280,21 @@ function Checklist({ portfolio }: { portfolio: Portfolio }) {
 }
 
 export default function MyPage() {
-  const { studio } = useStudio();
+  const { studio, setStudio } = useStudio();
+  const [themeId, setThemeId] = useState(studio.theme || DEFAULT_THEME.id);
+  const [themeError, setThemeError] = useState("");
+  const [filter, setFilter] = useState<string>("All");
+
+  async function chooseTheme(id: string) {
+    setThemeId(id);
+    setThemeError("");
+    try {
+      const saved = await api<{ studio: Studio }>("/studio/theme", { method: "PUT", body: { theme: id } });
+      setStudio(saved.studio);
+    } catch (saveError) {
+      setThemeError((saveError as Error).message);
+    }
+  }
   const [portfolio, setPortfolio] = useState<Portfolio>();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -324,6 +346,13 @@ export default function MyPage() {
   if (!portfolio) return error ? <Notice>{error}</Notice> : <Loading />;
   const { photos, profilePhotoId, allStyles, maxPhotos } = portfolio;
 
+  function makeHero(index: number) {
+    const ids = photos.map((photo) => photo.id);
+    const [picked] = ids.splice(index, 1);
+    ids.unshift(picked!);
+    void run("Saving", () => api("/portfolio/photos/order", { method: "PUT", body: { ids } }));
+  }
+
   function move(index: number, step: number) {
     const ids = photos.map((photo) => photo.id);
     [ids[index], ids[index + step]] = [ids[index + step]!, ids[index]!];
@@ -332,12 +361,21 @@ export default function MyPage() {
 
   return (
     <div className="settings mypage" ref={scope}>
+      {photos.length > 0 && (
+        <section className="card mp-hero" data-reveal>
+          <img src={photoUrl(studio.slug, photos[0]!.id, "large")} alt="" />
+          <div>
+            <strong>{studio.name}</strong>
+            <span>{studio.city}</span>
+          </div>
+        </section>
+      )}
       <h1>My page</h1>
       <p className="intro">
         Your own website for clients: your work, your details and the request form, all behind
         one link.
       </p>
-      <section className="card" data-reveal>
+      <section className="card mp-share" data-reveal>
         <ShareLink slug={studio.slug} />
       </section>
       <Checklist portfolio={portfolio} />
@@ -373,6 +411,7 @@ export default function MyPage() {
                 isLast={index === photos.length - 1}
                 busy={Boolean(busy)}
                 onMove={(step) => move(index, step)}
+                onHero={() => makeHero(index)}
                 onChange={(values) =>
                   void run("Saving", () =>
                     api(`/portfolio/photos/${photo.id}`, { method: "PATCH", body: values }),
@@ -405,6 +444,50 @@ export default function MyPage() {
           />
         </div>
         <DetailsForm portfolio={portfolio} onSaved={setPortfolio} />
+      </section>
+
+      <section className="card mp-theme" data-reveal>
+        <div className="theme-head">
+          <div>
+            <h2>Website Look</h2>
+            <p>Choose one of 20 looks. Your photos and text stay the same.</p>
+          </div>
+          <div className="theme-filters" role="group" aria-label="Filter looks">
+            {FILTERS.map((item) => (
+              <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="theme-grid">
+          {THEMES.filter((look) => filter === "All" || look.categories.includes(filter)).map((look) => (
+            <button key={look.id} type="button" className="look" aria-pressed={themeId === look.id} onClick={() => void chooseTheme(look.id)}>
+              <img className="look-img" src={`/looks/look-${String(look.no).padStart(2, "0")}.jpg`} alt="" loading="lazy" />
+              <span className="look-meta">
+                <span>{String(look.no).padStart(2, "0")} {look.name}</span>
+                <span className="look-dots">
+                  <i style={{ background: look.bg }} />
+                  <i style={{ background: look.ink }} />
+                  <i style={{ background: look.accent }} />
+                </span>
+              </span>
+              {themeId === look.id && (
+                <span className="look-check" aria-hidden="true">
+                  <Check size={15} />
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        {themeError && <Notice>{themeError}</Notice>}
+      </section>
+
+      <section className="card mp-preview" data-reveal>
+        <h2>How your page looks</h2>
+        <a className="button button--dark mp-open" href={`/book/${studio.slug}`} target="_blank" rel="noreferrer">
+          Open my page
+        </a>
       </section>
     </div>
   );

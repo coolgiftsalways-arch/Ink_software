@@ -1,0 +1,42 @@
+# Builds the artists' Android app for testing. Download it at the bottom of a finished run.
+name: Android app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/android.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_APP: pro
+      EXPO_NO_TELEMETRY: 1
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build
+        working-directory: mobile/android
+        # Nearly every Android phone since 2017 is arm64
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+      - run: mv android/app/build/outputs/apk/release/app-release.apk ink-convention-pro.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ink-convention-pro
+          path: mobile/ink-convention-pro.apk
+          if-no-files-found: error

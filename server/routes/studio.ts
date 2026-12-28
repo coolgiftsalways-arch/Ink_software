@@ -51,7 +51,32 @@ const studioFields = {
   slug: studios.slug,
   upiId: studios.upiId,
   depositPaise: studios.depositPaise,
+  theme: studios.theme,
 };
+
+/* The 20 looks. Keep in step with web/src/themes.ts. */
+const THEME_IDS = [
+  "awwads-wing",
+  "dark-luxury",
+  "minimal-editorial",
+  "neo-brutalist",
+  "modern-studio",
+  "monochrome",
+  "vintage-craft",
+  "ink-journal",
+  "artistic-collage",
+  "cinematic-photo",
+  "minimal-dark",
+  "clean-white",
+  "split-grid",
+  "bold-type",
+  "modern-neon",
+  "oriental-ink",
+  "nature-ink",
+  "futuristic",
+  "art-gallery",
+  "raw-studio",
+];
 
 /* Which step may follow which. Quotes and bookings have their own routes. */
 const STEPS = {
@@ -212,6 +237,20 @@ export function studioRoutes(
         .set({ upiId, depositPaise: (amount ?? 0) * 100 })
         .where(eq(studios.id, studioId))
         .returning(studioFields);
+    });
+    res.json({ studio });
+  });
+
+  /* One of the 20 looks for the booking page. */
+  router.put("/studio/theme", async (req, res) => {
+    const { studioId, userId } = req.session;
+    const { theme } = parse(
+      z.object({ theme: z.string().refine((value) => THEME_IDS.includes(value), "Pick one of the looks.") }),
+      req.body,
+    );
+    const [studio] = await withStudio(db, studioId, async (tx) => {
+      await tx.insert(auditLog).values({ studioId, userId, action: "changed_theme" });
+      return tx.update(studios).set({ theme }).where(eq(studios.id, studioId)).returning(studioFields);
     });
     res.json({ studio });
   });

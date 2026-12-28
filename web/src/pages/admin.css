@@ -11,7 +11,7 @@ div.admin:not(.shell) { display: grid; grid-template-columns: minmax(0, 1fr); al
 .admin .card > header > a { font-weight: 600; }
 
 /* A photo or a letter for each person */
-.avatar { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 14px; object-fit: cover; font: 400 24px/1 "Bebas Neue", sans-serif; }
+.avatar { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 14px; object-fit: cover; font: 800 24px/1 "Manrope Variable", system-ui, sans-serif; }
 .avatar--0 { background: var(--peach); }
 .avatar--1 { background: var(--mint); }
 .avatar--2 { background: var(--blue); }
@@ -51,7 +51,7 @@ div.admin:not(.shell) { display: grid; grid-template-columns: minmax(0, 1fr); al
 }
 .highlight p { color: #c9ccd2; }
 .highlight-money { display: grid; align-content: center; justify-items: start; }
-.highlight-money > strong { margin: 6px 0 2px; font: 400 clamp(68px, 9vw, 104px)/0.95 "Bebas Neue", sans-serif; }
+.highlight-money > strong { margin: 6px 0 2px; font: 800 clamp(68px, 9vw, 104px)/0.95 "Manrope Variable", system-ui, sans-serif; }
 .highlight-money > span { margin-top: 18px; padding: 8px 14px; background: rgb(255 255 255 / 9%); border-radius: 99px; font-size: 14px; }
 .highlight-money b { color: var(--glow); }
 
@@ -139,7 +139,7 @@ div.admin:not(.shell) { display: grid; grid-template-columns: minmax(0, 1fr); al
 .money p:first-child { background: radial-gradient(120% 150% at 0% 0%, #44251f 0%, transparent 60%), var(--night); border-color: var(--night); color: #fff; }
 .money span { color: var(--muted); }
 .money p:first-child span { color: #c9ccd2; }
-.money strong { display: block; font: 400 clamp(40px, 7vw, 60px)/1 "Bebas Neue", sans-serif; }
+.money strong { display: block; font: 800 clamp(40px, 7vw, 60px)/1 "Manrope Variable", system-ui, sans-serif; }
 
 .review-cards, .setup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
 .review-cards .card { display: grid; align-content: start; justify-items: start; gap: 12px; overflow-wrap: anywhere; }

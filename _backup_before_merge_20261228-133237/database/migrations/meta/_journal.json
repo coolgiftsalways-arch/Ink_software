@@ -1,0 +1,193 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798100727714,
+      "tag": "0000_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798100728301,
+      "tag": "0001_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798103125141,
+      "tag": "0002_quotes_and_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798103125675,
+      "tag": "0003_quotes_and_messages_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798105070575,
+      "tag": "0004_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798105071140,
+      "tag": "0005_calendar_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798105893483,
+      "tag": "0006_portfolio",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798105894009,
+      "tag": "0007_portfolio_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798108425944,
+      "tag": "0008_chat_questions",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798109504210,
+      "tag": "0009_ai_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798109504788,
+      "tag": "0010_ai_usage_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798113521623,
+      "tag": "0011_design_room",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798113522226,
+      "tag": "0012_design_room_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798116000000,
+      "tag": "0013_enquiry_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798118554518,
+      "tag": "0014_deposit",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798441240084,
+      "tag": "0015_plan_and_more",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798441240645,
+      "tag": "0016_plan_and_more_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+<<<<<<< HEAD
+      "when": 1798450863518,
+      "tag": "0017_pay_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798450864089,
+      "tag": "0018_pay_link_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798451239857,
+      "tag": "0019_remove_pay_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798451240572,
+      "tag": "0020_razorpay_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798451241182,
+      "tag": "0021_razorpay_keys_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798452569918,
+      "tag": "0022_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798452570541,
+      "tag": "0023_plans_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798452571541,
+      "tag": "0024_finished_pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798461531652,
+      "tag": "0025_calendar_notes",
+=======
+      "when": 1798450000000,
+      "tag": "0017_theme",
+>>>>>>> 2766575 (Add website themes and artist page customization)
+      "breakpoints": true
+    }
+  ]
+}

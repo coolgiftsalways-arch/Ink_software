@@ -65,6 +65,7 @@ export const studios = pgTable("studios", {
   slug: text().notNull().unique(), // The booking link: /book/<slug>
   upiId: text("upi_id").notNull().default(""), // Where deposits go
   depositPaise: integer("deposit_paise").notNull().default(0), // Asked by itself after a yes. 0: by hand
+  theme: text().notNull().default("ink-split-left"), // One of the 20 looks in web/src/themes.ts
   createdAt: createdAt(),
 });
 

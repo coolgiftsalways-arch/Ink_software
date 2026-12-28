@@ -222,6 +222,7 @@ export default function App() {
       </Route>
       <Route path="/book/:slug" element={<Booking />} />
       <Route path="/example" element={<Suspense fallback={<Loading />}><Example /></Suspense>} />
+      <Route path="/book/:slug/:page" element={<Booking />} />
       <Route path="/my-chats" element={<MyChats />} />
       <Route path="/room/:token" element={<ClientRoom />} />
       <Route path="/login" element={<Login />} />
