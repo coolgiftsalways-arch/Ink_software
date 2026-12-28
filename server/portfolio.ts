@@ -3,6 +3,7 @@ import { and, asc, avg, count, desc, eq, isNull } from "drizzle-orm";
 import { photos, portfolios, reviews, studioPlans, studios } from "../database/schema.ts";
 import { isReady, withStudio, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
+import { themeField } from "./themes.ts";
 
 export const STYLES = [
   "Fine line",
@@ -43,6 +44,7 @@ export async function findStudio(db: Database, slug: unknown) {
     city: studios.city,
     address: studios.address,
     slug: studios.slug,
+    theme: await themeField(db),
   };
   const isThis = eq(studios.slug, String(slug).toLowerCase());
   // The page of a blocked artist is gone for everybody.
@@ -111,6 +113,7 @@ export async function publicPage(db: Database, slug: unknown) {
     name: studio.name,
     city: studio.city,
     slug: studio.slug,
+    theme: studio.theme,
     address: showAddress ? studio.address : "",
     ...details,
     photos: portfolio.photos,

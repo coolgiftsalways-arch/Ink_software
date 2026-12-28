@@ -1,0 +1,179 @@
+/* The artist's page, last word: every section takes its colours from the look
+   (themes.ts), so all text can be read in all looks. */
+.artist[data-look][data-page] {
+  --ink: var(--t-ink);
+  --ink-soft: var(--t-ink);
+  --text: var(--t-ink);
+  --paper: var(--t-bg);
+  --card: color-mix(in srgb, var(--t-bg) 95%, var(--t-lift));
+  --field: color-mix(in srgb, var(--t-bg) 91%, var(--t-lift));
+  --soft: color-mix(in srgb, var(--t-bg) 90%, var(--t-ink));
+  --faint: color-mix(in srgb, var(--t-bg) 94%, var(--t-ink));
+  --bone: var(--soft);
+  --line: color-mix(in srgb, var(--t-bg) 80%, var(--t-ink));
+  --border: var(--line);
+  --edge: color-mix(in srgb, var(--t-bg) 50%, var(--t-ink));
+  --edge-soft: color-mix(in srgb, var(--t-bg) 65%, var(--t-ink));
+  --muted: color-mix(in srgb, var(--t-bg) 25%, var(--t-ink));
+  --hint: color-mix(in srgb, var(--t-bg) 32%, var(--t-ink));
+  --coral: var(--t-accent-text);
+  --gold: var(--t-accent-text);
+  --gold-light: var(--t-ink);
+  --solid: var(--t-ink);
+  --solid-over: color-mix(in srgb, var(--t-ink) 85%, var(--t-bg));
+  --on-solid: var(--t-bg);
+  --peach: var(--soft);
+  --peach-soft: var(--faint);
+  --rose: var(--faint);
+  --rose-edge: var(--edge);
+  --mint-soft: var(--faint);
+  --mint-ink: var(--t-ink);
+  --red: light-dark(#a52a1b, #ff9a8c);
+  --green: light-dark(#0c6b51, #8fd3a8);
+  padding-top: 0;
+  background: var(--t-bg);
+  color: var(--t-ink);
+  overflow: clip; /* "hidden" would stop the menu from staying at the top */
+}
+.artist[data-look="awwads-wing"] { --t-font: Georgia, "Times New Roman", serif; }
+
+/* Menu */
+.artist[data-look][data-page] .site-nav { position: sticky; top: 0; z-index: 60; height: auto; min-height: 72px; margin: 0 calc(-1 * var(--side)); padding: 12px var(--side); background: color-mix(in srgb, var(--t-bg) 94%, transparent); border-bottom: 1px solid var(--line); box-shadow: none; }
+.artist[data-look][data-page] .site-brand { min-width: 0; }
+.artist[data-look][data-page] .site-brand > span { min-width: 0; }
+.artist[data-look][data-page] .site-brand strong { overflow: hidden; max-width: 260px; color: var(--t-ink); text-overflow: ellipsis; white-space: nowrap; }
+.artist[data-look][data-page] .site-brand small { color: var(--t-accent-text); white-space: nowrap; }
+.artist[data-look][data-page] .site-brand-mark path[stroke] { stroke: var(--t-ink); }
+.artist[data-look][data-page] .site-brand-mark path:not([stroke]) { fill: var(--t-accent); }
+.artist[data-look][data-page] .site-brand-logo { border-color: var(--t-accent); }
+.artist[data-look][data-page] .site-nav-links button { flex: none; padding: 0 2px; color: var(--t-ink); }
+.artist[data-look][data-page] .site-nav-links button.is-active { color: var(--t-accent-text); }
+.artist[data-look][data-page] .site-nav-links button::after { background: var(--t-accent); }
+.artist[data-look][data-page] .site-nav-links button:not(:hover, .is-active)::after { transform: scaleX(0); }
+
+/* Buttons */
+.artist[data-look][data-page] :is(.site-nav-cta, .button--coral, .look1-link, .fill button, .request button[type="submit"]) { background: var(--t-accent); border: 1px solid var(--t-accent); color: var(--t-on-accent); box-shadow: none; }
+.artist[data-look][data-page] :is(.site-nav-cta, .button--coral, .look1-link, .fill button):hover { filter: brightness(1.12); }
+.artist[data-look][data-page] .hero-actions .button--light { background: transparent; border: 1.5px solid var(--edge); color: var(--t-ink); }
+.artist[data-look][data-page] .button--dark { background: var(--t-ink); border-color: var(--t-ink); color: var(--t-bg); }
+
+.artist[data-look][data-page] .chat-open { background: var(--t-accent); border-color: var(--t-bg); color: var(--t-on-accent); }
+
+/* Top of the home page */
+.artist[data-look][data-page] .hero-name { max-width: 100%; font-size: clamp(44px, 7vw, 116px); line-height: 0.96; overflow-wrap: break-word; }
+.artist[data-look][data-page] :is(.hero-eyebrow, .hero-script) { color: var(--t-accent-text); }
+.artist[data-look][data-page] .hero-eyebrow { font-size: 14px; line-height: 1.5; }
+.artist[data-look][data-page] .hero-social a, .artist[data-look][data-page] .hero-meta { color: var(--t-ink); }
+.artist[data-look][data-page] .hero:not([data-layout="split-left"]) .hero-meta { display: none; } /* It would lie on the photo */
+.artist[data-look][data-page] .hero-social { right: auto; left: var(--side); bottom: 20px; }
+.artist[data-look][data-page] .hero[data-layout="split-left"] .hero-social { right: var(--side); bottom: 72px; left: auto; }
+.artist[data-look][data-page] .hero .rated { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; color: var(--t-ink); }
+.artist[data-look][data-page] .hero .rated button { padding: 8px 0; background: none; border: 0; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.artist[data-look="awwads-wing"][data-page] .hero { padding-top: 56px; }
+.artist[data-look="awwads-wing"][data-page] .hero-img { -webkit-mask-image: radial-gradient(ellipse 50% 48% at 50% 48%, #000 62%, transparent); mask-image: radial-gradient(ellipse 50% 48% at 50% 48%, #000 62%, transparent); }
+.artist[data-look="awwads-wing"][data-page] .hero-copy { padding: 0 0 0 5vw; }
+
+/* The band with styles, and the sections of the first look */
+.artist[data-look][data-page] .marquee { margin-block: 0; background: var(--t-accent); border: 0; }
+.artist[data-look][data-page] :is(.marquee em, .marquee em::after) { color: var(--t-on-accent); }
+.artist[data-look][data-page] .hero { margin-bottom: 0; }
+.artist[data-look][data-page] :is(.look1-band, .look1-features, .look1-block, .look1-about) { padding-inline: 0; background: none; border-color: var(--line); }
+.artist[data-look][data-page] :is(.look1-stats dt, .look1-features strong, .look1-facts strong, .look1-specialties button) { color: var(--t-ink); }
+.artist[data-look][data-page] :is(.look1-stats dd, .look1-features span, .look1-facts span, .look1-sub) { color: var(--muted); }
+.artist[data-look][data-page] .look1-stats { flex-wrap: wrap; gap: 20px 40px; }
+.artist[data-look][data-page] .look1-facts svg { flex: none; margin-top: 2px; color: var(--t-accent); }
+.artist[data-look][data-page] .look1-features { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px 0; }
+.artist[data-look][data-page] .look1-sub { max-width: 620px; margin: 10px 0 24px; }
+.artist[data-look][data-page] .look1-five button { display: block; position: relative; width: 100%; padding: 0; background: none; border: 0; cursor: zoom-in; }
+.artist[data-look][data-page] .look1-five img { display: block; }
+.artist[data-look][data-page] .look1-five button::before { content: ""; position: absolute; z-index: 1; inset: 60% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / 0.65)); }
+.artist[data-look][data-page] .look1-cap { z-index: 2; right: 14px; text-align: left; text-transform: none; }
+.artist[data-look][data-page] .look1-specialties ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.artist[data-look][data-page] :is([id^="sec-"], .booking) { scroll-margin-top: 90px; }
+
+/* Sections and headings */
+.artist[data-look][data-page] .profile { display: block; width: auto; max-width: none; margin: 40px 0 0; }
+.artist[data-look][data-page] .profile-main { display: grid; gap: 24px; }
+.artist[data-look][data-page] .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: none; }
+.artist[data-look][data-page] .card::before { display: none; }
+.artist[data-look][data-page] h2 { color: var(--t-ink); font-family: var(--t-font); font-weight: var(--t-weight); letter-spacing: 0; text-transform: var(--t-caps); -webkit-text-stroke: 0; }
+.artist[data-look][data-page] h2 span { color: var(--t-accent-text); }
+.artist[data-look][data-page] .card h2 { font-size: 28px; line-height: 1.15; }
+.artist[data-look][data-page] :is(.work h2, .about-split h2, .booking-intro h2, .look1-block h2, #reviews h2) { font-size: clamp(36px, 5vw, 72px); line-height: 1.02; overflow-wrap: break-word; }
+.artist[data-look="awwads-wing"][data-page] h2 { text-transform: uppercase; }
+.artist[data-look][data-page] .work { padding: 0; background: none; border: 0; overflow: visible; }
+.artist[data-look][data-page] .work h2 { display: block; margin: 0; text-align: left; }
+.artist[data-look][data-page] .work h2::after, .artist[data-look][data-page]:not([data-look="awwads-wing"]) .work h2::before { display: none; }
+.artist[data-look][data-page] .work h2::before, .artist[data-look][data-page] #about h2::before { display: none; }
+.artist[data-look][data-page] :is(.eyebrow, .look1-label) { color: var(--t-accent-text); }
+.artist[data-look][data-page] :is(.eyebrow)::before { background: var(--t-accent); }
+.artist[data-look][data-page] :is(.about-bio, .booking-intro p:not(.eyebrow), .review p, .experience p) { color: var(--t-ink); }
+.artist[data-look][data-page] .about-bio { font-family: "DM Sans Variable", system-ui, sans-serif; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.artist[data-look][data-page] .know-more { padding: 10px 0; color: var(--t-accent-text); }
+.artist[data-look][data-page] :is(.about-img, .booking-intro img) { border-left: 3px solid var(--t-accent); }
+.artist[data-look][data-page] .filters { justify-content: flex-start; margin-top: 20px; }
+.artist[data-look][data-page] .filters button { background: transparent; border: 1px solid var(--edge-soft); color: var(--t-ink); }
+.artist[data-look][data-page] .filters button[aria-pressed="true"] { background: var(--t-ink); border-color: var(--t-ink); color: var(--t-bg); }
+.artist[data-look][data-page] .filters button span, .artist[data-look][data-page] .filters .glide { background: none; color: inherit; }
+.artist[data-look][data-page] .gallery { margin-top: 20px; border-radius: 0; overflow: visible; }
+.artist[data-look][data-page] .gallery button { border-color: var(--line); }
+.artist[data-look][data-page] .gallery button:hover { border-color: var(--t-accent); box-shadow: none; }
+.artist[data-look][data-page] .gallery li button span { inset: auto 0 0; color: #fff; }
+.artist[data-look][data-page] .show-all { margin-top: 16px; background: transparent; border: 1px solid var(--edge); border-radius: 10px; color: var(--t-ink); }
+.artist[data-look][data-page] .skills :is(li span, li button) { background: var(--field); border: 1px solid var(--edge-soft); color: var(--t-ink); }
+.artist[data-look][data-page] .skills small { color: var(--muted); }
+.artist[data-look][data-page] :is(.review blockquote, .like, .after) { background: var(--soft); border-color: var(--t-accent); color: var(--t-ink); }
+.artist[data-look][data-page] :is(.review, .review strong, .review time, .experience strong, .experience small, .muted-note) { color: var(--t-ink); }
+
+/* The chat */
+.artist[data-look][data-page] .chat-choices > button:not(.button) { background: var(--field); border-color: var(--edge-soft); color: var(--t-ink); }
+.artist[data-look][data-page] .chat-choices > button:not(.button):hover { background: var(--soft); }
+.artist[data-look][data-page] .chat .input { background: var(--field); border-color: var(--edge); color: var(--t-ink); }
+.artist[data-look][data-page] .chat .input::placeholder { color: var(--hint); opacity: 1; }
+.artist[data-look][data-page] .chat-ask button { background: var(--t-accent); color: var(--t-on-accent); }
+
+/* The request form */
+.artist[data-look][data-page] .booking { gap: 32px; }
+.artist[data-look="awwads-wing"][data-page="home"] .booking { padding-top: 40px; border-top: 1px solid var(--line); }
+.artist[data-look][data-page] .request { color: var(--t-ink); }
+.artist[data-look][data-page] :is(.field label, .request label, .check, .request small, .request small a) { color: var(--t-ink); }
+.artist[data-look][data-page] .request :is(input:not([type="checkbox"]), select, textarea) { background: var(--field); border: 1px solid var(--edge); color: var(--t-ink); }
+.artist[data-look][data-page] .request :is(input, textarea)::placeholder { color: var(--hint); opacity: 1; }
+.artist[data-look][data-page] .request select option { background: var(--t-bg); color: var(--t-ink); }
+.artist[data-look][data-page] .check input { accent-color: var(--t-accent); }
+.artist[data-look][data-page] .fill { background: var(--soft); border: 1px solid var(--line); color: var(--t-ink); }
+.artist[data-look][data-page] .fill p { color: var(--t-ink); }
+.artist[data-look][data-page] .profile-side { position: static; display: block; max-height: none; margin-top: 24px; }
+.artist[data-look][data-page] .profile-side dl { display: flex; flex-wrap: wrap; gap: 20px 56px; }
+.artist[data-look][data-page] .profile-side dl > div { padding: 0; border: 0; }
+.artist[data-look][data-page] .profile-side :is(dt, dd, dd a) { color: var(--t-ink); }
+
+.artist[data-look][data-page] .site-footer { padding: 24px 0; background: none; border-top: 1px solid var(--line); }
+.artist[data-look][data-page] .site-footer-links { flex-wrap: wrap; justify-content: center; }
+.artist[data-look][data-page] .site-footer-links button { min-height: 40px; color: var(--t-ink); }
+.artist[data-look][data-page] .site-footer-name { color: var(--t-ink); }
+.artist[data-look][data-page] .site-footer-meta { color: var(--muted); }
+
+@media (max-width: 900px) {
+  /* The menu gets its own line, and slides sideways if it doesn't fit */
+  .artist[data-look][data-page] .site-nav { flex-wrap: wrap; gap: 4px 12px; padding-block: 10px 0; }
+  .artist[data-look][data-page] .site-brand { flex: 1; }
+  .artist[data-look][data-page] .site-brand strong { max-width: 100%; font-size: 16px; letter-spacing: 0.02em; }
+  .artist[data-look][data-page] .site-brand small { font-size: 9px; }
+  .artist[data-look][data-page] .site-nav-cta { min-height: 44px; padding: 0 14px; font-size: 14px; }
+  .artist[data-look][data-page] .site-nav-links { order: 3; display: flex; justify-content: flex-start; gap: 22px; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .artist[data-look][data-page] .site-nav-links button { min-height: 44px; }
+  .artist[data-look][data-page] .hero { display: flex; flex-direction: column; align-items: stretch; gap: 26px; min-height: 0; padding: 20px max(18px, var(--side)) 36px; }
+  .artist[data-look][data-page] .hero .hero-img.hero-img { position: relative; order: 0; width: 100%; height: auto; max-height: none; aspect-ratio: 1; margin: 0; object-fit: cover; -webkit-mask-image: none; mask-image: none; }
+  .artist[data-look="awwads-wing"][data-page] .hero { background: var(--t-bg); }
+  .artist[data-look="awwads-wing"][data-page] .hero::after { display: none; }
+  .artist[data-look="awwads-wing"][data-page] .hero .hero-img.hero-img { width: min(100%, 420px); margin: 0 auto; border: 8px solid var(--t-accent); border-radius: 50%; }
+  .artist[data-look][data-page] .hero .hero-copy { padding: 0; }
+  .artist[data-look][data-page] .hero-name { font-size: clamp(40px, 13vw, 84px); }
+  .artist[data-look][data-page] .hero-social { display: none; }
+  .artist[data-look][data-page] .hero-actions { margin-top: 24px; }
+  .artist[data-look][data-page] .site-nav, .artist[data-look][data-page] { --side: max(16px, calc((100vw - 1128px) / 2)); }
+  .artist[data-look][data-page] .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .artist[data-look][data-page] .card:not(.work) { padding: 20px 18px; }
+  .artist[data-look][data-page] :is([id^="sec-"], .booking) { scroll-margin-top: 130px; }
+}

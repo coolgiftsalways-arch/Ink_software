@@ -220,7 +220,7 @@ export default function App() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/refund-policy" element={<Refunds />} />
       </Route>
-      <Route path="/book/:slug" element={<Booking />} />
+      <Route path="/book/:slug/:page?" element={<Booking />} />
       <Route path="/example" element={<Suspense fallback={<Loading />}><Example /></Suspense>} />
       <Route path="/my-chats" element={<MyChats />} />
       <Route path="/room/:token" element={<ClientRoom />} />

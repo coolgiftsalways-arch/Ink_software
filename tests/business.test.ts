@@ -431,6 +431,9 @@ test("before db:setup, the live site keeps working without the new parts", async
     const calendar = (await artist.send("GET", `/calendar?from=2027-03-05&days=1`)).data;
     assert.deepEqual(calendar, { appointments: [] }); // No notes yet
     assert.equal((await artist.send("POST", "/calendar/notes", { day: "2027-03-05", time: "", text: "Hi" })).status, 404);
+    assert.equal(me.studio.theme, ""); // My page doesn't offer the looks yet
+    assert.equal((await artist.send("PUT", "/studio/theme", { theme: "dark-luxury" })).status, 503);
+    assert.equal((await client("GET", `/book/${artist.slug}`)).status, 200);
     await finishPage(artist);
     assert.equal((await old.browser()("GET", "/artists")).data.artists.length, 1);
     for (const url of ["/plan", "/admin", "/texts"]) assert.ok((await artist.send("GET", url)).status >= 404);

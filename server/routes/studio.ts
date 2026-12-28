@@ -25,7 +25,7 @@ import {
 } from "../../database/schema.ts";
 import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
-import { hasNotes, hasPlans, isReady, wasReady, withStudio, type Database } from "../db.ts";
+import { hasNotes, hasPlans, hasTheme, isReady, wasReady, withStudio, type Database } from "../db.ts";
 import { roomFolder, type Files } from "../files.ts";
 import { pageSteps } from "../finished.ts";
 import { HttpError, parse } from "../http.ts";
@@ -33,6 +33,7 @@ import { planFor } from "../plan.ts";
 import { readPortfolio } from "../portfolio.ts";
 import { indiaDay, indiaTime } from "../time.ts";
 import { roomToken } from "../secrets.ts";
+import { THEME_IDS, themeField } from "../themes.ts";
 import { isAdmin } from "./admin.ts";
 import { studioDetails } from "./auth.ts";
 import { depositAmount, depositState, designState, unreadPosts } from "./room.ts";
@@ -52,6 +53,8 @@ const studioFields = {
   upiId: studios.upiId,
   depositPaise: studios.depositPaise,
 };
+
+const withTheme = async (db: Database) => ({ ...studioFields, theme: await themeField(db) });
 
 /* Which step may follow which. Quotes and bookings have their own routes. */
 const STEPS = {
@@ -129,7 +132,7 @@ export function studioRoutes(
 
   router.get("/me", async (req, res) => {
     const [studio] = await db
-      .select(studioFields)
+      .select(await withTheme(db))
       .from(studios)
       .where(eq(studios.id, req.session.studioId));
     const { studioId, userId } = req.session;
@@ -170,6 +173,7 @@ export function studioRoutes(
   });
 
   router.patch("/studio", async (req, res) => {
+    const fields = await withTheme(db);
     const { studioId, userId } = req.session;
     const details = parse(
       z.object({
@@ -186,7 +190,7 @@ export function studioRoutes(
         .update(studios)
         .set(details)
         .where(eq(studios.id, studioId))
-        .returning(studioFields);
+        .returning(fields);
     });
     res.json({ studio });
   });
@@ -194,6 +198,7 @@ export function studioRoutes(
   /* Without a UPI ID there are no deposits. Without an amount, the artist asks
      for each one by hand. */
   router.put("/studio/deposit", async (req, res) => {
+    const fields = await withTheme(db);
     const { studioId, userId } = req.session;
     const { upiId, amount } = parse(
       z.object({
@@ -211,7 +216,21 @@ export function studioRoutes(
         .update(studios)
         .set({ upiId, depositPaise: (amount ?? 0) * 100 })
         .where(eq(studios.id, studioId))
-        .returning(studioFields);
+        .returning(fields);
+    });
+    res.json({ studio });
+  });
+
+  /* The look of the artist's page. */
+  router.put("/studio/theme", async (req, res) => {
+    const { studioId, userId } = req.session;
+    const { theme } = parse(z.object({ theme: z.enum(THEME_IDS, "Pick one of the looks.") }), req.body);
+    if (!(await hasTheme(db))) throw new HttpError(503, "This isn’t ready yet. Please try again later.");
+    const fields = await withTheme(db);
+    const [studio] = await withStudio(db, studioId, async (tx) => {
+      await tx.insert(auditLog).values({ studioId, userId, action: "changed_theme" });
+      await tx.execute(sql`UPDATE studios SET theme = ${theme} WHERE id = ${studioId}`);
+      return tx.select(fields).from(studios).where(eq(studios.id, studioId));
     });
     res.json({ studio });
   });

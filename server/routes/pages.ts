@@ -3,6 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Router, type Request, type Response } from "express";
 
+import { ARTIST_PAGES } from "../artist-pages.ts";
 import type { Config } from "../config.ts";
 import type { Database } from "../db.ts";
 import { HttpError } from "../http.ts";
@@ -105,7 +106,9 @@ export function pageRoutes(
     });
   }
 
-  router.get("/book/:slug", async (req, res) => {
+  router.get("/book/:slug{/:page}", async (req, res, next) => {
+    const { page } = req.params;
+    if (page && !ARTIST_PAGES.includes(page)) return next();
     const slug = req.params.slug.replace(/\.md$/, "");
     let artist: Awaited<ReturnType<typeof publicPage>>;
     try {
@@ -119,7 +122,7 @@ export function pageRoutes(
     if (wantsMarkdown(req)) return void sendMarkdown(res, artistMarkdown(site, artist));
     // Dates as text, the way the browser gets them.
     const start = { [`/book/${encodeURIComponent(slug)}`]: JSON.parse(JSON.stringify({ ...artist, ai: hasAi })) };
-    const body = await tryDraw(`/book/${encodeURIComponent(slug)}`, start);
+    const body = await tryDraw(`/book/${encodeURIComponent(slug)}${page ? `/${page}` : ""}`, start);
     const tagged = artistHtml(artist, site, html);
     send(res, body ? withContent(tagged, { body, styles: [], start }, artistData(site, artist)) : tagged);
   });

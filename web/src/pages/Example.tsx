@@ -9,6 +9,7 @@ const photo = (id: string, title: string, style: string) => ({ id, title, style,
 /* Made up, and the page says so. The designs are our own drawings. */
 const EXAMPLE: Artist = {
   slug: EXAMPLE_SLUG,
+  theme: "awwads-wing",
   name: "Your Studio Name",
   city: "Your city",
   ai: false,

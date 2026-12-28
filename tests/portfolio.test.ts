@@ -4,6 +4,8 @@ import { drizzle } from "drizzle-orm/pglite";
 
 import { publicPage } from "../server/portfolio.ts";
 import { artistHtml } from "../server/share.ts";
+import { THEME_IDS } from "../server/themes.ts";
+import { contrast, lookOf, THEMES, themeStyle } from "../web/src/themes.ts";
 import { startApp, tattooRequest } from "./helpers.ts";
 
 let app: Awaited<ReturnType<typeof startApp>>;
@@ -162,4 +164,31 @@ test("the shared link shows the artist, and names can't add code", async () => {
   assert.ok(!result.includes("<script>") && !result.includes("noindex"));
   assert.match(result, /<title>Lotus .*tattoo artist in Mumbai<\/title>/);
   assert.match(result, /og:image" content="https:\/\/ink\.test\/api\/book\//);
+});
+
+test("the artist chooses the look of the page", async () => {
+  const theme = async (slug: string) => (await app.browser()("GET", `/book/${slug}`)).data.theme;
+  assert.equal(await theme(asha.slug), "awwads-wing");
+  const saved = await asha.send("PUT", "/studio/theme", { theme: "dark-luxury" });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.studio.theme, "dark-luxury");
+  assert.equal(await theme(asha.slug), "dark-luxury");
+  assert.equal(await theme(kabir.slug), "awwads-wing"); // Only their own
+  for (const wrong of ["pink", "", 3, null]) {
+    assert.equal((await asha.send("PUT", "/studio/theme", { theme: wrong })).status, 400);
+  }
+  assert.equal((await app.browser()("PUT", "/studio/theme", { theme: "raw-studio" })).status, 401);
+  // Saving something else keeps it.
+  const { data } = await asha.send("PATCH", "/studio", { name: "Black Lotus Tattoo", city: "Pune" });
+  assert.equal(data.studio.theme, "dark-luxury");
+});
+
+test("every look has its own name and readable text", () => {
+  assert.deepEqual(THEMES.map((look) => look.id), [...THEME_IDS]);
+  for (const look of THEMES) {
+    assert.ok(contrast(look.bg, look.ink) >= 4.5, look.id);
+    const onAccent = (themeStyle(look) as Record<string, string>)["--t-on-accent"]!;
+    assert.ok(contrast(look.accent, onAccent) >= 4.5, look.id);
+  }
+  assert.equal(lookOf("ink-split-left").id, "awwads-wing");
 });

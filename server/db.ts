@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 
 export type Database = PgDatabase<PgQueryResultHKT>;
@@ -30,12 +30,12 @@ export function asAdmin<T>(db: Database, work: (tx: Database) => Promise<T>): Pr
 
 /* The new code can be live before "npm run db:setup" made the newest tables.
    Until then everything older keeps working, and what is new stays hidden. */
-function hasTable(name: string, ready = new WeakSet<Database>()) {
+const hasTable = (name: string, ready = new WeakSet<Database>()) =>
+  remember(sql`SELECT to_regclass(${`public.${name}`}) IS NOT NULL AS ready`, ready);
+function remember(question: SQL, ready: WeakSet<Database>) {
   const asked = new WeakMap<Database, { at: number; answer: Promise<boolean> }>();
   async function ask(db: Database) {
-    const { rows } = (await db.execute(
-      sql`SELECT to_regclass(${`public.${name}`}) IS NOT NULL AS ready`,
-    )) as unknown as { rows: { ready: boolean }[] };
+    const { rows } = (await db.execute(question)) as unknown as { rows: { ready: boolean }[] };
     if (rows[0]?.ready) ready.add(db);
     return ready.has(db);
   }
@@ -54,6 +54,11 @@ const ready = new WeakSet<Database>();
 export const isReady = hasTable("reviews", ready);
 export const hasPlans = hasTable("autopays"); // Everything about paying
 export const hasNotes = hasTable("calendar_notes");
+// The column and the right to change it: some databases had only the column.
+export const hasTheme = remember(sql`SELECT EXISTS (
+  SELECT 1 FROM information_schema.column_privileges
+  WHERE table_schema = 'public' AND table_name = 'studios' AND column_name = 'theme' AND privilege_type = 'UPDATE'
+) AS ready`, new WeakSet());
 
 /* The same without asking, for use inside a transaction, where a second
    question could wait forever for a free connection. */

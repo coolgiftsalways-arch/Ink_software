@@ -43,6 +43,7 @@ export interface Studio {
   slug: string;
   upiId: string;
   depositPaise: number;
+  theme: string;
 }
 
 /* The artist's own plan. Missing while everything is free. */
