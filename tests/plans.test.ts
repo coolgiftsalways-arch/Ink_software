@@ -327,3 +327,13 @@ test("a page is only listed when it is finished, and My page says the same", asy
   const { cities } = (await guest("GET", "/artists")).data;
   assert.ok(!cities.some(({ value }: any) => value === "Pune"));
 });
+
+test("the to-dos know what is missing on the page, and when the plan ends", async () => {
+  const artist = await app.signUp("9800000077", "Todo Ink");
+  const { data } = await artist.send("GET", "/todos");
+  assert.equal(data.missing.length, 3);
+  assert.equal(data.plan.state, "trial");
+  await finishPage(artist);
+  assert.deepEqual((await artist.send("GET", "/todos")).data.missing, []);
+  assert.equal((await app.browser()("GET", "/todos")).status, 401);
+});

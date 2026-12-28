@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 import { ExternalLink, LogOut, Monitor, Moon, Sun, SunMoon, type LucideIcon } from "lucide-react";
 
+import { useDropdown } from "./dropdown.ts";
 import { setTheme, useTheme, type Theme } from "./theme.ts";
 
 export interface AccountItem {
@@ -25,30 +25,8 @@ export function AccountMenu({ name, detail, items, onLogOut }: {
   items: AccountItem[];
   onLogOut: () => void;
 }) {
-  const { pathname } = useLocation();
   const theme = useTheme();
-  const [isOpen, setIsOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => setIsOpen(false), [pathname]);
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const outside = (event: Event) => !box.current?.contains(event.target as Node) && setIsOpen(false);
-    const key = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setIsOpen(false);
-      opener.current?.focus();
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", key);
-    };
-  }, [isOpen]);
+  const { isOpen, setIsOpen, box, opener } = useDropdown();
 
   return (
     <div className="account" ref={box}>

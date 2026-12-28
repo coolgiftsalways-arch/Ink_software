@@ -27,8 +27,10 @@ import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
 import { hasNotes, hasPlans, isReady, wasReady, withStudio, type Database } from "../db.ts";
 import { roomFolder, type Files } from "../files.ts";
+import { pageSteps } from "../finished.ts";
 import { HttpError, parse } from "../http.ts";
 import { planFor } from "../plan.ts";
+import { readPortfolio } from "../portfolio.ts";
 import { indiaDay, indiaTime } from "../time.ts";
 import { roomToken } from "../secrets.ts";
 import { isAdmin } from "./admin.ts";
@@ -139,6 +141,16 @@ export function studioRoutes(
       plan: await planFor(db, config, studioId),
       isAdmin: await isAdmin(db, config, userId),
       hasForms: await isReady(db), // Clients sign, get aftercare and write reviews
+    });
+  });
+
+  /* For the to-dos under the bell. The browser knows the rest. */
+  router.get("/todos", async (req, res) => {
+    const { studioId } = req.session;
+    const portfolio = await withStudio(db, studioId, (tx) => readPortfolio(tx, studioId));
+    res.json({
+      plan: await planFor(db, config, studioId),
+      missing: pageSteps(portfolio).filter((step) => step.isNeeded && !step.isDone).map((step) => step.name),
     });
   });
 

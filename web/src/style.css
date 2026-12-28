@@ -243,6 +243,42 @@ textarea.input { resize: vertical; }
 .account-theme p { display: flex; gap: 2px; margin-left: auto; padding: 3px; background: var(--soft); border-radius: 99px; }
 .account-theme button { display: grid; place-items: center; width: 42px; height: 36px; padding: 0; background: none; border: 0; border-radius: 99px; color: var(--muted); }
 .account-theme button[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); }
+/* The bell with to-dos */
+.top-end { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.bell { position: relative; }
+.bell-open { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 1px solid rgb(255 255 255 / 28%); border-radius: 50%; color: inherit; }
+.bell-open:hover, .bell-open[aria-expanded="true"] { border-color: var(--coral); }
+.bell-open span { position: absolute; top: -5px; right: -5px; min-width: 20px; padding: 0 5px; background: var(--coral); border-radius: 99px; color: var(--black); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.bell-shade { position: fixed; inset: 0; z-index: 41; background: rgb(10 12 16 / 60%); }
+.bell-menu { position: fixed; inset: auto 0 0; z-index: 42; max-height: 82dvh; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--card); border-radius: 22px 22px 0 0; color: var(--ink); animation: bell-up 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes bell-up { from { opacity: 0; translate: 0 40px; } }
+.bell-menu header, .todo-cards header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bell-menu h2 { margin: 0; font-size: 20px; }
+.bell-menu header .link, .todo-cards header .link { flex: none; min-height: 40px; }
+.bell-menu li { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.bell-menu li:last-child { padding-bottom: 4px; border: 0; }
+.bell-menu li i { display: grid; flex: none; place-items: center; width: 38px; height: 38px; background: var(--peach); border-radius: 11px; }
+.bell-menu .is-urgent i { background: var(--coral); color: var(--black); }
+.bell-menu li div { min-width: 0; }
+.bell-menu strong b { display: inline-block; width: 9px; height: 9px; margin-right: 8px; background: var(--coral); border-radius: 50%; }
+.bell-menu li p { margin: 2px 0 10px; color: var(--muted); font-size: 15px; }
+.bell-menu .button { min-height: 42px; padding: 7px 16px; }
+.bell-none { display: flex; align-items: center; gap: 10px; padding: 16px 0 6px; color: var(--muted); }
+
+/* The same to-dos on the first page */
+.todo-cards { display: grid; gap: 8px; margin-bottom: 24px; padding: 14px; background: var(--soft); border-radius: 20px; }
+.todo-cards header { padding: 0 6px; }
+.todo-cards h2 { margin: 0; font-size: 19px; }
+.todo-cards h2 span { color: var(--muted); font-weight: 600; font-size: 15px; }
+.todo-cards article { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.todo-cards .is-open.is-urgent { background: linear-gradient(100deg, var(--card) 30%, var(--rose)); border-color: var(--rose-edge); }
+.todo-cards h3 { margin: 0; font: inherit; }
+.todo-cards h3 button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 10px 14px; background: none; border: 0; border-radius: 14px; color: inherit; font-weight: 700; text-align: left; }
+.todo-cards h3 svg { flex: none; }
+.todo-cards h3 svg:last-child { margin-left: auto; transition: rotate 0.2s; }
+.todo-cards .is-open h3 svg:last-child { rotate: 180deg; }
+.todo-cards article > div { padding: 0 14px 16px 45px; }
+.todo-cards article p { max-width: 62ch; margin-bottom: 12px; }
 .nav {
   position: fixed;
   inset: auto 0 0;
@@ -848,6 +884,9 @@ textarea.input { resize: vertical; }
   .shell { grid-template-rows: auto 1fr; }
   .top { grid-area: 1 / 2; justify-content: end; width: 100%; max-width: 1240px; padding: 16px clamp(22px, 3vw, 40px) 0; background: none; color: var(--ink); }
   .top .logo { display: none; }
+  .bell-open { border-color: var(--edge); }
+  .bell-shade { display: none; }
+  .bell-menu { position: absolute; inset: calc(100% + 10px) 0 auto auto; width: 400px; max-height: calc(100dvh - 90px); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 24px 60px -12px rgb(0 0 0 / 40%); animation-name: account-in; }
   .top .account-open { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--edge); }
   .top .account-open:is(:hover, [aria-expanded="true"]) { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--coral); }
   .main { grid-area: 2 / 2; }

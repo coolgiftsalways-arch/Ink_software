@@ -74,6 +74,7 @@ export function Shell({
   groups,
   bar,
   top,
+  bell,
   onLogOut,
   className = "",
   children,
@@ -86,6 +87,7 @@ export function Shell({
   groups: Group[];
   bar: string[]; // The names of the items at the bottom of a phone
   top?: ReactNode;
+  bell?: ReactNode; // Beside the account menu
   onLogOut: () => void;
   className?: string;
   children: ReactNode;
@@ -134,7 +136,10 @@ export function Shell({
     <div className={`shell ${className}`}>
       <header className="top" inert={isOpen}>
         <Logo />
-        <AccountMenu name={name} detail={detail} items={account} onLogOut={onLogOut} />
+        <div className="top-end">
+          {bell}
+          <AccountMenu name={name} detail={detail} items={account} onLogOut={onLogOut} />
+        </div>
       </header>
 
       <div className={`side-shade ${isOpen ? "is-open" : ""}`} onClick={() => setIsOpen(false)} />

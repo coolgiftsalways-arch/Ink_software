@@ -19,6 +19,7 @@ import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
 import Settings, { CopyLink, settingsParts } from "./pages/Settings.tsx";
 import StatsPage from "./pages/Stats.tsx";
 import { Shell } from "./Shell.tsx";
+import { TodoBell, TodoCards, useTodos } from "./Todos.tsx";
 import { useThemeColors } from "./theme.ts";
 import { Button, Loading, Notice } from "./ui.tsx";
 
@@ -91,6 +92,8 @@ function StudioApp() {
     return () => window.removeEventListener(LOGGED_OUT, leave);
   }, [load]);
 
+  const todos = useTodos(studio, plan, setPlan);
+
   useEffect(() => {
     const count = () => {
       if (document.visibilityState !== "visible") return;
@@ -120,6 +123,8 @@ function StudioApp() {
     );
   }
   if (!studio) return <Loading />;
+  const isHome = pathname === "/enquiries";
+  const isPlanInCards = isHome && todos.unread.some((todo) => todo.isUrgent);
 
   return (
     <Shell
@@ -128,6 +133,7 @@ function StudioApp() {
       home="/enquiries"
       bar={["Enquiries", "Inbox", "Calendar", "My page"]}
       top={<CopyLink slug={studio.slug} />}
+      bell={<TodoBell {...todos} />}
       detail={account ? showPhone(account.phone) : studio.city}
       account={[
         ...(plan ? [{ name: "Your plan", to: "/settings/plan", icon: CreditCard, note: plan.state === "over" ? "Ended" : `${daysLeft(plan)} ${daysLeft(plan) === 1 ? "day" : "days"} left` }] : []),
@@ -175,7 +181,8 @@ function StudioApp() {
         },
       ]}
     >
-        {plan && pathname !== "/settings/plan" && (plan.state === "over" || (daysLeft(plan) <= 5 && (!plan.autopay || plan.autopay.isRetrying))) && (
+        {isHome && <TodoCards {...todos} />}
+        {plan && !isPlanInCards && pathname !== "/settings/plan" && (plan.state === "over" || (daysLeft(plan) <= 5 && (!plan.autopay || plan.autopay.isRetrying))) && (
           <p className={`plan-bar ${plan.state === "over" ? "plan-bar--over" : ""}`}>
             <span>{planText(plan)}.{plan.state === "over" && " You can still read everything and answer your chats."}</span>
             <Link to="/settings/plan">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
