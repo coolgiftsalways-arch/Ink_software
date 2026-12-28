@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router";
+import { ExternalLink, IndianRupee, LayoutDashboard, LogOut, Settings2, Star, Users } from "lucide-react";
 
 import { api, ApiError, dateOf, rupees, timeAgo } from "../api.ts";
-import { Button, Field, Glide, Loading, Logo, Notice, Stars } from "../ui.tsx";
+import { Button, Field, Glide, Loading, Logo, Notice, Stars, useReveal } from "../ui.tsx";
+import { daysLeft } from "./Plan.tsx";
+import { WhatsApp } from "./Quote.tsx";
 
 interface Artist {
   id: string;
@@ -22,6 +25,7 @@ interface AdminPage {
   artists: Artist[];
   payments: { id: string; studioName: string; paymentId: string; amountPaise: number; paidAt: string }[];
   totalPaise: number;
+  monthPaise: number;
   reviews: { studioId: string; enquiryId: string; studioName: string; name: string; stars: number; text: string; isHidden: boolean; createdAt: string }[];
   pricePaise: number;
   setup: {
@@ -34,7 +38,16 @@ interface AdminPage {
   };
 }
 
-const TABS = { artists: "Artists", payments: "Payments", reviews: "Reviews", setup: "Setup" } as const;
+const PARTS = {
+  "": { name: "Overview", icon: LayoutDashboard },
+  artists: { name: "Artists", icon: Users },
+  payments: { name: "Payments", icon: IndianRupee },
+  reviews: { name: "Reviews", icon: Star },
+  setup: { name: "Setup", icon: Settings2 },
+} as const;
+type Part = keyof typeof PARTS;
+const PART_KEYS = Object.keys(PARTS) as Part[];
+const SOON_DAYS = 5;
 const SHOW = { all: "All", trial: "Trial", paid: "Paid", over: "Ended", blocked: "Blocked" } as const;
 type Show = keyof typeof SHOW;
 
@@ -81,11 +94,30 @@ function AdminLogin({ onDone }: { onDone: () => void }) {
   );
 }
 
+const stateOf = (artist: Artist) =>
+  artist.isBlocked ? { name: "Blocked", look: "badge--blocked" }
+  : artist.state === "paid" ? { name: "Paid", look: "badge--booked" }
+  : artist.state === "trial" ? { name: "Trial", look: "badge--new" }
+  : { name: "Ended", look: "" };
+
+function StateBadge({ artist }: { artist: Artist }) {
+  const { name, look } = stateOf(artist);
+  return <span className={`badge ${look}`}>{name}</span>;
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+const lastHere = ({ lastSeenAt }: Artist) =>
+  lastSeenAt ? `Last here ${timeAgo(lastSeenAt).replace("Just", "just")}` : "Not logged in now";
+
 /* For the owner of the site. */
 export default function Admin() {
   const [page, setPage] = useState<AdminPage>();
   const [isLoggedOut, setIsLoggedOut] = useState(false);
-  const [tab, setTab] = useState<keyof typeof TABS>("artists");
+  const wanted = useParams()["*"] ?? "";
+  const part = PART_KEYS.find((key) => key === wanted) ?? "";
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const scope = useReveal<HTMLDivElement>(`admin-${part}-${Boolean(page)}`);
   const [show, setShow] = useState<Show>("all");
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState("");
@@ -106,9 +138,12 @@ export default function Admin() {
       .catch(fail);
   }, [fail]);
   useEffect(() => {
-    document.title = "Admin | Ink Studio";
     load();
   }, [load]);
+  useEffect(() => {
+    document.title = `${part ? PARTS[part].name : "Admin"} | Ink Studio`;
+    window.scrollTo(0, 0);
+  }, [part]);
 
   async function logOut() {
     await api("/admin/logout", { method: "POST" }).catch(() => {});
@@ -141,28 +176,113 @@ export default function Admin() {
   if (!page) return <main className="admin-login">{error ? <Notice>{error}</Notice> : <Loading />}</main>;
   const { artists, payments, reviews, setup } = page;
   const count = (wanted: Show) => artists.filter((artist) => is(artist, wanted)).length;
+  const open = (wanted: Show) => {
+    setShow(wanted);
+    setSearch("");
+    navigate("/admin/artists");
+  };
+  const ending = artists
+    .filter((artist) => !artist.isBlocked && artist.until && artist.state !== "over" && daysLeft({ until: artist.until }) <= SOON_DAYS)
+    .sort((one, other) => Date.parse(one.until!) - Date.parse(other.until!));
+  const toDo = [
+    setup.payments === "off" && "Payments are off, so everything is free for everybody",
+    setup.payments === "test" && "Payments are in test mode",
+    !setup.otp && "Nobody can sign up: the OTP settings are missing",
+    setup.photos === "off" && "Photos fill up the database",
+    setup.photos === "wrong_folder" && "The photo folder is in the wrong place",
+    !setup.whatsapp && "Automatic WhatsApp messages are off",
+    !setup.ai && "The AI assistant only gives fixed answers",
+  ].filter((line) => line !== false);
   return (
-    <main className="admin">
-      <header>
+    <div className="shell admin-shell">
+      <header className="top">
         <Logo />
-        <Button kind="light" onClick={() => void logOut()}>Log out</Button>
+        <button type="button" onClick={() => void logOut()}><LogOut size={18} aria-hidden="true" /> Log out</button>
       </header>
-      <h1>Admin</h1>
-      <div className="admin-totals">
-        <p><strong>{count("all")}</strong> artists</p>
-        <p><strong>{count("trial")}</strong> on trial</p>
-        <p><strong>{count("paid")}</strong> paying</p>
-        <p><strong>{rupees(page.totalPaise)}</strong> earned</p>
-      </div>
-      <div className="filters" role="group" aria-label="Part">
-        <Glide at={tab} />
-        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => (
-          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{TABS[key]}</button>
-        ))}
-      </div>
+      <nav className="nav" aria-label="Admin">
+        <Glide at={pathname} />
+        <Logo />
+        {PART_KEYS.map((key) => {
+          const { name, icon: Icon } = PARTS[key];
+          return (
+            <NavLink key={key} to={key ? `/admin/${key}` : "/admin"} end>
+              <Icon size={21} aria-hidden="true" /> {name}
+            </NavLink>
+          );
+        })}
+        <div className="nav-end">
+          <a href="/" target="_blank" rel="noreferrer"><ExternalLink size={19} aria-hidden="true" /> Open the website</a>
+          <button type="button" onClick={() => void logOut()}><LogOut size={19} aria-hidden="true" /> Log out</button>
+        </div>
+      </nav>
+      <main className="main admin" ref={scope}>
+      <h1>{PARTS[part].name}</h1>
       <Notice>{error}</Notice>
 
-      {tab === "artists" && (
+      {part === "" && (
+        <>
+          <div className="admin-totals" data-reveal>
+            <button type="button" onClick={() => open("all")}><strong>{count("all")}</strong> {count("all") === 1 ? "artist" : "artists"}</button>
+            <button type="button" onClick={() => open("trial")}><strong>{count("trial")}</strong> on trial</button>
+            <button type="button" onClick={() => open("paid")}><strong>{count("paid")}</strong> paying</button>
+            <Link to="/admin/payments"><strong>{rupees(page.monthPaise)}</strong> this month<small>{rupees(page.totalPaise)} in total</small></Link>
+          </div>
+          <div className="admin-cards">
+            <div>
+            <section className="card" data-reveal>
+              <header><h2>Newest artists</h2><button type="button" className="link" onClick={() => open("all")}>See all</button></header>
+              <ul className="plain-list">
+                {artists.slice(0, 5).map((artist) => (
+                  <li key={artist.id}>
+                    <span><Link to={`/book/${artist.slug}`} target="_blank">{artist.name}</Link><small>{artist.city}, joined {dateOf(artist.createdAt)}</small></span>
+                    <StateBadge artist={artist} />
+                  </li>
+                ))}
+              </ul>
+              {!artists.length && <p>Nobody has signed up yet.</p>}
+            </section>
+            <section className="card" data-reveal>
+              <header><h2>Latest payments</h2><Link to="/admin/payments">See all</Link></header>
+              <ul className="plain-list">
+                {payments.slice(0, 5).map((payment) => (
+                  <li key={payment.id}><span>{payment.studioName}<small>{dateOf(payment.paidAt)}</small></span><strong>{rupees(payment.amountPaise)}</strong></li>
+                ))}
+              </ul>
+              {!payments.length && <p>No payments yet.</p>}
+            </section>
+            </div>
+            <div>
+            <section className="card" data-reveal>
+              <header><h2>Ending soon</h2></header>
+              {ending.length > 0 ? (
+                <ul className="plain-list">
+                  {ending.slice(0, 5).map((artist) => (
+                    <li key={artist.id}>
+                      <span><strong>{artist.name}</strong><small>{artist.state === "paid" ? "Plan" : "Free trial"} until {dateOf(artist.until!)}</small></span>
+                      <WhatsApp
+                        kind="light"
+                        phone={artist.phone}
+                        text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.pricePaise)} a month under Settings, Your plan: ${window.location.origin}/settings`}
+                        label="Remind"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No trial or plan ends in the next {SOON_DAYS} days.</p>
+              )}
+            </section>
+            <section className="card" data-reveal>
+              <header><h2>Still to set up</h2><Link to="/admin/setup">Open setup</Link></header>
+              <ul className="plain-list">{toDo.map((line) => <li key={line}><span>{line}</span></li>)}</ul>
+              {!toDo.length && <p>Everything is set up.</p>}
+            </section>
+            </div>
+          </div>
+        </>
+      )}
+
+      {part === "artists" && (
         <>
           <div className="admin-search">
             <input className="input" type="search" aria-label="Search artists" placeholder="Name, city or number" value={search} onChange={(event) => setSearch(event.target.value)} />
@@ -172,20 +292,19 @@ export default function Admin() {
           </div>
           <ul className="admin-list">
             {shown!.map((artist) => (
-              <li className="card" key={artist.id}>
+              <li className="card admin-artist" key={artist.id}>
                 <div>
-                  <strong><Link to={`/book/${artist.slug}`} target="_blank">{artist.name}</Link></strong>{" "}
-                  <span className={`badge ${artist.isBlocked ? "badge--blocked" : artist.state === "paid" ? "badge--booked" : artist.state === "trial" ? "badge--new" : ""}`}>
-                    {artist.isBlocked ? "Blocked" : artist.state === "paid" ? "Paid" : artist.state === "trial" ? "Trial" : "Ended"}
-                  </span>
+                  <strong><Link to={`/book/${artist.slug}`} target="_blank">{artist.name}</Link></strong>
                   <p>{artist.city} · <a href={`tel:+${artist.phone}`}>+{artist.phone}</a></p>
-                  <p>
-                    Joined {dateOf(artist.createdAt)}
-                    {artist.until && ` · ${artist.state === "over" ? "ended" : "until"} ${dateOf(artist.until)}`}
-                  </p>
-                  <p>
-                    {artist.enquiries} {artist.enquiries === 1 ? "request" : "requests"} · {artist.photos} {artist.photos === 1 ? "photo" : "photos"} · {artist.lastSeenAt ? `last here ${timeAgo(artist.lastSeenAt).toLowerCase()}` : "not logged in now"}
-                  </p>
+                </div>
+                <div>
+                  <StateBadge artist={artist} />
+                  <p>{artist.until ? `${artist.state === "over" ? "Ended" : "Until"} ${dateOf(artist.until)}` : "Not started"}</p>
+                </div>
+                <div>
+                  {plural(artist.enquiries, "request")}, {plural(artist.photos, "photo")}
+                  <p>{lastHere(artist)}</p>
+                  <p>Joined {dateOf(artist.createdAt)}</p>
                 </div>
                 <div className="actions">
                   <Button kind="light" busy={busy === `artists/${artist.id}`} onClick={() => window.confirm(`Give ${artist.name} 15 more free days?`) && void change(`artists/${artist.id}`, { action: "give_days", days: 15 })}>
@@ -210,7 +329,7 @@ export default function Admin() {
         </>
       )}
 
-      {tab === "payments" && (
+      {part === "payments" && (
         <section className="card">
           <ul className="plain-list">
             {payments.map((payment) => (
@@ -224,7 +343,7 @@ export default function Admin() {
         </section>
       )}
 
-      {tab === "reviews" && (
+      {part === "reviews" && (
         <ul className="admin-list">
           {reviews.map((review) => (
             <li className="card" key={review.studioId + review.enquiryId}>
@@ -241,7 +360,7 @@ export default function Admin() {
         </ul>
       )}
 
-      {tab === "setup" && (
+      {part === "setup" && (
         <section className="card">
           <dl>
             <div><dt>Payments</dt><dd>{PAYMENTS[setup.payments]}</dd></div>
@@ -253,6 +372,7 @@ export default function Admin() {
           </dl>
         </section>
       )}
-    </main>
+      </main>
+    </div>
   );
 }

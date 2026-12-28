@@ -151,6 +151,8 @@ test("the owner logs in with an email and password", async () => {
   assert.equal((await send("POST", `/admin/artists/${id}`, { action: "give_days", days: 1 })).status, 200);
   for (const url of ["/me", "/enquiries", "/clients"]) assert.equal((await send("GET", url)).status, 401);
 
+  assert.equal(data.monthPaise, data.totalPaise); // Every payment in these tests is from today
+
   await send("POST", "/admin/logout");
   assert.equal((await send("GET", "/admin")).status, 401);
 });

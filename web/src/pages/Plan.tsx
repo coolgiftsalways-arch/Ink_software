@@ -60,7 +60,7 @@ export const planText = ({ state, until }: Plan) =>
       ? `Free until ${dateOf(until)}`
       : `Paid until ${dateOf(until)}`;
 
-export const daysLeft = ({ until }: Plan) => Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 86_400_000));
+export const daysLeft = ({ until }: Pick<Plan, "until">) => Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 86_400_000));
 
 export function PlanCard() {
   const { studio, setPlan } = useStudio();

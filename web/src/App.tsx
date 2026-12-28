@@ -174,7 +174,7 @@ export default function App() {
         <Route path="/about" element={<About />} />
         <Route path="/privacy-policy" element={<Privacy />} />
         <Route path="/data-deletion" element={<DataDeletion />} />
-        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin/*" element={<Admin />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/refund-policy" element={<Refunds />} />
       </Route>

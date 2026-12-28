@@ -23,6 +23,9 @@ const change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("give_days"), days: z.number().int().min(1).max(366) }),
 ], "That change isn’t possible.");
 
+/* For example 2026-12, in India. */
+const month = (date: Date) => date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7);
+
 interface Totals {
   studio_id: string;
   enquiries: string;
@@ -108,6 +111,7 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
       }),
       payments: paid.slice(0, 100),
       totalPaise: paid.reduce((sum, payment) => sum + payment.amountPaise, 0),
+      monthPaise: paid.filter(({ paidAt }) => month(paidAt!) === month(new Date())).reduce((sum, { amountPaise }) => sum + amountPaise, 0),
       reviews: shown,
       pricePaise: PRICE_PAISE,
       setup: {
