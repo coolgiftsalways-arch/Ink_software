@@ -503,9 +503,52 @@ export const payments = pgTable(
     amountPaise: integer("amount_paise").notNull(),
     paidAt: timestamp("paid_at", { withTimezone: true }), // Empty: not finished
     createdAt: createdAt(),
+    plan: text("plan").$type<"month" | "year">().notNull().default("month"),
+    receiptNo: integer("receipt_no").unique(), // Counts up, from the first payment
   },
   (table) => [index().on(table.studioId, table.createdAt)],
 );
+
+/* Automatic payment: a subscription at Razorpay. */
+export const autopays = pgTable(
+  "autopays",
+  {
+    subscriptionId: text("subscription_id").primaryKey(), // Razorpay's
+    studioId: uuid("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    mode: text("mode").$type<"test" | "live">().notNull(),
+    razorpayPlanId: text("razorpay_plan_id").notNull(),
+    plan: text("plan").$type<"month" | "year">().notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    status: text("status").notNull().default("created"), // Razorpay's word for it
+    nextChargeAt: timestamp("next_charge_at", { withTimezone: true }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.studioId)],
+);
+
+/* Which reminders an artist got, so each one goes out once. */
+export const planReminders = pgTable(
+  "plan_reminders",
+  {
+    studioId: uuid("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    until: timestamp("until", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.studioId, table.kind, table.until] })],
+);
+
+/* Artists who don't want to be on the "Find an artist" page. */
+export const unlistedStudios = pgTable("unlisted_studios", {
+  studioId: uuid("studio_id")
+    .primaryKey()
+    .references(() => studios.id, { onDelete: "cascade" }),
+});
 
 /* The owner's Razorpay keys, saved in the admin panel. One row for each
    APP_SECRET, so test keys on a laptop never reach the live site. */

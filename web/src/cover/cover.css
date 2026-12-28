@@ -235,6 +235,48 @@
 .page-text ul + p { margin-top: 12px; }
 .page-text a { overflow-wrap: anywhere; }
 
+/* ---------- Find an artist ---------- */
+
+.front-top .front-find { display: none; }
+@media (min-width: 900px) { .front-top .front-find { display: flex; } }
+.find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-height: 340px; align-content: start; }
+.find-bar { display: grid; gap: 12px; }
+.find-bar label { display: grid; flex: 1; gap: 6px; min-width: 0; font-size: 14px; font-weight: 700; }
+.find-bar form { display: flex; align-items: end; gap: 8px; }
+.find-bar select, .find-bar input { width: 100%; min-width: 0; height: 52px; padding: 0 14px; background: #fffefb; border: 1px solid #cfccc3; border-radius: 4px; font: 500 16px "Manrope Variable", system-ui, sans-serif; }
+.find-bar button { display: grid; flex: none; place-items: center; width: 52px; height: 52px; background: var(--black); border: 0; border-radius: 4px; color: #fff; }
+.find-chips { display: flex; gap: 8px; margin: 0 -18px; padding: 3px 18px; overflow-x: auto; scrollbar-width: none; }
+.find-chips button { flex: none; min-height: 44px; padding: 0 16px; background: #fffefb; border: 1px solid #dfddd6; border-radius: 99px; font-weight: 600; }
+.find-chips button:hover { border-color: var(--black); }
+.find-chips button[aria-pressed="true"] { background: var(--black); border-color: var(--black); color: #fff; }
+.find-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.find-card { display: grid; gap: 14px; height: 100%; padding-bottom: 16px; overflow: hidden; background: #fffefb; border: 1px solid #dfddd6; border-radius: 4px; color: inherit; text-decoration: none; align-content: start; grid-template-rows: auto auto 1fr auto; }
+.find-card > img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #e9e6dd; }
+.find-card > span { margin: 0 16px; }
+.find-card:hover { border-color: var(--black); }
+.find-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.find-name > img { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.find-name > span:not(.find-stars) { display: grid; min-width: 0; }
+.find-name strong { overflow: hidden; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.find-name span span { display: flex; align-items: center; gap: 4px; color: #5b5e62; font-size: 14px; }
+.find-stars { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; font-weight: 700; }
+.find-stars svg { fill: #f2634d; stroke: #f2634d; }
+.find-stars small { color: #5b5e62; font-weight: 400; }
+.find-styles { display: flex; flex-wrap: wrap; gap: 6px; align-content: start; }
+.find-styles i { padding: 4px 10px; background: #efece4; border-radius: 99px; font-size: 13px; font-style: normal; }
+.find-go { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid #ebe8e0; font-weight: 700; }
+.find-go svg { transition: translate 0.2s; }
+.find-card:hover .find-go svg { translate: 4px; }
+.find-none { padding: 48px 20px; background: #fffefb; border: 1px dashed #cfccc3; text-align: center; }
+.find-none button, .find-more { min-height: 48px; margin-top: 18px; padding: 0 22px; background: var(--black); border: 0; border-radius: 4px; color: #fff; font-weight: 700; }
+.find-more { justify-self: center; }
+.find-join a { font-weight: 700; }
+@media (min-width: 560px) {
+  .find-bar { grid-template-columns: 1fr 1fr; align-items: end; }
+  .find-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 940px) { .find-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 /* ---------- Footer ---------- */
 
 .foot {

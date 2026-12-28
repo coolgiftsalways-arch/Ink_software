@@ -24,6 +24,10 @@ export const SITE_PAGES: Record<string, { title: string; text: string }> = {
     title: "About | Ink Convention",
     text: "Ink Convention brings tattoo artists and the people who love their work together.",
   },
+  "/artists": {
+    title: "Find a tattoo artist | Ink Convention",
+    text: "Search tattoo artists by city and style, see their work and send a request. No login needed.",
+  },
   "/privacy-policy": {
     title: "Privacy Policy | Ink Convention",
     text: "What Ink Convention collects, why, and what you can do about it.",
@@ -34,7 +38,7 @@ export const SITE_PAGES: Record<string, { title: string; text: string }> = {
   },
   "/refund-policy": {
     title: "Refund Policy | Ink Convention",
-    text: "Refunds for the monthly plan for tattoo artists.",
+    text: "Refunds for the plans for tattoo artists.",
   },
   "/terms": {
     title: "Terms of Service | Ink Convention",

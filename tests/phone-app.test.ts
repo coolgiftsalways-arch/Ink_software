@@ -36,7 +36,7 @@ test("the phone app logs in with a token, and a browser never sees one", async (
 
 test("the app lists artists who show their work", async () => {
   const send = app.browser();
-  assert.deepEqual((await send("GET", "/artists")).data, { artists: [] });
+  assert.deepEqual((await send("GET", "/artists")).data.artists, []);
   await asha.send("POST", "/portfolio/photos", { kind: "work", width: 800, height: 800, small: jpeg, large: jpeg });
   const { data } = await send("GET", "/artists");
   assert.deepEqual(data.artists.map((artist: { slug: string }) => artist.slug), [asha.slug]);

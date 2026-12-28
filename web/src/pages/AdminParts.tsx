@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode
 import { Link } from "react-router";
 import { ArrowUpRight, Check, CreditCard, Database, Images, MessageCircle, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 
-import { dateOf, rupees } from "../api.ts";
+import { dateOf, rupees, type PlanName } from "../api.ts";
 import { photoUrl } from "../photo.ts";
 import { Button, Field } from "../ui.tsx";
 import { daysLeft } from "./Plan.tsx";
@@ -18,18 +18,22 @@ export interface Artist {
   state: "trial" | "paid" | "over";
   until: string | null;
   isBlocked: boolean;
+  plan: PlanName | null; // What they paid last
+  isAutomatic: boolean;
+  remindedAt: string | null;
   enquiries: number;
   photos: number;
   lastSeenAt: string | null;
 }
 export interface AdminPage {
   artists: Artist[];
-  payments: { id: string; studioName: string; paymentId: string; amountPaise: number; paidAt: string }[];
+  payments: { id: string; studioName: string; plan: PlanName; paymentId: string; receipt: string | null; amountPaise: number; paidAt: string }[];
   totalPaise: number;
   monthPaise: number;
   reviews: { studioId: string; enquiryId: string; studioName: string; name: string; stars: number; text: string; isHidden: boolean; createdAt: string }[];
   keys: { keyId: string; isFromPanel: boolean } | null;
-  pricePaise: number;
+  prices: Record<PlanName, number>;
+  perMonthPaise: Record<PlanName, number>;
   setup: {
     payments: "off" | "test" | "on";
     otp: boolean;
@@ -42,7 +46,7 @@ export interface AdminPage {
 
 const DAY_MS = 86_400_000;
 const TRIAL_DAYS = 15;
-const MONTH_DAYS = 31;
+const PLAN_DAYS = { month: 31, year: 366 };
 
 export type Faces = Map<string, string>; // The slug of an artist, and the address of a photo
 
@@ -66,15 +70,16 @@ export function StateBadge({ artist }: { artist: Artist }) {
 }
 
 /* How much of the trial or the paid month is left. */
-export function TimeLeft({ artist: { until, state } }: { artist: Artist }) {
+export function TimeLeft({ artist: { until, state, plan, isAutomatic } }: { artist: Artist }) {
   if (!until) return <p>Not started</p>;
   if (state === "over") return <p>Ended {dateOf(until)}</p>;
   const days = daysLeft({ until });
-  const share = Math.min(1, days / (state === "paid" ? MONTH_DAYS : TRIAL_DAYS));
+  const share = Math.min(1, days / (state === "paid" ? PLAN_DAYS[plan ?? "month"] : TRIAL_DAYS));
   return (
     <div className="time-left" title={`Until ${dateOf(until)}`}>
       <i className={days <= 5 ? "is-short" : ""}><b style={{ width: `${share * 100}%` }} /></i>
       <p>{days} {days === 1 ? "day" : "days"} left, until {dateOf(until)}</p>
+      {(state === "paid" || isAutomatic) && <p>{plan === "year" ? "Yearly" : "Monthly"}{isAutomatic && ", pays automatically"}</p>}
     </div>
   );
 }
@@ -136,14 +141,15 @@ function Joined({ artists }: { artists: Artist[] }) {
 
 /* The dark card at the top: the money, and how the site is growing. */
 export function Highlight({ page }: { page: AdminPage }) {
-  const paying = page.artists.filter((artist) => artist.state === "paid" && !artist.isBlocked).length;
+  const paying = page.artists.filter((artist) => artist.state === "paid" && !artist.isBlocked);
+  const perMonth = paying.reduce((sum, artist) => sum + page.perMonthPaise[artist.plan ?? "month"], 0);
   return (
     <section className="highlight" data-reveal>
       <div className="highlight-money">
         <p>Earned this month</p>
         <strong>{rupees(page.monthPaise)}</strong>
         <p>{rupees(page.totalPaise)} in total</p>
-        <span>{paying} paying × {rupees(page.pricePaise)} = <b>{rupees(paying * page.pricePaise)}</b> a month</span>
+        <span>{paying.length} paying, about <b>{rupees(Math.round(perMonth / 100) * 100)}</b> a month</span>
       </div>
       <Joined artists={page.artists} />
     </section>
@@ -162,7 +168,7 @@ export function PlanSplit({ page, onOpen }: { page: AdminPage; onOpen: (plan: Pl
   }));
   return (
     <section className="card plans" data-reveal>
-      <header><h2>Plans</h2><small>{rupees(page.pricePaise)} a month, after {TRIAL_DAYS} free days</small></header>
+      <header><h2>Plans</h2><small>{rupees(page.prices.month)} a month or {rupees(page.prices.year)} a year, after {TRIAL_DAYS} free days</small></header>
       <div className="plans-bar" aria-hidden="true">
         {plans.map(({ key, count }) => count > 0 && <i key={key} className={`plan-${key}`} style={{ flexGrow: count }} />)}
       </div>
@@ -183,13 +189,13 @@ export function PlanSplit({ page, onOpen }: { page: AdminPage; onOpen: (plan: Pl
 }
 
 /* Where the owner puts the Razorpay keys. */
-export function PayKeys({ page: { keys, setup: { payments }, pricePaise }, busy, onSave }: {
+export function PayKeys({ page: { keys, setup: { payments }, prices }, busy, onSave }: {
   page: AdminPage;
   busy: boolean;
   onSave: (keys: { keyId: string; keySecret: string } | null) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const price = rupees(pricePaise);
+  const price = `${rupees(prices.month)} a month or ${rupees(prices.year)} a year`;
   // After saving, the form closes again.
   useEffect(() => setIsOpen(false), [keys]);
   const save = (event: FormEvent<HTMLFormElement>) => {
@@ -204,9 +210,9 @@ export function PayKeys({ page: { keys, setup: { payments }, pricePaise }, busy,
         <div>
           <h2>Razorpay</h2>
           <p>
-            {payments === "off" ? `Artists can’t pay yet, so everything is free. Add your API keys, and they get a “Pay ${price}” button with the QR scanner.`
+            {payments === "off" ? `Artists can’t pay yet, so everything is free. Add your API keys, and they can pay ${price} with the QR scanner.`
               : payments === "test" ? "Test mode: artists see the payment window, but no real money moves. Add your live keys when you’re ready."
-              : `Artists pay ${price} a month by QR code, UPI app or card. It’s confirmed by itself.`}
+              : `Artists pay ${price} by QR code, UPI app or card. It’s confirmed by itself.`}
           </p>
         </div>
         <span className={`badge ${payments === "on" ? "badge--booked" : payments === "test" ? "badge--new" : ""}`}>{payments === "on" ? "On" : payments === "test" ? "Test" : "Off"}</span>
@@ -217,7 +223,7 @@ export function PayKeys({ page: { keys, setup: { payments }, pricePaise }, busy,
           <div className="actions">
             <Button kind="light" onClick={() => setIsOpen(true)}>Change keys</Button>
             {keys.isFromPanel && (
-              <Button kind="light" busy={busy} onClick={() => window.confirm("Remove the keys? Then artists can’t pay with them any more.") && onSave(null)}>Remove</Button>
+              <Button kind="light" busy={busy} onClick={() => window.confirm("Remove the keys? Artists can’t pay with them any more, and all automatic payments stop.") && onSave(null)}>Remove</Button>
             )}
           </div>
         </div>
@@ -231,7 +237,7 @@ export function PayKeys({ page: { keys, setup: { payments }, pricePaise }, busy,
           </div>
         </form>
       )}
-      <p className="card-note">You find both in Razorpay under Account &amp; Settings, API Keys. The secret is stored encrypted and never shown again.</p>
+      <p className="card-note">You find both in Razorpay under Account &amp; Settings, API Keys. The secret is stored encrypted and never shown again. For automatic payments, also turn on Subscriptions in Razorpay.</p>
     </section>
   );
 }

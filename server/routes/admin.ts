@@ -1,15 +1,18 @@
-import { desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 
-import { auditLog, payments, reviews, sessions, studioMembers, studioPlans, studios, users } from "../../database/schema.ts";
+import { auditLog, autopays, payments, reviews, sessions, studioMembers, studioPlans, studios, users } from "../../database/schema.ts";
 import { isAdminLogin } from "../admin-login.ts";
+import { knowsAutopays, stopAllAutopays, stopAutopay } from "../autopay.ts";
+import { lastPlans, lastReminders } from "../billing.ts";
 import { hasOtp, type Config } from "../config.ts";
-import { asAdmin, canSaveKeys, isReady, withStudio, type Database } from "../db.ts";
+import { asAdmin, hasPlans, withStudio, type Database } from "../db.ts";
 import type { Files } from "../files.ts";
 import { HttpError, limiter, parse } from "../http.ts";
-import { checkKeys, planState, PRICE_PAISE, readPlan } from "../plan.ts";
-import { readKeys, savedKeys, saveKeys } from "../razorpay-keys.ts";
+import { checkKeys, LIVE, planState, PLANS, PRICES, readPlan } from "../plan.ts";
+import { modeOf, readKeys, savedKeys, saveKeys } from "../razorpay-keys.ts";
+import { readReceipt, receiptNumber, sendReceipt } from "../receipt.ts";
 import type { Sessions } from "../session.ts";
 
 export async function isAdmin(db: Database, config: Config, userId: string) {
@@ -48,14 +51,14 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
   router.use(async (req, _res, next) => {
     // Other artists get the same answer as for a page that doesn't exist.
     if (req.session && !(await isAdmin(db, config, req.session.userId))) throw new HttpError(404, "Not found.");
-    if (!(await isReady(db))) throw new HttpError(503, "First run npm run db:setup on your computer. It adds the new tables.");
+    if (!(await hasPlans(db))) throw new HttpError(503, "First run npm run db:setup on your computer. It adds the new tables.");
     next();
   });
 
   async function read() {
     const keys = await readKeys(db, config);
     const saved = await savedKeys(db, config);
-    const { artists, totals, paid, shown, size } = await asAdmin(db, async (tx) => ({
+    const { artists, totals, paid, shown, size, automatic, chosen, reminded } = await asAdmin(db, async (tx) => ({
       artists: await tx
         .select({
           id: studios.id,
@@ -81,6 +84,8 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
           studioName: studios.name,
           paymentId: payments.paymentId,
           amountPaise: payments.amountPaise,
+          plan: payments.plan,
+          receiptNo: payments.receiptNo,
           paidAt: payments.paidAt,
         })
         .from(payments)
@@ -102,28 +107,41 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
         .innerJoin(studios, eq(studios.id, reviews.studioId))
         .orderBy(desc(reviews.createdAt))
         .limit(50),
+      automatic: keys
+        ? await tx.select({ studioId: autopays.studioId }).from(autopays).where(and(eq(autopays.mode, modeOf(keys)), inArray(autopays.status, LIVE)))
+        : [],
+      chosen: await lastPlans(tx),
+      reminded: await lastReminders(tx),
       size: ((await tx.execute(sql`SELECT pg_database_size(current_database())::text AS bytes`)) as unknown as { rows: { bytes: string }[] }).rows[0]!,
     }));
+    const isAutomatic = new Set(automatic.map((row) => row.studioId));
+    const planOf = new Map(chosen.map((row) => [row.studioId, row.plan]));
+    const remindedAt = new Map(reminded.map((row) => [row.studioId, row.sentAt]));
     const byStudio = new Map(totals.map((row) => [row.studio_id, row]));
     return {
       artists: artists.map(({ trialEndsAt, paidUntil, blockedAt, ...artist }) => {
         const total = byStudio.get(artist.id);
         return {
           ...artist,
-          ...(trialEndsAt ? planState({ trialEndsAt, paidUntil }) : { state: "trial" as const, until: null }),
+          ...(trialEndsAt ? planState({ trialEndsAt, paidUntil }, isAutomatic.has(artist.id)) : { state: "trial" as const, until: null }),
+          plan: planOf.get(artist.id) ?? null,
+          isAutomatic: isAutomatic.has(artist.id),
+          remindedAt: remindedAt.get(artist.id) ?? null,
           isBlocked: blockedAt !== null,
           enquiries: Number(total?.enquiries ?? 0),
           photos: Number(total?.photos ?? 0),
           lastSeenAt: total?.last_seen_at ? new Date(total.last_seen_at).toISOString() : null,
         };
       }),
-      payments: paid.slice(0, 100),
+      payments: paid.slice(0, 100).map(({ receiptNo, ...payment }) => ({ ...payment, receipt: receiptNo && receiptNumber(receiptNo) })),
       totalPaise: paid.reduce((sum, payment) => sum + payment.amountPaise, 0),
       monthPaise: paid.filter(({ paidAt }) => month(paidAt!) === month(new Date())).reduce((sum, { amountPaise }) => sum + amountPaise, 0),
       reviews: shown,
       // Never the secret.
       keys: keys ? { keyId: keys.keyId, isFromPanel: Boolean(saved) } : null,
-      pricePaise: PRICE_PAISE,
+      prices: PRICES,
+      // What the artists who pay now bring in each month. A year counts for twelve.
+      perMonthPaise: Object.fromEntries(Object.entries(PLANS).map(([name, plan]) => [name, Math.round(plan.pricePaise / plan.months)])),
       setup: {
         payments: !keys ? "off" : keys.keyId.startsWith("rzp_live_") ? "on" : "test",
         otp: config.isDev || hasOtp(config),
@@ -145,6 +163,9 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
     const own = req.session?.studioId;
     const userId = req.session?.userId ?? null; // Null: the email login
     if (wanted.action === "block" && studio.id === own) throw new HttpError(400, "You can’t block yourself.");
+
+    // Nobody pays for an account they can’t use.
+    if (wanted.action === "block") await stopAutopay(db, config, studio.id);
 
     await withStudio(db, studio.id, async (tx) => {
       const isPaying = planState(await readPlan(tx, studio.id)).state === "paid";
@@ -168,17 +189,25 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
   });
 
   router.post("/keys", limiter(20, 60), async (req, res) => {
-    if (!(await canSaveKeys(db))) throw new HttpError(503, "First run npm run db:setup on your computer. It adds the new tables.");
     const keys = parse(keysForm, req.body);
     await checkKeys(keys);
+    const old = await readKeys(db, config);
+    if (old && (modeOf(old) !== modeOf(keys) || !(await knowsAutopays(db, keys)))) await stopAllAutopays(db, config);
     await saveKeys(db, config, keys);
     console.log("Admin: the Razorpay keys were changed");
     res.json(await read());
   });
   router.delete("/keys", async (_req, res) => {
-    if (await canSaveKeys(db)) await saveKeys(db, config);
+    await stopAllAutopays(db, config);
+    await saveKeys(db, config);
     console.log("Admin: the Razorpay keys were removed");
     res.json(await read());
+  });
+
+  router.get("/receipts/:id", async (req, res) => {
+    const id = z.uuid().safeParse(req.params.id);
+    if (!id.success) throw new HttpError(404, "This receipt doesn’t exist.");
+    sendReceipt(res, await asAdmin(db, (tx) => readReceipt(tx, id.data)));
   });
 
   router.post("/reviews/:studioId/:enquiryId", async (req, res) => {

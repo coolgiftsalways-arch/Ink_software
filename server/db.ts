@@ -45,7 +45,7 @@ function hasTable(name: string, ready = new WeakSet<Database>()) {
 }
 const ready = new WeakSet<Database>();
 export const isReady = hasTable("reviews", ready);
-export const canSaveKeys = hasTable("razorpay_keys");
+export const hasPlans = hasTable("autopays"); // Everything about paying
 
 /* The same without asking, for use inside a transaction, where a second
    question could wait forever for a free connection. */

@@ -21,6 +21,7 @@ import { Button, Glide, Loading, Logo, Notice } from "./ui.tsx";
 
 // Their photos and fonts only load on these pages.
 const Cover = lazy(() => import("./cover/Cover.tsx"));
+const FindArtist = lazy(() => import("./cover/FindArtist.tsx"));
 const About = lazy(() => import("./cover/About.tsx"));
 const Privacy = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Privacy })));
 const DataDeletion = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.DataDeletion })));
@@ -145,7 +146,7 @@ function StudioApp() {
         <p>{studio.name}</p>
       </nav>
       <main className="main">
-        {plan && pathname !== "/settings" && (plan.state === "over" || daysLeft(plan) <= 5) && (
+        {plan && pathname !== "/settings" && (plan.state === "over" || (daysLeft(plan) <= 5 && (!plan.autopay || plan.autopay.isRetrying))) && (
           <p className={`plan-bar ${plan.state === "over" ? "plan-bar--over" : ""}`}>
             <span>{planText(plan)}.{plan.state === "over" && " You can still read everything and answer your chats."}</span>
             <Link to="/settings#plan">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
@@ -171,6 +172,7 @@ export default function App() {
     <Routes>
       <Route element={<Suspense fallback={null}><Outlet /></Suspense>}>
         <Route index element={<Cover />} />
+        <Route path="/artists" element={<FindArtist />} />
         <Route path="/about" element={<About />} />
         <Route path="/privacy-policy" element={<Privacy />} />
         <Route path="/data-deletion" element={<DataDeletion />} />

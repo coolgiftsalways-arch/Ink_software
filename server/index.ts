@@ -8,7 +8,7 @@ import { createApp } from "./app.ts";
 import { hasOtp, loadConfig } from "./config.ts";
 import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
-import { canSaveKeys, isReady } from "./db.ts";
+import { hasPlans, isReady } from "./db.ts";
 import { readKeys } from "./razorpay-keys.ts";
 import { artistHtml, SITE_PAGES, siteHtml } from "./share.ts";
 
@@ -23,9 +23,11 @@ async function start() {
     throw new Error(`The job queue is not ready (${error.message}). Run: npm run db:setup`);
   });
   const db = drizzle(pool);
-  const { app, automations, files } = createApp(db, config, queue.schedule);
+  const { app, automations, files, billing } = createApp(db, config, queue.schedule);
   await queue.work(automations.send);
   const stopFiles = await files.start();
+  // Only the live site: a laptop with the same database must not remind anybody.
+  const stopBilling = config.isDev ? () => {} : billing.start();
 
   if (config.isDev) {
     const { createServer } = await import("vite");
@@ -72,7 +74,7 @@ async function start() {
       process.exit(1);
     }
     console.log(`✅ Ink Studio: http://localhost:${config.port}`);
-    void Promise.all([isReady(db), canSaveKeys(db)]).then(async (ready) => {
+    void Promise.all([isReady(db), hasPlans(db)]).then(async (ready) => {
       if (ready.includes(false)) console.warn("   ⚠ New tables are missing, so the newest features are hidden. Run: npm run db:setup");
       const keys = await readKeys(db, config);
       console.log(`   Payments: ${keys ? (keys.keyId.startsWith("rzp_live_") ? "on" : "test mode") : "off, everything is free"}`);
@@ -89,6 +91,7 @@ async function start() {
     server.close();
     server.closeIdleConnections();
     stopFiles();
+    stopBilling();
     await queue.stop().catch(() => {});
     await pool.end();
     process.exit(0);

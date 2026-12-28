@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 
 import { razorpayKeys } from "../database/schema.ts";
 import type { Config } from "./config.ts";
-import { asAdmin, canSaveKeys, isReady, type Database } from "./db.ts";
+import { asAdmin, hasPlans, type Database } from "./db.ts";
 
 export type Keys = Config["razorpay"];
 
@@ -30,13 +30,15 @@ function unlock(config: Config, box: string) {
   return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString("utf8");
 }
 
+export const modeOf = ({ keyId }: Keys) => (keyId.startsWith("rzp_live_") ? "live" : "test");
+
 const KEEP_MS = 30_000; // Asked on every change an artist makes
 const kept = new WeakMap<Database, { saved: Keys | undefined; at: number }>();
 
 export async function savedKeys(db: Database, config: Config): Promise<Keys | undefined> {
   const last = kept.get(db);
   if (last && Date.now() - last.at < KEEP_MS) return last.saved;
-  if (!(await canSaveKeys(db))) return undefined;
+  if (!(await hasPlans(db))) return undefined;
   const [row] = await asAdmin(db, (tx) => tx.select().from(razorpayKeys).where(eq(razorpayKeys.server, serverId(config))));
   const saved = row && { keyId: row.keyId, keySecret: unlock(config, row.secretBox) };
   kept.set(db, { saved, at: Date.now() });
@@ -45,7 +47,7 @@ export async function savedKeys(db: Database, config: Config): Promise<Keys | un
 
 /* Undefined: nobody can pay, so everything is free. */
 export async function readKeys(db: Database, config: Config): Promise<Keys | undefined> {
-  if (!(await isReady(db))) return undefined;
+  if (!(await hasPlans(db))) return undefined;
   const { razorpay } = config;
   return (await savedKeys(db, config)) ?? (razorpay.keyId && razorpay.keySecret ? razorpay : undefined);
 }

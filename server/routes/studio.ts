@@ -19,10 +19,11 @@ import {
   roomPosts,
   rooms,
   studios,
+  unlistedStudios,
 } from "../../database/schema.ts";
 import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
-import { isReady, wasReady, withStudio, type Database } from "../db.ts";
+import { hasPlans, isReady, wasReady, withStudio, type Database } from "../db.ts";
 import { roomFolder, type Files } from "../files.ts";
 import { HttpError, parse } from "../http.ts";
 import { planFor } from "../plan.ts";
@@ -120,6 +121,21 @@ export function studioRoutes(
       isAdmin: await isAdmin(db, config, userId),
       hasForms: await isReady(db), // Clients sign, get aftercare and write reviews
     });
+  });
+
+  /* Whether clients see this artist under "Find an artist". */
+  router.get("/listing", async (req, res) => {
+    if (!(await hasPlans(db))) throw new HttpError(503, "This isn’t ready yet. Please try again later.");
+    const [hidden] = await db.select().from(unlistedStudios).where(eq(unlistedStudios.studioId, req.session.studioId));
+    res.json({ isListed: !hidden });
+  });
+  router.put("/listing", async (req, res) => {
+    const { isListed } = parse(z.object({ isListed: z.boolean() }), req.body);
+    if (!(await hasPlans(db))) throw new HttpError(503, "This isn’t ready yet. Please try again later.");
+    const { studioId } = req.session;
+    if (isListed) await db.delete(unlistedStudios).where(eq(unlistedStudios.studioId, studioId));
+    else await db.insert(unlistedStudios).values({ studioId }).onConflictDoNothing();
+    res.json({ isListed });
   });
 
   router.patch("/studio", async (req, res) => {

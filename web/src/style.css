@@ -1283,6 +1283,19 @@ textarea.input { resize: vertical; }
 .plan-bar a { font-weight: 700; }
 .small-print { display: block; margin-top: 12px; color: var(--muted); }
 .settings .card > .button { margin-top: 4px; }
+.plan-choice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 16px 0; padding: 0; border: 0; }
+.plan-choice label { display: grid; gap: 2px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+.plan-choice label:has(:checked) { background: #fff6ef; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.plan-choice label:focus-within { outline: 3px solid var(--coral); outline-offset: 2px; }
+.plan-choice input { position: absolute; opacity: 0; }
+.plan-choice span { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; font-weight: 600; }
+.plan-choice em { padding: 3px 10px; background: var(--ink); border-radius: 99px; color: #fff; font-size: 13px; font-style: normal; }
+.plan-choice strong { font: 400 42px/1 "Bebas Neue", sans-serif; }
+.plan-choice small { color: var(--muted); }
+@media (min-width: 480px) { .plan-choice { grid-template-columns: 1fr 1fr; } }
+.autopay { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 16px; background: #e8f3ec; border-radius: 14px; }
+.autopay p { flex: 1 1 220px; margin: 0; }
+.autopay strong { display: block; }
 
 .plain-list { display: grid; margin-top: 14px; }
 .plain-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }

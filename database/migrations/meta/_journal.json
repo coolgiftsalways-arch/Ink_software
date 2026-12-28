@@ -155,6 +155,20 @@
       "when": 1798451241182,
       "tag": "0021_razorpay_keys_security",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798452569918,
+      "tag": "0022_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798452570541,
+      "tag": "0023_plans_security",
+      "breakpoints": true
     }
   ]
 }

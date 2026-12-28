@@ -27,7 +27,7 @@ import { WhatsApp } from "./Quote.tsx";
 const PARTS = {
   "": { name: "Overview", icon: LayoutDashboard, about: "" },
   artists: { name: "Artists", icon: Users, about: "Everybody who signed up, and how long their plan still runs." },
-  payments: { name: "Payments", icon: IndianRupee, about: "Who is on which plan, and every month that an artist paid for." },
+  payments: { name: "Payments", icon: IndianRupee, about: "Who is on which plan, and every payment." },
   reviews: { name: "Reviews", icon: Star, about: "What clients write. Hide one that is false or insulting." },
   setup: { name: "Setup", icon: Settings2, about: "What is ready, and what is still missing in the host’s settings." },
 } as const;
@@ -148,7 +148,7 @@ export default function Admin() {
     navigate("/admin/artists");
   };
   const ending = artists
-    .filter((artist) => !artist.isBlocked && artist.until && artist.state !== "over" && daysLeft({ until: artist.until }) <= SOON_DAYS)
+    .filter((artist) => !artist.isBlocked && !artist.isAutomatic && artist.until && artist.state !== "over" && daysLeft({ until: artist.until }) <= SOON_DAYS)
     .sort((one, other) => Date.parse(one.until!) - Date.parse(other.until!));
   const requests = artists.reduce((sum, artist) => sum + artist.enquiries, 0);
   const hour = new Date().getHours();
@@ -215,11 +215,11 @@ export default function Admin() {
                 {ending.slice(0, 5).map((artist) => (
                   <li key={artist.id}>
                     <Face name={artist.name} src={faces.get(artist.slug)} />
-                    <span><strong>{artist.name}</strong><small>{artist.state === "paid" ? "Plan" : "Free trial"} until {dateOf(artist.until!)}</small></span>
+                    <span><strong>{artist.name}</strong><small>{artist.state === "paid" ? "Plan" : "Free trial"} until {dateOf(artist.until!)}{artist.remindedAt && `, alert sent ${dateOf(artist.remindedAt)}`}</small></span>
                     <WhatsApp
                       kind="light"
                       phone={artist.phone}
-                      text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.pricePaise)} a month under Settings, Your plan: ${window.location.origin}/settings`}
+                      text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.prices.month)} a month under Settings, Your plan: ${window.location.origin}/settings`}
                       label="Remind"
                     />
                   </li>
@@ -309,8 +309,8 @@ export default function Admin() {
                 {payments.map((payment) => (
                   <li key={payment.id}>
                     <Face name={payment.studioName} />
-                    <span><strong>{payment.studioName}</strong><small>{dateOf(payment.paidAt)}, {payment.paymentId}</small></span>
-                    <strong>{rupees(payment.amountPaise)}</strong>
+                    <span><strong>{payment.studioName}</strong><small>{dateOf(payment.paidAt)}, {payment.plan === "year" ? "yearly" : "monthly"}, {payment.paymentId}</small></span>
+                    <span className="paid-right"><strong>{rupees(payment.amountPaise)}</strong><a href={`/api/admin/receipts/${payment.id}`} download title={payment.receipt ?? ""}>Receipt</a></span>
                   </li>
                 ))}
               </ul>

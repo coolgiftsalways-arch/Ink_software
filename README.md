@@ -147,18 +147,33 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
    key after `INTERAKT_WEBHOOK_SECRET`. Do this before messaging real clients, then
    reply STOP from your own phone and check that the next message is not sent.
 
-## The plan: 15 days free, then ₹499 a month
+## The plan: 15 days free, then ₹499 a month or ₹4,990 a year
 
 - It starts when you save your Razorpay keys in the admin panel, under Payments. The secret is
   encrypted with `APP_SECRET`, so add the keys again after changing that. The host's settings
   `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` work too, if the panel has none. Without keys
   everything is free. Keys that start with `rzp_test_` never move real money.
-- One payment is one month. Nothing is taken automatically. The artist pays under
-  **Settings**, and the server asks Razorpay itself whether the money arrived.
+- Artists choose a month or a year, and pay once or automatically. The server asks
+  Razorpay itself whether the money arrived (`server/plan.ts`).
+- Automatic payment uses Razorpay Subscriptions (UPI AutoPay or a card). Turn on
+  Subscriptions in the Razorpay dashboard first, otherwise artists are asked to pay once.
+  The live site asks Razorpay every hour what was paid (`server/autopay.ts`). Blocking an
+  artist, or removing the keys, stops their automatic payments.
+- Artists get a reminder 3 days before, 1 day before and when it ended, on devices with
+  alerts on, and the first two on WhatsApp if `TEMPLATE_PLAN_REMINDER` is set
+  (`server/billing.ts`). Submit this text in Interakt, like the others below "Connect
+  WhatsApp":
+  `Hi {{1}}, a reminder: your Ink Studio plan ends on {{2}}. You can continue for {{3}} a month under Settings, Your plan: {{4}} . If you already paid, you can ignore this.`
+- Every payment has a PDF receipt (`server/receipt.ts`). It is not a GST tax invoice.
 - When a plan ends, the artist's page stays online. They can read everything, chat,
   answer deposits and delete, but not make quotes, designs or bookings until they pay.
-- The price and the number of days are at the top of `server/plan.ts`. The legal pages
+- The prices and the number of days are at the top of `server/plan.ts`. The legal pages
   (`web/src/cover/Legal.tsx`) and the sign-up page mention them too.
+
+## Find an artist
+
+`/artists` lets clients search by city, style and name. It shows artists with at least one
+photo of their work who are not blocked. Artists can leave it under **Settings**.
 
 ## Admin
 

@@ -43,7 +43,7 @@ export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<C
     interakt: {
       apiKey: "test-key",
       webhookSecret: WEBHOOK_SECRET,
-      templates: { request_received: "received", artist_alert: "alert", quote_follow_up: "follow", booking_confirmed: "confirmed", booking_reminder: "reminder", aftercare: "aftercare", review_request: "review" },
+      templates: { request_received: "received", artist_alert: "alert", quote_follow_up: "follow", booking_confirmed: "confirmed", booking_reminder: "reminder", aftercare: "aftercare", review_request: "review", plan_reminder: "plan" },
       testNumbers: [],
     },
     razorpay: { keyId: "", keySecret: "" },
@@ -62,7 +62,7 @@ export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<C
   const jobs: { job: MessageJob; at: Date }[] = [];
   const schedule: Schedule = async (_tx, job, at) => void jobs.push({ job, at });
 
-  const { app, automations, files } = createApp(db, config, schedule, push);
+  const { app, automations, files, billing } = createApp(db, config, schedule, push);
   const server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -111,6 +111,7 @@ export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<C
     pushed,
     files,
     automations,
+    billing,
     liveAutomations: createAutomations(db, { ...config, isDev: false }, schedule),
     pglite,
     browser,

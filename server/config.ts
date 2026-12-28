@@ -31,6 +31,7 @@ export interface Config {
       booking_reminder: string;
       aftercare: string;
       review_request: string;
+      plan_reminder: string; // To artists. The others belong to a request.
     };
     testNumbers: string[]; // "npm run dev" only sends to these.
   };
@@ -76,6 +77,7 @@ export function loadConfig(): Config & { databaseUrl: string; port: number } {
         booking_reminder: read("TEMPLATE_BOOKING_REMINDER"),
         aftercare: read("TEMPLATE_AFTERCARE"),
         review_request: read("TEMPLATE_REVIEW_REQUEST"),
+        plan_reminder: read("TEMPLATE_PLAN_REMINDER"),
       },
       testNumbers: read("WHATSAPP_TEST_NUMBERS").split(",").map(indianMobile).filter(Boolean),
     },

@@ -288,6 +288,43 @@ function Devices() {
   );
 }
 
+/* Whether clients find this artist on the public "Find an artist" page. */
+function Listing() {
+  const [isListed, setIsListed] = useState<boolean>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ isListed: boolean }>("/listing").then((data) => setIsListed(data.isListed)).catch(() => {}); // Not ready yet
+  }, []);
+  if (isListed === undefined) return null;
+  async function change() {
+    setBusy(true);
+    setError("");
+    try {
+      setIsListed((await api<{ isListed: boolean }>("/listing", { method: "PUT", body: { isListed: !isListed } })).isListed);
+    } catch (changeError) {
+      setError((changeError as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="card">
+      <h2>Find an artist</h2>
+      <p>
+        {isListed
+          ? "Clients can find you by city and style, as soon as your page has a photo of your work."
+          : "You’re not in the list. Clients only find you through your own link."}
+      </p>
+      <Notice>{error}</Notice>
+      <div className="actions">
+        <Link className="button button--light" to="/artists" target="_blank">See the page</Link>
+        <Button kind="light" busy={busy} onClick={() => void change()}>{isListed ? "Take me off" : "Show me there"}</Button>
+      </div>
+    </section>
+  );
+}
+
 export default function Settings() {
   const scope = useReveal<HTMLDivElement>("settings");
   const { plan, hasForms, isAdmin } = useStudio();
@@ -329,6 +366,7 @@ export default function Settings() {
         <h2>Your studio</h2>
         <StudioForm />
       </section>
+      <Listing />
       <section className="card" data-reveal>
         <h2>Deposit by UPI</h2>
         <DepositForm />

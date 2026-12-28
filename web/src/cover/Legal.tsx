@@ -42,7 +42,7 @@ export function Privacy() {
             <li>Studio name, city, address, opening hours, prices, Instagram name and UPI ID.</li>
             <li>Photos and texts on the artist’s page.</li>
             <li>Quotes, bookings, messages and settings.</li>
-            <li>Payments for a plan: the amount, the day and Razorpay’s payment number. Never a card number or UPI PIN.</li>
+            <li>Payments for a plan: the amount, the day, Razorpay’s payment number and, for automatic payment, Razorpay’s subscription number. Never a card number or UPI PIN.</li>
             <li>The address of a browser or phone where alerts are turned on.</li>
           </ul>
           <h3>From clients</h3>
@@ -73,7 +73,7 @@ export function Privacy() {
         </Part>
         <Part title="Who can see it">
           <ul>
-            <li>An artist’s page is public. Everybody can see its photos, texts and prices.</li>
+            <li>An artist’s page is public. Everybody can see its photos, texts and prices. It is also on our “Find an artist” page, unless the artist turns that off in Settings.</li>
             <li>A request goes only to the artist the client chose. Other artists cannot see it.</li>
             <li>A Design Room can be opened by the artist, and by the client with their private link and the last 4 digits of their number. Do not share that link.</li>
             <li>Our team, only when it is needed to run the service or to help you.</li>
@@ -102,14 +102,15 @@ export function Privacy() {
         </Part>
         <Part title="WhatsApp messages">
           <p>
-            We may send messages about your own request, quote or booking. Reply <strong>STOP</strong>{" "}
+            We may send messages about your own request, quote or booking, and to artists about their
+            plan. Reply <strong>STOP</strong>{" "}
             to stop automatic messages. An artist can also write to you personally on WhatsApp.
           </p>
         </Part>
         <Part title="Payments">
           <p>
             Deposits go directly from the client to the artist by UPI. We do not hold the money.
-            Artists pay for their plan through Razorpay.
+            Artists pay for their plan through Razorpay, once or automatically if they turn that on.
             We never ask for a UPI PIN, card PIN or bank password.
           </p>
         </Part>
@@ -199,21 +200,23 @@ export function DataDeletion() {
 
 export function Refunds() {
   return (
-    <SitePage title="Refund Policy" intro="For the ₹499 monthly plan for tattoo artists.">
+    <SitePage title="Refund Policy" intro="For the monthly plan (₹499) and the yearly plan (₹4,990) for tattoo artists.">
       <div className="page-text">
         <Part title="Before you pay">
           <p>
-            Every artist can try everything free for 15 days, without a card. Each payment is for one
-            month. We never take money automatically.
+            Every artist can try everything free for 15 days, without a card. You choose a month or a
+            year, and whether you pay once or automatically. We only take money automatically after
+            you agree to it in your UPI app or with your card.
           </p>
         </Part>
         <Part title="When you get your money back">
           <ul>
-            <li>You paid twice for the same month: the second payment, in full.</li>
+            <li>You paid twice for the same time: the second payment, in full.</li>
             <li>Money left your account, but your plan was not extended: in full, or we extend the plan. You choose.</li>
             <li>You ask within 7 days of your first payment: in full, for any reason.</li>
+            <li>An automatic payment was taken after you stopped it: in full.</li>
           </ul>
-          <p>In other cases, a month that has started is not refunded. Your plan keeps working until its last day.</p>
+          <p>In other cases, a month or year that has started is not refunded. Your plan keeps working until its last day.</p>
         </Part>
         <Part title="How to ask">
           <p>
@@ -226,7 +229,11 @@ export function Refunds() {
           </p>
         </Part>
         <Part title="Cancelling">
-          <p>There is nothing to cancel. If you do not pay again, the plan ends by itself.</p>
+          <p>
+            Automatic payment: open Settings, Your plan, and tap Stop. You can also stop it in your UPI
+            app. Nothing more is taken, and you keep the days you paid for.
+          </p>
+          <p>If you paid once, there is nothing to cancel. The plan ends by itself.</p>
         </Part>
         <Part title="Deposits for a tattoo">
           <p>
@@ -283,14 +290,19 @@ export function Terms() {
         </Part>
         <Part title="Paid plans">
           <p>
-            Artists can use everything free for 15 days. After that, a plan costs ₹499 for one month.
-            It is a single payment for that month. Nothing is taken automatically, so there is nothing
-            to cancel: if you stop paying, the plan ends.
+            Artists can use everything free for 15 days. After that, a plan costs ₹499 for one month or
+            ₹4,990 for one year. You can pay once, and the plan ends by itself.
+          </p>
+          <p>
+            Or you turn on automatic payment. Then Razorpay takes the same amount every month or every
+            year, by UPI AutoPay or card, until you stop it under Settings, Your plan. Free days that
+            are left are used first. If a payment fails, the bank can try again.
           </p>
           <p>
             When a plan ends, the artist’s page stays online, and the artist can still read
             everything and answer chats. We delete nothing because of that. If the price changes, we
-            show the new one before you pay. See the <Link to="/refund-policy">Refund Policy</Link>.
+            show the new one before you pay. An automatic payment keeps its price until you agree to a
+            new one. See the <Link to="/refund-policy">Refund Policy</Link>.
           </p>
         </Part>
         <Part title="Health and age">

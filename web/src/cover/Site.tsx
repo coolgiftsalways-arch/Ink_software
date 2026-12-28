@@ -30,6 +30,7 @@ export function SiteTop() {
         INKCONVENTION<i>.</i>
         <small>Real art / Real artists / One community</small>
       </Link>
+      <Link className="front-login front-find" to="/artists">Find an artist</Link>
       <Contacts />
       <Link className="front-login" to="/enquiries">Log in</Link>
       <Link className="front-join" to="/signup">
@@ -61,6 +62,7 @@ export function SiteFooter() {
         <nav aria-label="Pages">
           <h2>Links</h2>
           <Link to="/" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>Home</Link>
+          <Link to="/artists">Find an artist</Link>
           <Link to="/about">About</Link>
           <Link to="/signup">Join as an artist</Link>
           <Link to="/enquiries">Artist log in</Link>

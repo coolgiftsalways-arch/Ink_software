@@ -107,15 +107,17 @@ test("removing the keys makes everything free again", async () => {
   assert.equal((await asha.send("GET", "/me")).data.plan, undefined);
 });
 
-test("before the last db:setup, keys from the host's settings still work", async () => {
+test("before the last db:setup nothing breaks, and nobody has to pay", async () => {
   const old = await startApp({}, { razorpay: TEST, admin }, 19);
   try {
     const artist = await old.signUp("9800000001", "Old Ink");
-    assert.equal((await artist.send("GET", "/plan")).data.plan.state, "trial");
+    const me = await artist.send("GET", "/me");
+    assert.equal(me.status, 200);
+    assert.equal(me.data.plan, undefined);
+    assert.equal((await old.browser()("GET", "/artists")).status, 200);
     const boss = old.browser();
     await boss("POST", "/admin/login", admin);
-    assert.deepEqual((await boss("GET", "/admin")).data.keys, { keyId: TEST.keyId, isFromPanel: false });
-    assert.equal((await boss("POST", "/admin/keys", LIVE)).status, 503);
+    assert.equal((await boss("GET", "/admin")).status, 503);
   } finally {
     await old.stop();
   }

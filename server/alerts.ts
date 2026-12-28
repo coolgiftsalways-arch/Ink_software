@@ -100,17 +100,19 @@ const NEWS: Record<string, (name: string) => string> = {
 export function createAlerts(db: Database, config: Config, push: Push = realPush(config)) {
   async function send(studioId: string, alert: Alert) {
     const devices = await db.select().from(alertDevices).where(eq(alertDevices.studioId, studioId));
+    let sent = 0;
     await Promise.all(
       devices.map(async (device) => {
         try {
           if ((await push(device, alert)) === "gone") {
             await db.delete(alertDevices).where(eq(alertDevices.id, device.id));
-          }
+          } else sent += 1;
         } catch (error) {
           console.error("Alert:", (error as Error).message);
         }
       }),
     );
+    return sent;
   }
 
   return {

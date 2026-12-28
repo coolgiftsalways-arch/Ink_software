@@ -59,6 +59,7 @@ export default function Cover() {
             </p>
             <nav className="front-actions" aria-label="Start here">
               <Link className="is-dark" to="/signup">Join free as an artist <ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link to="/artists">Find an artist <ArrowRight size={17} aria-hidden="true" /></Link>
               <Link to="/enquiries">Artist log in <ArrowRight size={17} aria-hidden="true" /></Link>
               <Link to="/my-chats">Client? Open my chats <ArrowRight size={17} aria-hidden="true" /></Link>
             </nav>

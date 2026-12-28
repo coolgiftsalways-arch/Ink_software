@@ -8,6 +8,7 @@ import helmet, { contentSecurityPolicy } from "helmet";
 import { adminLoginRoutes } from "./admin-login.ts";
 import { createAi } from "./ai.ts";
 import { createAlerts, type Push } from "./alerts.ts";
+import { createBilling } from "./billing.ts";
 import { createAutomations } from "./automations.ts";
 import type { Config } from "./config.ts";
 import type { Database } from "./db.ts";
@@ -135,5 +136,5 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
   };
   app.use("/api", onError);
 
-  return { app, automations, files };
+  return { app, automations, files, billing: createBilling(db, config, alerts) };
 }

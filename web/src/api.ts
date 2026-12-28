@@ -49,8 +49,10 @@ export interface Studio {
 export interface Plan {
   state: "trial" | "paid" | "over";
   until: string;
-  pricePaise: number;
+  prices: Record<PlanName, number>;
+  autopay: { plan: PlanName; amountPaise: number; isRetrying: boolean; nextChargeAt: string | null } | null;
 }
+export type PlanName = "month" | "year";
 
 export interface Review {
   id: string;
