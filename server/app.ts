@@ -5,6 +5,7 @@ import express, {
 } from "express";
 import helmet, { contentSecurityPolicy } from "helmet";
 
+import { adminLoginRoutes } from "./admin-login.ts";
 import { createAi } from "./ai.ts";
 import { createAlerts, type Push } from "./alerts.ts";
 import { createAutomations } from "./automations.ts";
@@ -106,11 +107,11 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
   api.use("/artists", artistsRoutes(db));
   api.use("/auth", authRoutes(db, config, login));
   api.use("/book", bookingRoutes(db, config, automations, ai, alerts));
+  api.use("/admin", adminLoginRoutes(config), adminRoutes(db, config, files, login));
   api.use("/portfolio", inside, portfolioRoutes(db, files));
   api.use(inside);
   api.use("/plan", planRoutes(db, config));
   api.use("/alerts", alertRoutes(db, alerts));
-  api.use("/admin", adminRoutes(db, config, files));
   api.use(clientsRoutes(db, files));
   api.use(studioRoutes(db, config, automations, files));
   api.use(() => {

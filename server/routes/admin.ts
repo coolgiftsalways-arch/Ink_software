@@ -3,11 +3,13 @@ import { Router } from "express";
 import { z } from "zod";
 
 import { auditLog, payments, reviews, sessions, studioMembers, studioPlans, studios, users } from "../../database/schema.ts";
+import { isAdminLogin } from "../admin-login.ts";
 import { hasOtp, type Config } from "../config.ts";
 import { asAdmin, isReady, withStudio, type Database } from "../db.ts";
 import type { Files } from "../files.ts";
 import { HttpError, parse } from "../http.ts";
 import { canPay, planState, PRICE_PAISE, readPlan } from "../plan.ts";
+import type { Sessions } from "../session.ts";
 
 export async function isAdmin(db: Database, config: Config, userId: string) {
   if (!config.adminPhones.length) return false;
@@ -29,12 +31,14 @@ interface Totals {
 }
 
 /* For the owner of the site. Shows artists and payments, never their clients. */
-export function adminRoutes(db: Database, config: Config, files: Files) {
+export function adminRoutes(db: Database, config: Config, files: Files, login: Sessions) {
   const router = Router();
 
+  // Either the owner's email login, or an artist on the ADMIN_PHONES list.
+  router.use((req, res, next) => (isAdminLogin(req, config) ? next() : login.require(req, res, next)));
   router.use(async (req, _res, next) => {
-    // Everybody else gets the same answer as for a page that doesn't exist.
-    if (!(await isAdmin(db, config, req.session.userId))) throw new HttpError(404, "Not found.");
+    // Other artists get the same answer as for a page that doesn't exist.
+    if (req.session && !(await isAdmin(db, config, req.session.userId))) throw new HttpError(404, "Not found.");
     if (!(await isReady(db))) throw new HttpError(503, "First run npm run db:setup on your computer. It adds the new tables.");
     next();
   });
@@ -124,7 +128,8 @@ export function adminRoutes(db: Database, config: Config, files: Files) {
     const [studio] = id.success ? await db.select({ id: studios.id }).from(studios).where(eq(studios.id, id.data)) : [];
     if (!studio) throw new HttpError(404, "This artist doesn’t exist.");
     const wanted = parse(change, req.body);
-    const { studioId: own, userId } = req.session;
+    const own = req.session?.studioId;
+    const userId = req.session?.userId ?? null; // Null: the email login
     if (wanted.action === "block" && studio.id === own) throw new HttpError(400, "You can’t block yourself.");
 
     await withStudio(db, studio.id, async (tx) => {
@@ -158,7 +163,7 @@ export function adminRoutes(db: Database, config: Config, files: Files) {
         .update(reviews)
         .set({ hiddenAt: isHidden ? new Date() : null })
         .where(sql`${reviews.studioId} = ${studioId} AND ${reviews.enquiryId} = ${enquiryId}`);
-      await tx.insert(auditLog).values({ studioId, userId: req.session.userId, action: isHidden ? "admin_hid_review" : "admin_showed_review" });
+      await tx.insert(auditLog).values({ studioId, userId: req.session?.userId ?? null, action: isHidden ? "admin_hid_review" : "admin_showed_review" });
     });
     res.json(await read());
   });

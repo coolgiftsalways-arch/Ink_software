@@ -43,6 +43,7 @@ let owner: Awaited<ReturnType<typeof app.signUp>>;
 before(async () => {
   app = await startApp({}, {
     razorpay: { keyId: "rzp_test_1", keySecret: "secret" },
+    admin: { email: "owner@example.com", password: "a long password" },
     adminPhones: ["919800000009"],
     photoFolder: folder,
   });
@@ -134,6 +135,34 @@ test("when Razorpay is down, the plan page still opens", async () => {
   assert.equal((await asha.send("GET", "/plan")).status, 200);
   assert.equal((await asha.send("POST", "/plan/pay")).status, 502);
   isDown = false;
+});
+
+test("the owner logs in with an email and password", async () => {
+  const send = app.browser();
+  const login = (email: string, password: string) => send("POST", "/admin/login", { email, password });
+  assert.equal((await login("owner@example.com", "wrong password")).status, 401);
+  assert.equal((await login("somebody@example.com", "a long password")).status, 401);
+  assert.equal((await send("GET", "/admin")).status, 401);
+
+  assert.equal((await login(" Owner@Example.com ", "a long password")).status, 200);
+  const { status, data } = await send("GET", "/admin");
+  assert.equal(status, 200);
+  const { id } = data.artists.find((artist: any) => artist.name === "Kabir Tattoo");
+  assert.equal((await send("POST", `/admin/artists/${id}`, { action: "give_days", days: 1 })).status, 200);
+  for (const url of ["/me", "/enquiries", "/clients"]) assert.equal((await send("GET", url)).status, 401);
+
+  await send("POST", "/admin/logout");
+  assert.equal((await send("GET", "/admin")).status, 401);
+});
+
+test("an invented admin login, or a short password, opens nothing", async () => {
+  const later = Date.now() + 1e9;
+  for (const Cookie of ["ink_admin=", `ink_admin=${later}.`, `ink_admin=${later}.abc`]) {
+    assert.equal((await fetch(`${app.base}/admin`, { headers: { Cookie } })).status, 401);
+  }
+  const weak = await startApp({}, { admin: { email: "owner@example.com", password: "short" } });
+  assert.equal((await weak.browser()("POST", "/admin/login", { email: "owner@example.com", password: "short" })).status, 503);
+  await weak.stop();
 });
 
 test("only the owner of the site sees the admin panel, without clients", async () => {

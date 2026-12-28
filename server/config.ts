@@ -16,7 +16,8 @@ export interface Config {
   msg91: { authKey: string; widgetId: string; widgetToken: string };
   ai: { apiKey: string; model: string };
   razorpay: { keyId: string; keySecret: string }; // Empty: everything is free
-  adminPhones: string[]; // Who may open /admin
+  admin: { email: string; password: string }; // The login for /admin
+  adminPhones: string[]; // Artists who may open /admin with their own login
   photoFolder: string; // Empty: photos stay in the database
   siteUrl: string; // For links in messages
   interakt: {
@@ -60,6 +61,7 @@ export function loadConfig(): Config & { databaseUrl: string; port: number } {
       model: read("AI_MODEL") || "claude-opus-5-6",
     },
     razorpay: { keyId: read("RAZORPAY_KEY_ID"), keySecret: read("RAZORPAY_KEY_SECRET") },
+    admin: { email: read("ADMIN_EMAIL").toLowerCase(), password: read("ADMIN_PASSWORD") },
     adminPhones: read("ADMIN_PHONES").split(",").map(indianMobile).filter(Boolean),
     photoFolder: read("PHOTO_FOLDER").replace(/^~(?=\/|$)/, os.homedir()),
     siteUrl: (read("SITE_URL") || (isDev ? `http://localhost:${port}` : "https://inkconvention.com")).replace(/\/+$/, ""),

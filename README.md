@@ -161,7 +161,9 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
 ## Admin
 
 `/admin` shows artists, trials, payments, reviews and which settings are missing. It
-opens for artists whose number is in `ADMIN_PHONES`. You can block an account (it is
+opens with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the host's settings (at least 12
+characters, change them there), and stays open for 12 hours. Artists whose number is in
+`ADMIN_PHONES` can open it with their own login. You can block an account (it is
 logged out and its page goes offline, nothing is deleted), give free days, and hide a
 review. It never shows an artist's clients.
 
@@ -253,7 +255,7 @@ want to be in it.
 
 4. Set `DATABASE_URL`, `APP_SECRET`, `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID` and
    `MSG91_WIDGET_TOKEN` there, and the Interakt settings.
-   Then `RAZORPAY_…`, `ADMIN_PHONES` and `PHOTO_FOLDER` (see `.env.example`). Do **not** set
+   Then `RAZORPAY_…`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `PHOTO_FOLDER` (see `.env.example`). Do **not** set
    `DATABASE_ADMIN_URL`. Without the MSG91 settings the site works, but nobody can
    sign up or reset a password. The host sets `PORT` itself.
 5. The host must keep the app running all day, or messages go out late.

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
-import { api, dateOf, rupees, timeAgo } from "../api.ts";
-import { Button, Glide, Loading, Notice, Stars } from "../ui.tsx";
+import { api, ApiError, dateOf, rupees, timeAgo } from "../api.ts";
+import { Button, Field, Glide, Loading, Logo, Notice, Stars } from "../ui.tsx";
 
 interface Artist {
   id: string;
@@ -50,19 +50,71 @@ const PHOTOS = {
   on: "In the host’s storage. New photos move there within a few minutes.",
 };
 
+function AdminLogin({ onDone }: { onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function logIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      await api("/admin/login", { method: "POST", body: { email: values.get("email"), password: values.get("password") } });
+      onDone();
+    } catch (loginError) {
+      setError((loginError as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="admin-login">
+      <Logo />
+      <form className="card form" onSubmit={logIn}>
+        <h1>Admin login</h1>
+        <Field label="Email" name="email" type="email" autoComplete="username" required autoFocus />
+        <Field label="Password" name="password" type="password" autoComplete="current-password" required />
+        <Notice>{error}</Notice>
+        <Button type="submit" busy={busy}>Log in</Button>
+      </form>
+      <p>Are you a tattoo artist? <Link to="/login">Log in here</Link></p>
+    </main>
+  );
+}
+
 /* For the owner of the site. */
 export default function Admin() {
   const [page, setPage] = useState<AdminPage>();
+  const [isLoggedOut, setIsLoggedOut] = useState(false);
   const [tab, setTab] = useState<keyof typeof TABS>("artists");
   const [show, setShow] = useState<Show>("all");
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
+  const fail = useCallback((failure: unknown) => {
+    // 404: an artist who is not an admin
+    if (failure instanceof ApiError && [401, 404].includes(failure.status)) setIsLoggedOut(true);
+    else setError((failure as Error).message);
+  }, []);
+  const load = useCallback(() => {
+    setError("");
+    api<AdminPage>("/admin")
+      .then((data) => {
+        setPage(data);
+        setIsLoggedOut(false);
+      })
+      .catch(fail);
+  }, [fail]);
   useEffect(() => {
     document.title = "Admin | Ink Studio";
-    api<AdminPage>("/admin").then(setPage).catch((loadError: Error) => setError(loadError.message));
-  }, []);
+    load();
+  }, [load]);
+
+  async function logOut() {
+    await api("/admin/logout", { method: "POST" }).catch(() => {});
+    setPage(undefined);
+    setIsLoggedOut(true);
+  }
 
   async function change(path: string, body: object) {
     setBusy(path);
@@ -70,7 +122,7 @@ export default function Admin() {
     try {
       setPage(await api<AdminPage>(`/admin/${path}`, { method: "POST", body }));
     } catch (changeError) {
-      setError((changeError as Error).message);
+      fail(changeError);
     } finally {
       setBusy("");
     }
@@ -85,11 +137,16 @@ export default function Admin() {
     );
   }, [page, show, search]);
 
-  if (!page) return error ? <Notice>{error}</Notice> : <Loading />;
+  if (isLoggedOut) return <AdminLogin onDone={load} />;
+  if (!page) return <main className="admin-login">{error ? <Notice>{error}</Notice> : <Loading />}</main>;
   const { artists, payments, reviews, setup } = page;
   const count = (wanted: Show) => artists.filter((artist) => is(artist, wanted)).length;
   return (
-    <div className="admin">
+    <main className="admin">
+      <header>
+        <Logo />
+        <Button kind="light" onClick={() => void logOut()}>Log out</Button>
+      </header>
       <h1>Admin</h1>
       <div className="admin-totals">
         <p><strong>{count("all")}</strong> artists</p>
@@ -196,6 +253,6 @@ export default function Admin() {
           </dl>
         </section>
       )}
-    </div>
+    </main>
   );
 }

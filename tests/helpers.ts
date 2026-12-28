@@ -47,6 +47,7 @@ export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<C
       testNumbers: [],
     },
     razorpay: { keyId: "", keySecret: "" },
+    admin: { email: "", password: "" },
     adminPhones: [],
     photoFolder: "",
     siteUrl: "https://ink.test",

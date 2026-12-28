@@ -1358,7 +1358,11 @@ textarea.input { resize: vertical; }
   .paper .card { padding: 0; border: 0; box-shadow: none; }
 }
 
-.admin { display: grid; gap: 16px; max-width: 900px; }
+.admin { display: grid; gap: 16px; max-width: 980px; margin: 0 auto; padding: 18px 16px 60px; }
+.admin > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.admin-login { display: grid; align-content: center; justify-items: center; gap: 20px; min-height: 100dvh; padding: 24px 16px; }
+.admin-login .card { width: min(400px, 100%); }
+.admin-login h1 { margin: 0; }
 .admin h1, .admin .filters { margin-bottom: 0; }
 .admin-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .admin-totals p { padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }

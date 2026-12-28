@@ -174,6 +174,7 @@ export default function App() {
         <Route path="/about" element={<About />} />
         <Route path="/privacy-policy" element={<Privacy />} />
         <Route path="/data-deletion" element={<DataDeletion />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/refund-policy" element={<Refunds />} />
       </Route>
@@ -194,7 +195,6 @@ export default function App() {
         <Route path="/clients/:id" element={<ClientPage />} />
         <Route path="/consents/:id" element={<ConsentPage />} />
         <Route path="/reviews" element={<Reviews />} />
-        <Route path="/admin" element={<Suspense fallback={<Loading />}><Admin /></Suspense>} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/my-page" element={<MyPage />} />
         <Route path="/automations" element={<Automations />} />
