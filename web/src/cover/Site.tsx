@@ -55,9 +55,9 @@ export function SiteFooter() {
         <div>
           <h2>Office</h2>
           <address>
-            Plot C-66, G Block,<br />
-            Bandra Kurla Complex (BKC),<br />
-            Bandra East, Mumbai,<br />
+            Plot C-66, G Block,{" "}<br />
+            Bandra Kurla Complex (BKC),{" "}<br />
+            Bandra East, Mumbai,{" "}<br />
             Maharashtra 400051, India
           </address>
           <a className="foot-email" href={`mailto:${EMAIL}`}>{EMAIL}</a>

@@ -335,6 +335,7 @@
 }
 
 /* Icons as a mask, in the colour of the text around them. */
+.front .icon { opacity: 1; }
 .icon { display: inline-block; width: 17px; height: 17px; background: currentColor; mask: var(--icon) center / contain no-repeat; }
 .front-round .icon { width: 18px; height: 18px; }
 .front-steps .icon { width: 19px; height: 19px; }
@@ -345,3 +346,51 @@
 .icon-mail { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7'/%3E%3Crect x='2' y='4' width='20' height='16' rx='2'/%3E%3C/svg%3E"); }
 .icon-chat { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719'/%3E%3C/svg%3E"); }
 .page address { font-style: normal; line-height: 1.9; }
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 639px) {
+  /* Two real choices. The people who already have an account get quiet links. */
+  .front-actions:has(> :nth-child(4)) { grid-template-columns: 2fr 3fr; }
+  .front-actions a:nth-child(-n + 2) { grid-column: 1 / -1; }
+  .front-actions a:nth-child(n + 3) {
+    justify-content: center;
+    min-height: 44px;
+    padding: 6px 0;
+    background: none;
+    border-color: transparent;
+    color: #3f4246;
+    font-size: 14px;
+    text-align: center;
+    text-decoration: underline;
+    text-decoration-color: #b5b2ab;
+    text-underline-offset: 5px;
+  }
+  .front-actions a:nth-child(n + 3) .icon { display: none; }
+
+  .foot { padding-top: 32px; }
+  .foot-grid { gap: 0; }
+  .foot-grid > * + * { padding: 22px 0; border-top: 1px solid #dcd9d2; }
+  .foot-grid > :first-child { padding-bottom: 24px; }
+  .foot-logo + p { margin-top: 6px; color: inherit; font-weight: 500; }
+  .foot .foot-line, .foot-grid nav a[href="/"] { display: none; } /* The logo is the way home */
+  .foot h2 { margin-bottom: 8px; padding: 0; background: none; font-size: 12px; }
+
+  .foot-grid nav { order: 1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .foot-grid nav h2 { grid-column: 1 / -1; margin-bottom: 2px; }
+  .foot-grid nav a { width: auto; padding: 10px 0; color: var(--black); font-weight: 600; }
+
+  /* Talk to us: the text on the left, the buttons on the right. */
+  .foot-grid > :nth-child(4) { order: 2; display: grid; grid-template-columns: 1fr auto; column-gap: 20px; align-items: center; }
+  .foot-grid > :nth-child(4) h2 { margin-bottom: 4px; }
+  .foot-grid > :nth-child(4) .foot-round { grid-area: 1 / 2 / 3 / 3; margin: 0; }
+  .foot-grid > :nth-child(2) { order: 3; }
+  .foot address { line-height: 1.6; }
+  .foot address br { display: none; }
+  .foot .foot-email { padding: 10px 0 0; }
+
+  .foot-end { flex-direction: column-reverse; align-items: stretch; margin-top: 0; padding-top: 14px; font-size: 13px; }
+  .foot-end nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .foot-end nav a { padding: 10px 0; }
+  .foot-end p { margin-top: 8px; color: #6a6a6e; }
+}
