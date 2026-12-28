@@ -45,6 +45,22 @@ export interface Studio {
   depositPaise: number;
 }
 
+/* The artist's own plan. Missing while everything is free. */
+export interface Plan {
+  state: "trial" | "paid" | "over";
+  until: string;
+  pricePaise: number;
+}
+
+export interface Review {
+  id: string;
+  name: string;
+  stars: number;
+  text: string;
+  reply: string;
+  createdAt: string;
+}
+
 export interface DepositState {
   number: number; // The post that asked for it
   amountPaise: number;
@@ -73,6 +89,9 @@ export interface Enquiry extends EnquiryRow {
   deposit: DepositState | null;
   placement: string;
   size: string;
+  consentId: string | null; // The signed form
+  review: { stars: number; text: string } | null;
+  clientId: string;
   preferredDate: string | null;
   clientPhone: string;
   photoId: string | null; // "I want something like this"
@@ -188,6 +207,9 @@ export const dateTime = (value: string) =>
     hour: "numeric",
     minute: "2-digit",
   });
+
+export const dateOf = (value: string) =>
+  new Date(value).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
 
 /* A plain day such as 2027-01-08, without time zone surprises. */
 export const longDay = (day: string) =>

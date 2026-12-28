@@ -7,6 +7,7 @@ import {
   auditLog,
   automationSettings,
   clients,
+  consents,
   enquiries,
   enquiryEvents,
   enquiryStatus,
@@ -14,16 +15,20 @@ import {
   messages,
   photos,
   quotes,
+  reviews,
   roomPosts,
   rooms,
   studios,
 } from "../../database/schema.ts";
 import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
-import { withStudio, type Database } from "../db.ts";
+import { isReady, wasReady, withStudio, type Database } from "../db.ts";
+import { roomFolder, type Files } from "../files.ts";
 import { HttpError, parse } from "../http.ts";
+import { planFor } from "../plan.ts";
 import { indiaDay, indiaTime } from "../time.ts";
 import { roomToken } from "../secrets.ts";
+import { isAdmin } from "./admin.ts";
 import { studioDetails } from "./auth.ts";
 import { depositAmount, depositState, designState, unreadPosts } from "./room.ts";
 
@@ -98,6 +103,7 @@ export function studioRoutes(
   db: Database,
   config: Config,
   automations: Automations,
+  files: Files,
 ) {
   const router = Router();
 
@@ -106,7 +112,14 @@ export function studioRoutes(
       .select(studioFields)
       .from(studios)
       .where(eq(studios.id, req.session.studioId));
-    res.json({ studio, testMode: config.isDev });
+    const { studioId, userId } = req.session;
+    res.json({
+      studio,
+      testMode: config.isDev,
+      plan: await planFor(db, config, studioId),
+      isAdmin: await isAdmin(db, config, userId),
+      hasForms: await isReady(db), // Clients sign, get aftercare and write reviews
+    });
   });
 
   router.patch("/studio", async (req, res) => {
@@ -322,6 +335,7 @@ export function studioRoutes(
         followUpOn: enquiries.followUpOn,
         isDue: sql<boolean>`coalesce(${isDue(studioId)}, false)`,
         createdAt: enquiries.createdAt,
+        clientId: clients.id,
         clientName: clients.name,
         clientPhone: clients.phone,
         unread: unreadPosts,
@@ -377,8 +391,23 @@ export function studioRoutes(
         ),
       )
       .orderBy(asc(messages.createdAt), asc(messages.kind));
+    const ready = wasReady(db);
+    const [consent] = ready
+      ? await tx
+          .select({ id: consents.id })
+          .from(consents)
+          .where(and(eq(consents.studioId, studioId), eq(consents.enquiryId, id)))
+      : [];
+    const [review] = ready
+      ? await tx
+          .select({ stars: reviews.stars, text: reviews.text })
+          .from(reviews)
+          .where(and(eq(reviews.studioId, studioId), eq(reviews.enquiryId, id)))
+      : [];
     return {
       ...enquiry,
+      consentId: consent?.id ?? null,
+      review: review ?? null,
       room: roomToken(studioId, id, config.appSecret),
       design: await designState(tx, studioId, id),
       deposit: await depositState(tx, studioId, id),
@@ -808,6 +837,7 @@ export function studioRoutes(
           toStatus: status,
         });
         await automations.cancelPlanned(tx, studioId, id);
+        if (status === "completed" && wasReady(db)) await automations.onCompleted(tx, studioId, id);
       }
       return readEnquiry(tx, studioId, id);
     });
@@ -815,7 +845,7 @@ export function studioRoutes(
   });
 
   /* Deletes an enquiry with its quotes, messages, booking, history and Design
-     Room. The client stays. */
+     Room. The client, a signed consent form and a review stay. */
   router.delete("/enquiries/:id", async (req, res) => {
     const { studioId, userId } = req.session;
     const id = enquiryId(req.params.id);
@@ -828,6 +858,7 @@ export function studioRoutes(
         .delete(enquiries)
         .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, id)));
     });
+    await files.remove(roomFolder(studioId, id));
     res.json({ ok: true });
   });
 
@@ -838,7 +869,9 @@ export function studioRoutes(
       .select()
       .from(automationSettings)
       .where(eq(automationSettings.studioId, studioId));
-    return messageKind.enumValues.map((kind) => {
+    const ready = wasReady(db);
+    const kinds = messageKind.enumValues.filter((kind) => ready || !["aftercare", "review_request"].includes(kind));
+    return kinds.map((kind) => {
       const { title, when, to, text, sample } = AUTOMATIONS[kind];
       return {
         kind,

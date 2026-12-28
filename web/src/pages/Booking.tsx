@@ -5,12 +5,12 @@ import { Link, useParams } from "react-router";
 import { Clock, IndianRupee, MapPin, Sparkles, X } from "lucide-react";
 
 import { clientPhone } from "../../../server/phone.ts";
-import { api, ApiError, rupees, type Photo, type PortfolioDetails } from "../api.ts";
+import { api, ApiError, dateOf, rupees, type Review, type Photo, type PortfolioDetails } from "../api.ts";
 import { NOT_SURE, type Plan } from "../assistant.ts";
 import { BUDGETS, SIZES } from "../options.ts";
 import { photoUrl } from "../photo.ts";
 import { savedRoom, savedRooms, saveRoom } from "../room/saved.ts";
-import { Button, DrawnCheck, Field, Glide, Loading, Notice, useReveal } from "../ui.tsx";
+import { Button, DrawnCheck, Field, Glide, Loading, Notice, Stars, useReveal } from "../ui.tsx";
 import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
 
@@ -51,6 +51,7 @@ interface Artist extends PortfolioDetails {
   address: string;
   photos: Photo[];
   profilePhotoId: string | null;
+  reviews: { total: number; stars: number | null; newest: Review[] };
 }
 
 /* The artist's own website: their work, who they are, and the request form.
@@ -230,6 +231,9 @@ export default function Booking() {
               <h1>{name}</h1>
               <p className="headline">{headline}</p>
               <p className="place"><MapPin size={16} aria-hidden="true" /> {city}</p>
+              {artist.reviews.stars && (
+                <p className="rated"><Stars value={artist.reviews.stars} /> <a href="#reviews">{artist.reviews.stars} from {artist.reviews.total} {artist.reviews.total === 1 ? "review" : "reviews"}</a></p>
+              )}
             </div>
             <div className="actions" data-reveal>
               <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
@@ -282,6 +286,22 @@ export default function Booking() {
                   Show all {shown.length} photos
                 </button>
               )}
+            </section>
+          )}
+
+          {artist.reviews.total > 0 && (
+            <section className="card" id="reviews" data-slide>
+              <h2>Reviews</h2>
+              <p className="muted-note">Only from clients whose tattoo was done here.</p>
+              <ul className="review-list">
+                {artist.reviews.newest.map((review) => (
+                  <li className="review" key={review.id}>
+                    <header><strong>{review.name}</strong><Stars value={review.stars} /><time dateTime={review.createdAt}>{dateOf(review.createdAt)}</time></header>
+                    {review.text && <p>{review.text}</p>}
+                    {review.reply && <blockquote><strong>{name}</strong> {review.reply}</blockquote>}
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

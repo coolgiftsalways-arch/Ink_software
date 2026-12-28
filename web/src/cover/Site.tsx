@@ -78,6 +78,7 @@ export function SiteFooter() {
           <Link to="/privacy-policy">Privacy Policy</Link>
           <Link to="/data-deletion">Data Deletion</Link>
           <Link to="/terms">Terms</Link>
+          <Link to="/refund-policy">Refund Policy</Link>
         </nav>
       </div>
     </footer>

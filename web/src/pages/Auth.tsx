@@ -251,6 +251,7 @@ export function SignUp() {
   }
   return (
     <AuthPage title={ticket ? "Your studio" : "Create your account"}>
+      <p>Free for 15 days, without a card. After that, ₹499 a month.</p>
       {ticket ? (
         <form className="form" onSubmit={onSubmit(signUp)}>
           <Field

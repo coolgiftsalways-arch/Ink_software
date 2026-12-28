@@ -47,10 +47,7 @@ fails if a table has no row-level security.
 `/book/<name>` is the artist's public website. They fill it in under **My page**.
 
 - Photos are made smaller in the browser, which also removes the location a phone
-  saves in them. They are stored in the database (`photo_files`), at most 40 per
-  artist and about 0.5 MB each. Supabase's free plan holds 500 MB in total. Before
-  many artists join, move `photo_files` to file storage: only
-  `server/routes/portfolio.ts` reads and writes it.
+  saves in them. At most 40 per artist, about 0.5 MB each. See "Photo storage" below.
 - The round button in the corner opens the assistant. Clients can speak, type or tap.
   “Fill with AI” in the form asks every question there, and works without a key too.
   It shows everything, and sends only after the client says yes or taps Send. By itself,
@@ -76,7 +73,7 @@ the page is `web/src/pages/Room.tsx` with its parts in `web/src/room/`.
   sent.**
 - Photos are private: only the two of them can open one. The artist can delete every
   photo except designs, and clients can delete their own. At most 10 photos from the client and 30 from the artist
-  in each room, about 0.4 MB each, stored in the database (`room_photos`).
+  in each room, about 0.4 MB each, stored like the other photos.
 - Messages and approvals (`room_posts`) can't be changed or deleted by the app.
 - When a client approves a design with a price, the enquiry moves to **Quoted** and
   comes up under **Follow up**, ready to book a date.
@@ -130,7 +127,7 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
 
 **Connect WhatsApp (Interakt)**
 
-1. Create five templates in Interakt: category *Utility*, language *English*
+1. Create seven templates in Interakt: category *Utility*, language *English*
    (code `en`). WhatsApp may move the follow-up to *Marketing*, which costs more.
 
    | Setting in `.env` | Text |
@@ -140,6 +137,8 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
    | `TEMPLATE_QUOTE_FOLLOW_UP` | Hi {{1}}, {{2}} sent you a quote of {{3}} for your tattoo. Would you like to go ahead? Please message them on WhatsApp: {{4}}. Reply STOP to stop these messages. |
    | `TEMPLATE_BOOKING_CONFIRMED` | Hi {{1}}, your tattoo at {{2}} is booked for {{3}} at {{4}}. Address: {{5}}. To change it, please message them on WhatsApp: {{6}}. Reply STOP to stop these messages. |
    | `TEMPLATE_BOOKING_REMINDER` | Hi {{1}}, a reminder of your tattoo at {{2}} on {{3}} at {{4}}. Address: {{5}}. If you can’t make it, please message them on WhatsApp: {{6}}. Reply STOP to stop these messages. |
+   | `TEMPLATE_AFTERCARE` | Hi {{1}}, thank you for getting your tattoo at {{2}}. Here is how to take care of it: {{3}} . Questions? Please message them on WhatsApp: {{4}}. Reply STOP to stop these messages. |
+   | `TEMPLATE_REVIEW_REQUEST` | Hi {{1}}, how is your tattoo from {{2}} healing? If you are happy with it, a short review helps them a lot: {{3}} . Reply STOP to stop these messages. |
 
 2. After approval, put each template's code name after its setting, and the API
    key after `INTERAKT_API_KEY`.
@@ -147,6 +146,50 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
    `https://your-domain/api/webhooks/interakt` with a secret key, and put the same
    key after `INTERAKT_WEBHOOK_SECRET`. Do this before messaging real clients, then
    reply STOP from your own phone and check that the next message is not sent.
+
+## The plan: 15 days free, then ₹499 a month
+
+- It starts when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set. Without them
+  everything is free. Keys that start with `rzp_test_` never move real money.
+- One payment is one month. Nothing is taken automatically. The artist pays under
+  **Settings**, and the server asks Razorpay itself whether the money arrived.
+- When a plan ends, the artist's page stays online. They can read everything, chat,
+  answer deposits and delete, but not make quotes, designs or bookings until they pay.
+- The price and the number of days are at the top of `server/plan.ts`. The legal pages
+  (`web/src/cover/Legal.tsx`) and the sign-up page mention them too.
+
+## Admin
+
+`/admin` shows artists, trials, payments, reviews and which settings are missing. It
+opens for artists whose number is in `ADMIN_PHONES`. You can block an account (it is
+logged out and its page goes offline, nothing is deleted), give free days, and hide a
+review. It never shows an artist's clients.
+
+## Alerts
+
+Artists turn them on under **Settings**, on each device. No account is needed: the
+browser's own service delivers them (`web/public/sw.js`, `server/alerts.ts`). On an
+iPhone the site first has to be added to the Home Screen. The keys come from
+`APP_SECRET`, so changing it turns all alerts off. The phone apps don't show alerts
+yet: that needs an Expo account and a Firebase project.
+
+## Consent, aftercare and reviews
+
+- After a booking, the Design Room shows the consent form. The client answers the health
+  questions and signs with a finger. The artist opens it from the enquiry or under
+  **Clients**, and can print it. A signed form can't be changed, and stays until the
+  client is deleted.
+- The standard texts are in `server/consent.ts`. Let a lawyer check them.
+- After **Tattoo done** the room shows the aftercare, and the client can write one review.
+
+## Photo storage
+
+- With `PHOTO_FOLDER`, photos are kept on the host's disk instead of in the database.
+  It has to be outside the app's folder, because an update can empty that one.
+- Photos are first saved in the database. A few minutes later they move to the folder,
+  but only after the folder has survived one update of the site. `/admin`, **Setup**, shows this.
+- **Back up this folder.** The database backup does not have these photos.
+- The code is in `server/files.ts`.
 
 ## The phone apps
 
@@ -176,9 +219,15 @@ Artists log in with the same mobile number and password as on the website.
 | `mobile/src/Movable.tsx` | The tattoo that fingers move, resize and turn |
 | `mobile/src/session.tsx` | Keeps the login token encrypted on the phone |
 
-The app logs in with a token instead of a cookie. For a live app, set
-`EXPO_PUBLIC_APP` (`pro` or `customer`) and `EXPO_PUBLIC_API_URL` (the
-website's https address) before building it. The artist list shows every studio
+`npm run artist:live` and `npm run customer:live` use the live site instead of your
+computer. Be careful: everything there is real.
+
+**Android files.** GitHub builds both apps after a change in `mobile/`, or by hand
+under **Actions, Android apps, Run workflow**. Open the finished run and download them
+at the bottom. They use the live site. They are for testing: Google Play needs a file
+signed with your own key.
+
+The app logs in with a token instead of a cookie. The artist list shows every studio
 with a photo on its page. Before going live, let artists choose whether they
 want to be in it.
 
@@ -201,7 +250,8 @@ want to be in it.
    | Startup file | `server.js` |
 
 4. Set `DATABASE_URL`, `APP_SECRET`, `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID` and
-   `MSG91_WIDGET_TOKEN` there, and the Interakt settings. Do **not** set
+   `MSG91_WIDGET_TOKEN` there, and the Interakt settings.
+   Then `RAZORPAY_…`, `ADMIN_PHONES` and `PHOTO_FOLDER` (see `.env.example`). Do **not** set
    `DATABASE_ADMIN_URL`. Without the MSG91 settings the site works, but nobody can
    sign up or reset a password. The host sets `PORT` itself.
 5. The host must keep the app running all day, or messages go out late.

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { photoFiles, photos, portfolios } from "../../database/schema.ts";
 import { withStudio, type Database } from "../db.ts";
+import { workFile, type Files } from "../files.ts";
 import { HttpError, limiter, parse } from "../http.ts";
 import { findStudio, readPortfolio, STYLES } from "../portfolio.ts";
 
@@ -18,7 +19,7 @@ const photoId = (value: unknown) => {
 };
 
 /* The pictures. Anyone may see them, so this needs no login. */
-export function photoRoutes(db: Database) {
+export function photoRoutes(db: Database, files: Files) {
   const router = Router();
   router.get("/:slug/photos/:id/:file", limiter(6000, 15), async (req, res) => {
     const size = { "small.jpg": "small", "large.jpg": "large" }[String(req.params.file)] as
@@ -41,13 +42,14 @@ export function photoRoutes(db: Database) {
         ),
     );
     if (!file) throw new HttpError(404, "This photo doesn’t exist.");
+    const picture = await files.read(file.data, workFile(studio.id, id, size));
     // A photo never changes, a new one gets a new address.
     res
       .set({
         "Content-Type": "image/jpeg",
         "Cache-Control": "public, max-age=31536000, immutable",
       })
-      .send(Buffer.from(file.data));
+      .send(picture);
   });
   return router;
 }
@@ -119,8 +121,11 @@ const newPhoto = z.object({
 });
 
 /* The artist's own side. Runs after the login check. */
-export function portfolioRoutes(db: Database) {
+export function portfolioRoutes(db: Database, files: Files) {
   const router = Router();
+  const forget = async (studioId: string, ids: { id: string }[]) => {
+    for (const { id } of ids) for (const size of ["small", "large"] as const) await files.remove(workFile(studioId, id, size));
+  };
 
   const read = async (tx: Database, studioId: string) => ({
     ...(await readPortfolio(tx, studioId)),
@@ -153,6 +158,7 @@ export function portfolioRoutes(db: Database) {
   router.post("/photos", async (req, res) => {
     const { studioId } = req.session;
     const { small, large, ...photo } = parse(newPhoto, req.body);
+    let old: { id: string }[] = [];
     const portfolio = await withStudio(db, studioId, async (tx) => {
       // The lock makes uploads at the same moment count one by one.
       await tx.insert(portfolios).values({ studioId }).onConflictDoNothing();
@@ -162,7 +168,7 @@ export function portfolioRoutes(db: Database) {
         .where(eq(portfolios.studioId, studioId))
         .for("update");
       const sameKind = and(eq(photos.studioId, studioId), eq(photos.kind, photo.kind));
-      if (photo.kind === "profile") await tx.delete(photos).where(sameKind);
+      if (photo.kind === "profile") old = await tx.delete(photos).where(sameKind).returning({ id: photos.id });
       const [now] = await tx
         .select({ total: count(), first: min(photos.position) })
         .from(photos)
@@ -180,6 +186,7 @@ export function portfolioRoutes(db: Database) {
       ]);
       return read(tx, studioId);
     });
+    await forget(studioId, old);
     res.status(201).json(portfolio);
   });
 
@@ -223,6 +230,7 @@ export function portfolioRoutes(db: Database) {
         .where(and(eq(photos.studioId, studioId), eq(photos.id, id)));
       return read(tx, studioId);
     });
+    await forget(studioId, [{ id }]);
     res.json(portfolio);
   });
 

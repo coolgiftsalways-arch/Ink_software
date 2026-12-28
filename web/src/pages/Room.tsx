@@ -6,6 +6,7 @@ import { api, rupees, type Enquiry } from "../api.ts";
 import { PhotoError, prepareRoomPhoto } from "../photo.ts";
 import { Compose, type Act, type AddPhoto } from "../room/Compose.tsx";
 import { Deposit } from "../room/Deposit.tsx";
+import { Forms } from "../room/Forms.tsx";
 import { saveRoom } from "../room/saved.ts";
 import { Stage } from "../room/Stage.tsx";
 import { Talk } from "../room/Talk.tsx";
@@ -93,6 +94,8 @@ function RoomView({ room, path, act, addPhoto, enquiryId }: { room: RoomData; pa
     top.current?.scrollIntoView({ block: "start" });
   };
   return (
+    <>
+    {!isComposing && <div className="room-forms"><Forms room={room} act={act} /></div>}
     <div className="room" ref={top}>
       <div className="card room-stage">
         {!isComposing && <Deposit room={room} act={act} enquiryId={enquiryId} />}
@@ -102,6 +105,7 @@ function RoomView({ room, path, act, addPhoto, enquiryId }: { room: RoomData; pa
       </div>
       <Talk room={room} url={url} act={act} addPhoto={addPhoto} />
     </div>
+    </>
   );
 }
 

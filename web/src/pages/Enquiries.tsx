@@ -20,7 +20,7 @@ import {
 } from "../api.ts";
 import { useStudio } from "../App.tsx";
 import { photoUrl } from "../photo.ts";
-import { Button, collapse, Glide, HoldButton, Loading, LoadingRows, Notice, useReveal } from "../ui.tsx";
+import { Button, collapse, Glide, HoldButton, Loading, LoadingRows, Notice, Stars, useReveal } from "../ui.tsx";
 import Bookings from "./Bookings.tsx";
 import { AppointmentForm } from "./Appointment.tsx";
 import { AutoMessages, firstName, QuoteForm, WhatsApp } from "./Quote.tsx";
@@ -197,7 +197,7 @@ function merge(old: EnquiryRow[], fresh: EnquiryRow[]) {
 }
 
 export default function Enquiries() {
-  const { studio, testMode } = useStudio();
+  const { studio, testMode, hasForms } = useStudio();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const status = params.get("status") ?? "";
@@ -418,7 +418,7 @@ export default function Enquiries() {
         )}
       </section>
       <section className="inbox-panel" aria-label="Enquiry">
-        <Outlet context={{ refresh, dropRow, studio, testMode }} />
+        <Outlet context={{ refresh, dropRow, studio, testMode, hasForms }} />
       </section>
     </div>
   );
@@ -468,11 +468,12 @@ function eventLabel({ events }: Enquiry, index: number) {
 export function EnquiryPanel() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const { refresh, dropRow, studio, testMode } = useOutletContext<{
+  const { refresh, dropRow, studio, testMode, hasForms } = useOutletContext<{
     refresh: () => Promise<void>;
     dropRow: (id: string) => Promise<void>;
     studio: Studio;
     testMode: boolean;
+    hasForms: boolean;
   }>();
   const [enquiry, setEnquiry] = useState<Enquiry>();
   const [error, setError] = useState("");
@@ -562,6 +563,7 @@ export function EnquiryPanel() {
     },
   };
   const hello = `Hi ${firstName(enquiry)}, this is ${studioName}.`;
+  const roomLink = `${window.location.origin}/room/${enquiry.room}`;
   const planned = enquiry.messages.find((message) => message.status === "scheduled" && Date.parse(message.sendAt) > Date.now());
   const details = [
     ["Idea", enquiry.idea],
@@ -577,7 +579,7 @@ export function EnquiryPanel() {
       {back}
       <article className="card detail">
         <header>
-          <h2>{enquiry.clientName}</h2>
+          <h2><Link to={`/clients/${enquiry.clientId}`}>{enquiry.clientName}</Link></h2>
           <Badge status={enquiry.status} />
         </header>
         {form === "quote" && (
@@ -691,6 +693,27 @@ export function EnquiryPanel() {
             <div className="actions">
               <Link className="button" to={`/rooms/${enquiry.id}`}><Brush size={18} aria-hidden="true" /> Open the room</Link>
               <Link className="button" to={`/inbox/${enquiry.id}`}><MessagesSquare size={18} aria-hidden="true" /> Chat</Link>
+            </div>
+          </section>
+        )}
+        {hasForms && !form && (status === "booked" || status === "completed") && (
+          <section className="after">
+            <p>
+              {enquiry.consentId ? <>Consent form signed. <Link to={`/consents/${enquiry.consentId}`}>Open it</Link></> : "The consent form isn’t signed yet."}
+              {status === "completed" && <><br />{enquiry.review ? <>They gave you <Stars value={enquiry.review.stars} /> <Link to="/reviews">See it</Link></> : "No review yet."}</>}
+            </p>
+            <div className="actions">
+              {!enquiry.consentId && status === "booked" && (
+                <WhatsApp kind="light" phone={clientPhone} text={`${hello} Please sign the consent form before your tattoo: ${roomLink}`} label="Send the consent form" />
+              )}
+              {status === "completed" && (
+                <WhatsApp
+                  kind="light"
+                  phone={clientPhone}
+                  text={`${hello} Thank you for your tattoo! Here is how to take care of it${enquiry.review ? "" : ", and I’d love a short review there"}: ${roomLink}`}
+                  label={enquiry.review ? "Send the aftercare" : "Send aftercare, ask for a review"}
+                />
+              )}
             </div>
           </section>
         )}

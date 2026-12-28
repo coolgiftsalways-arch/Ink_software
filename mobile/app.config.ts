@@ -8,11 +8,13 @@ const config: ExpoConfig = {
   name: isPro ? "Ink Convention Pro" : "Ink Convention",
   slug: isPro ? "ink-convention-pro" : "ink-convention",
   scheme: isPro ? "inkconventionpro" : "inkconvention",
-  version: "0.2.0",
+  version: "0.3.0",
   orientation: "portrait",
   userInterfaceStyle: "light",
   icon: "./assets/icon.png",
+  ios: { bundleIdentifier: isPro ? "com.inkconvention.pro" : "com.inkconvention.app" },
   android: {
+    package: isPro ? "com.inkconvention.pro" : "com.inkconvention.app", // Never change it after publishing
     adaptiveIcon: {
       foregroundImage: "./assets/icon-front.png",
       backgroundColor: isPro ? "#c9422e" : "#12161d",

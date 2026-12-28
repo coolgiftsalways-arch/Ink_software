@@ -4,19 +4,24 @@ import { z } from "zod";
 
 import {
   clients,
+  consents,
   enquiries,
   enquiryEvents,
   photos,
   quotes,
+  reviews,
   roomPhotos,
   roomPosts,
   rooms,
   studios,
   type RoomDesign,
 } from "../../database/schema.ts";
+import type { Alerts } from "../alerts.ts";
 import type { Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
-import { withStudio, type Database } from "../db.ts";
+import { consentForm, QUESTIONS, readTexts } from "../consent.ts";
+import { isReady, wasReady, withStudio, type Database } from "../db.ts";
+import { roomFile, type Files } from "../files.ts";
 import { HttpError, limiter, parse } from "../http.ts";
 import { hashToken, isRoomPass, readRoomToken, ROOM_PASS_MS, roomPass } from "../secrets.ts";
 import { indiaDay } from "../time.ts";
@@ -32,6 +37,7 @@ interface Place {
   side: Side;
   studioId: string;
   enquiryId: string;
+  news?: string; // What the client just did, for an alert to the artist
 }
 
 const message = z.string().trim().max(1500, "That message is too long.");
@@ -153,7 +159,30 @@ export const unreadPosts = sql<number>`(
     AND p.author = 'client' AND p.number > r.artist_read
 )`;
 
-async function readRoom(tx: Database, place: Place) {
+/* The consent form, the aftercare and the review: what comes around the
+   tattoo itself. */
+async function readForms(tx: Database, { side, studioId, enquiryId }: Place, status: string, studioName: string) {
+  const [consent] = await tx
+    .select({ id: consents.id, signedAt: consents.createdAt })
+    .from(consents)
+    .where(and(eq(consents.studioId, studioId), eq(consents.enquiryId, enquiryId)));
+  const [review] = await tx
+    .select({ stars: reviews.stars, text: reviews.text, reply: reviews.reply })
+    .from(reviews)
+    .where(and(eq(reviews.studioId, studioId), eq(reviews.enquiryId, enquiryId)));
+  const isDone = status === "completed";
+  const canSign = side === "client" && !consent && (status === "booked" || isDone);
+  const texts = canSign || isDone ? await readTexts(tx, studioId, studioName) : null;
+  return {
+    consent: consent ? { signedAt: consent.signedAt, id: side === "artist" ? consent.id : null } : null,
+    consentForm: canSign ? { text: texts!.consent, questions: QUESTIONS } : null,
+    aftercare: isDone ? texts!.aftercare : "",
+    review: review ?? null,
+    canReview: side === "client" && isDone && !review,
+  };
+}
+
+async function readRoom(tx: Database, place: Place, ready: boolean) {
   const { side, studioId, enquiryId } = place;
   const [request] = await tx
     .select({
@@ -214,9 +243,13 @@ async function readRoom(tx: Database, place: Place) {
 
   const { clientName, clientPhone, upiId, depositPaise, ...rest } = request;
   const deposit = await depositState(tx, studioId, enquiryId);
+  const forms = ready
+    ? await readForms(tx, place, rest.status, rest.studioName)
+    : { consent: null, consentForm: null, aftercare: "", review: null, canReview: false };
   return {
     side,
     ...rest,
+    ...forms,
     posts: posts.map((post) => ({ ...post, design: post.design && withInk(post.design) })),
     photos,
     deposit,
@@ -269,6 +302,7 @@ async function addPost(
   const number = posts + 1;
   await tx.insert(roomPosts).values({ studioId, enquiryId, number, author: side, ...post });
   await tx.update(rooms).set({ posts: number }).where(inRoom(rooms, place));
+  if (side === "client") place.news = post.kind;
   return number;
 }
 
@@ -286,7 +320,7 @@ async function newestDesign(tx: Database, place: Place, number: number) {
 
 /* Everything the client and the artist can do. `res.locals.place` says who
    is asking and for which room. It is set after checking the login or link. */
-function roomActions(db: Database, automations: Automations, side: Side) {
+function roomActions(db: Database, automations: Automations, files: Files, alerts: Alerts, side: Side) {
   const router = Router({ mergeParams: true });
   const placeOf = (res: Response) => res.locals.place as Place;
 
@@ -295,16 +329,19 @@ function roomActions(db: Database, automations: Automations, side: Side) {
     (work: (tx: Database, place: Place, req: Request) => Promise<unknown>) =>
     async (req: Request, res: Response) => {
       const place = placeOf(res);
+      const ready = await isReady(db);
       const room = await withStudio(db, place.studioId, async (tx) => {
         const added = await work(tx, place, req);
-        return { ...withVersion(await readRoom(tx, place)), added };
+        return { ...withVersion(await readRoom(tx, place, ready)), added };
       });
+      if (place.news) void alerts.news(place.news, place.studioId, place.enquiryId);
       res.json(room);
     };
 
   router.get("/", async (req, res) => {
     const place = placeOf(res);
-    const room = withVersion(await withStudio(db, place.studioId, (tx) => readRoom(tx, place)));
+    const ready = await isReady(db);
+    const room = withVersion(await withStudio(db, place.studioId, (tx) => readRoom(tx, place, ready)));
     res.json(req.query.version === room.version ? { version: room.version } : room);
   });
 
@@ -320,7 +357,8 @@ function roomActions(db: Database, automations: Automations, side: Side) {
         )
       : [];
     if (!photo) throw new HttpError(404, "This photo doesn’t exist.");
-    res.set("Cache-Control", "private, max-age=3600").type("jpeg").send(Buffer.from(photo.data));
+    const picture = await files.read(photo.data, roomFile(place.studioId, place.enquiryId, id.data!));
+    res.set("Cache-Control", "private, max-age=3600").type("jpeg").send(picture);
   });
 
   router.post(
@@ -378,6 +416,7 @@ function roomActions(db: Database, automations: Automations, side: Side) {
             .returning({ id: roomPhotos.id })
         : [];
       if (!removed.length) throw new HttpError(404, "This photo can’t be deleted.");
+      await files.remove(roomFile(place.studioId, place.enquiryId, removed[0]!.id));
     }),
   );
 
@@ -495,6 +534,63 @@ function roomActions(db: Database, automations: Automations, side: Side) {
     }),
   );
 
+  /* Signed on their own phone, before the tattoo. */
+  router.post(
+    "/consent",
+    change(async (tx, place, req) => {
+      if (!wasReady(db)) throw new HttpError(503, "The form isn’t ready yet. Please try again later.");
+      const { answers, agreed, text, ...form } = parse(consentForm, req.body);
+      const { status, clientId } = await lockRoom(tx, place);
+      if (status !== "booked" && status !== "completed") throw new HttpError(409, "You can sign this when your tattoo is booked.");
+      const { studioId, enquiryId } = place;
+      const [about] = await tx
+        .select({ studio: studios.name, idea: enquiries.idea, placement: enquiries.placement, size: enquiries.size })
+        .from(enquiries)
+        .innerJoin(studios, eq(studios.id, enquiries.studioId))
+        .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, enquiryId)));
+      const texts = await readTexts(tx, studioId, about!.studio);
+      if (text !== texts.consent) throw new HttpError(409, "The text changed. Please read it again and then sign.");
+      const [added] = await tx
+        .insert(consents)
+        .values({
+          ...form,
+          studioId,
+          enquiryId,
+          clientId,
+          tattoo: `${about!.idea} (${about!.placement}, ${about!.size})`,
+          answers: QUESTIONS.map((question, index) => ({ question, answer: answers[index]! })),
+          text,
+        })
+        .onConflictDoNothing({ target: [consents.studioId, consents.enquiryId] })
+        .returning({ id: consents.id });
+      if (added) place.news = "consent";
+    }),
+  );
+
+  router.post(
+    "/review",
+    change(async (tx, place, req) => {
+      if (!wasReady(db)) throw new HttpError(503, "Reviews aren’t ready yet. Please try again later.");
+      const form = parse(
+        z.object({
+          stars: z.number("Choose the stars.").int().min(1, "Choose the stars.").max(5),
+          text: z.string().trim().max(1000, "Keep your review under 1000 characters."),
+        }),
+        req.body,
+      );
+      const { status, clientId } = await lockRoom(tx, place);
+      if (status !== "completed") throw new HttpError(409, "You can write a review when your tattoo is done.");
+      const { studioId, enquiryId } = place;
+      const [client] = await tx.select({ name: clients.name }).from(clients).where(eq(clients.id, clientId));
+      const [added] = await tx
+        .insert(reviews)
+        .values({ ...form, studioId, enquiryId, clientId, name: client!.name.trim().split(/\s+/)[0]!.slice(0, 30) })
+        .onConflictDoNothing()
+        .returning({ stars: reviews.stars });
+      if (added) place.news = "review";
+    }),
+  );
+
   router.post(
     "/deposit/paid",
     change(async (tx, place, req) => {
@@ -534,7 +630,7 @@ function roomActions(db: Database, automations: Automations, side: Side) {
 const photoJson = express.json({ limit: "900kb" });
 
 /* The artist's side. Runs after the login check. */
-export function artistRoomRoutes(db: Database, automations: Automations) {
+export function artistRoomRoutes(db: Database, automations: Automations, files: Files, alerts: Alerts) {
   const router = Router();
   router.use(
     "/:id",
@@ -545,7 +641,7 @@ export function artistRoomRoutes(db: Database, automations: Automations) {
       next();
     },
     photoJson,
-    roomActions(db, automations, "artist"),
+    roomActions(db, automations, files, alerts, "artist"),
   );
   return router;
 }
@@ -605,7 +701,7 @@ async function readSummary(tx: Database, place: Place) {
 }
 
 /* The client's side, behind a private link. */
-export function clientRoomRoutes(db: Database, config: Config, automations: Automations) {
+export function clientRoomRoutes(db: Database, config: Config, automations: Automations, files: Files, alerts: Alerts) {
   const router = Router();
 
   router.use("/:token", (req, res, next) => {
@@ -679,7 +775,7 @@ export function clientRoomRoutes(db: Database, config: Config, automations: Auto
     const place = res.locals.place as Place;
     res.json(await withStudio(db, place.studioId, (tx) => readSummary(tx, place)));
   });
-  router.use("/:token", photoJson, roomActions(db, automations, "client"));
+  router.use("/:token", photoJson, roomActions(db, automations, files, alerts, "client"));
   router.use(() => {
     throw new HttpError(404, "Not found.");
   });

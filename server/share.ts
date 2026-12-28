@@ -32,6 +32,10 @@ export const SITE_PAGES: Record<string, { title: string; text: string }> = {
     title: "Data Deletion | Ink Convention",
     text: "How to ask Ink Convention to delete your personal information.",
   },
+  "/refund-policy": {
+    title: "Refund Policy | Ink Convention",
+    text: "Refunds for the monthly plan for tattoo artists.",
+  },
   "/terms": {
     title: "Terms of Service | Ink Convention",
     text: "The rules for using Ink Convention.",

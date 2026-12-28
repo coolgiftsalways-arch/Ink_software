@@ -2,9 +2,11 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 /* While developing, the backend runs on the same computer as Expo, so the
-   phone finds both at the same address. A live app sets EXPO_PUBLIC_API_URL. */
+   phone finds both at the same address. A finished app uses the live site. */
+const LIVE = "https://inkconvention.com";
 const computer = Constants.expoConfig?.hostUri?.split(":")[0] ?? "localhost";
-export const SERVER = process.env.EXPO_PUBLIC_API_URL ?? `http://${computer}:3000`;
+export const SERVER = process.env.EXPO_PUBLIC_API_URL ?? (__DEV__ ? `http://${computer}:3000` : LIVE);
+const isLive = SERVER.startsWith("https:");
 
 const SYSTEM = { android: "Android", ios: "iPhone" }[Platform.OS as string] ?? "Browser";
 const TIMEOUT_MS = 20_000;
@@ -51,7 +53,12 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
     return data as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    throw new ApiError(`Can’t reach the server at ${SERVER}. Is it running, and is the phone on the same Wi-Fi?`, 0);
+    throw new ApiError(
+      isLive
+        ? "Can’t connect. Check your internet and try again."
+        : `Can’t reach the server at ${SERVER}. Is it running, and is the phone on the same Wi-Fi?`,
+      0,
+    );
   } finally {
     clearTimeout(timer);
   }

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 
 import { indianMobile } from "./phone.ts";
 
@@ -14,6 +15,10 @@ export interface Config {
   appSecret: string;
   msg91: { authKey: string; widgetId: string; widgetToken: string };
   ai: { apiKey: string; model: string };
+  razorpay: { keyId: string; keySecret: string }; // Empty: everything is free
+  adminPhones: string[]; // Who may open /admin
+  photoFolder: string; // Empty: photos stay in the database
+  siteUrl: string; // For links in messages
   interakt: {
     apiKey: string;
     webhookSecret: string;
@@ -23,6 +28,8 @@ export interface Config {
       quote_follow_up: string;
       booking_confirmed: string;
       booking_reminder: string;
+      aftercare: string;
+      review_request: string;
     };
     testNumbers: string[]; // "npm run dev" only sends to these.
   };
@@ -37,10 +44,11 @@ export function loadConfig(): Config & { databaseUrl: string; port: number } {
   if (missing.length) {
     throw new Error(`Missing in .env or in the host's environment variables: ${missing.join(", ")}`);
   }
+  const port = Number(read("PORT")) || 3000;
   return {
     isDev,
     databaseUrl: read("DATABASE_URL"),
-    port: Number(read("PORT")) || 3000,
+    port,
     appSecret: read("APP_SECRET"),
     msg91: {
       authKey: read("MSG91_AUTH_KEY"),
@@ -51,6 +59,10 @@ export function loadConfig(): Config & { databaseUrl: string; port: number } {
       apiKey: read("ANTHROPIC_API_KEY"),
       model: read("AI_MODEL") || "claude-opus-5-6",
     },
+    razorpay: { keyId: read("RAZORPAY_KEY_ID"), keySecret: read("RAZORPAY_KEY_SECRET") },
+    adminPhones: read("ADMIN_PHONES").split(",").map(indianMobile).filter(Boolean),
+    photoFolder: read("PHOTO_FOLDER").replace(/^~(?=\/|$)/, os.homedir()),
+    siteUrl: (read("SITE_URL") || (isDev ? `http://localhost:${port}` : "https://inkconvention.com")).replace(/\/+$/, ""),
     interakt: {
       apiKey: read("INTERAKT_API_KEY"),
       webhookSecret: read("INTERAKT_WEBHOOK_SECRET"),
@@ -60,6 +72,8 @@ export function loadConfig(): Config & { databaseUrl: string; port: number } {
         quote_follow_up: read("TEMPLATE_QUOTE_FOLLOW_UP"),
         booking_confirmed: read("TEMPLATE_BOOKING_CONFIRMED"),
         booking_reminder: read("TEMPLATE_BOOKING_REMINDER"),
+        aftercare: read("TEMPLATE_AFTERCARE"),
+        review_request: read("TEMPLATE_REVIEW_REQUEST"),
       },
       testNumbers: read("WHATSAPP_TEST_NUMBERS").split(",").map(indianMobile).filter(Boolean),
     },

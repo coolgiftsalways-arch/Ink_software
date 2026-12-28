@@ -8,6 +8,7 @@ import {
   messageKind,
   messages,
   quotes,
+  reviews,
   studioMembers,
   studios,
   users,
@@ -16,6 +17,7 @@ import type { Config } from "./config.ts";
 import { withStudio, type Database } from "./db.ts";
 import { indianMobile } from "./phone.ts";
 import type { MessageJob, Schedule } from "./queue.ts";
+import { roomToken } from "./secrets.ts";
 import { daytime, indiaDay, indiaTime, readableDay, readableTime } from "./time.ts";
 import { sendTemplate } from "./whatsapp.ts";
 
@@ -64,10 +66,26 @@ export const AUTOMATIONS: Record<
     text: "Hi {{1}}, a reminder of your tattoo at {{2}} on {{3}} at {{4}}. Address: {{5}}. If you can’t make it, please message them on WhatsApp: {{6}}. Reply STOP to stop these messages.",
     sample: ["Riya", "Black Lotus Tattoo", "Friday, 8 January", "4:00 pm", "12 Hill Road, Mumbai", "+91 98765 43210"],
   },
+  aftercare: {
+    title: "Aftercare",
+    when: "Right after you tap “Tattoo done”",
+    to: "client",
+    text: "Hi {{1}}, thank you for getting your tattoo at {{2}}. Here is how to take care of it: {{3}} . Questions? Please message them on WhatsApp: {{4}}. Reply STOP to stop these messages.",
+    sample: ["Riya", "Black Lotus Tattoo", "https://inkconvention.com/room/…", "+91 98765 43210"],
+  },
+  review_request: {
+    title: "Review request",
+    when: "Two weeks after the tattoo, if there is no review yet",
+    to: "client",
+    text: "Hi {{1}}, how is your tattoo from {{2}} healing? If you are happy with it, a short review helps them a lot: {{3}} . Reply STOP to stop these messages.",
+    sample: ["Riya", "Black Lotus Tattoo", "https://inkconvention.com/room/…"],
+  },
 };
 
 const FOLLOW_UP_HOUR = 10;
 const REMINDER_HOUR = 10;
+const REVIEW_HOUR = 11;
+const REVIEW_DAYS = 14;
 const DAILY_LIMIT = 100; // Per studio. Protects the WhatsApp bill.
 
 export const rupees = (paise: number) =>
@@ -145,7 +163,12 @@ export function createAutomations(db: Database, config: Config, schedule: Schedu
     const [added] = await tx
       .insert(messages)
       .values({ ...message, sendAt, body: fill(AUTOMATIONS[kind].text, values) })
-      .onConflictDoNothing({ target: [messages.studioId, messages.onceKey] })
+      // "Tattoo done" by mistake, undone, and tapped again: then it counts.
+      .onConflictDoUpdate({
+        target: [messages.studioId, messages.onceKey],
+        set: { status: "scheduled", sendAt },
+        setWhere: sql`${messages.status} = 'cancelled' AND ${messages.kind} IN ('aftercare', 'review_request')`,
+      })
       .returning({ id: messages.id });
     if (added) await schedule(tx, { studioId, messageId: added.id }, sendAt);
   }
@@ -274,6 +297,36 @@ export function createAutomations(db: Database, config: Config, schedule: Schedu
         }
       }),
 
+    onCompleted: (tx: Database, studioId: string, enquiryId: string) =>
+      safely(tx, async (inner) => {
+        const owner = await findOwner(inner, studioId);
+        const [about] = await inner
+          .select({ client: clients.name, studio: studios.name })
+          .from(enquiries)
+          .innerJoin(clients, eq(clients.id, enquiries.clientId))
+          .innerJoin(studios, eq(studios.id, enquiries.studioId))
+          .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, enquiryId)));
+        if (!owner || !about) return;
+        const link = `${config.siteUrl}/room/${roomToken(studioId, enquiryId, config.appSecret)}`;
+        const values = [firstName(about.client), plain(about.studio, 60), link];
+        await plan(inner, {
+          studioId,
+          enquiryId,
+          kind: "aftercare",
+          onceKey: `aftercare:${enquiryId}`,
+          values: [...values, readablePhone(owner)],
+          sendAt: new Date(),
+        });
+        await plan(inner, {
+          studioId,
+          enquiryId,
+          kind: "review_request",
+          onceKey: `review:${enquiryId}`,
+          values,
+          sendAt: indiaTime(indiaDay(new Date(), REVIEW_DAYS), REVIEW_HOUR),
+        });
+      }),
+
     /* Something changed, so what was planned for the client is out of date. */
     async cancelPlanned(tx: Database, studioId: string, enquiryId: string) {
       await tx
@@ -365,6 +418,16 @@ async function send(
       const isLate =
         kind === "booking_reminder" && booking && indiaDay(now) >= indiaDay(booking.startsAt);
       if (!isCurrent || isLate) return finish({ status: "cancelled" });
+    } else if (kind === "aftercare" || kind === "review_request") {
+      const [review] = await tx
+        .select({ stars: reviews.stars })
+        .from(reviews)
+        .where(and(eq(reviews.studioId, studioId), eq(reviews.enquiryId, enquiryId)));
+      if (enquiry.status !== "completed" || (review && kind === "review_request")) {
+        return finish({ status: "cancelled" });
+      }
+      // Undone and done again leaves an older job. Only the newest day counts.
+      if (message.sendAt.getTime() - now.getTime() > 3_600_000) return undefined;
     } else if (enquiry.status !== "new") {
       return finish({ status: "cancelled" });
     }

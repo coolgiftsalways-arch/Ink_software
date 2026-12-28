@@ -7,14 +7,16 @@ import {
   auditLog,
   sessions,
   studioMembers,
+  studioPlans,
   studios,
   users,
 } from "../../database/schema.ts";
 import { hasOtp, type Config } from "../config.ts";
-import { errorCode, withStudio, type Database } from "../db.ts";
+import { errorCode, isReady, withStudio, type Database } from "../db.ts";
 import { HttpError, limiter, parse } from "../http.ts";
 import { isPhoneProven } from "../otp.ts";
 import { indianMobile } from "../phone.ts";
+import { trialEnd } from "../plan.ts";
 import {
   checkPassword,
   createTicket,
@@ -128,6 +130,7 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
     const studioId = randomUUID();
     const userId = randomUUID();
     const slug = toSlug(body.name);
+    const ready = await isReady(db);
 
     try {
       await withStudio(db, studioId, async (tx) => {
@@ -153,6 +156,7 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
         }
         await tx.insert(studioMembers).values({ studioId, userId, role: "owner" });
         await tx.insert(auditLog).values({ studioId, userId, action: "signed_up" });
+        if (ready) await tx.insert(studioPlans).values({ studioId, trialEndsAt: trialEnd() });
       });
     } catch (error) {
       if (errorCode(error) === "23505") {

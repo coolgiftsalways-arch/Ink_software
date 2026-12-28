@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import gsap from "gsap";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Star } from "lucide-react";
 
 export function Logo() {
   return (
@@ -197,6 +197,26 @@ export function FillingHeart({ size = 30 }: { size?: number }) {
       </g>
       <path className="heart-line" d={HEART} />
     </svg>
+  );
+}
+
+export function Stars({ value }: { value: number }) {
+  return (
+    <span className="stars" role="img" aria-label={`${value} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((star) => <Star key={star} size={17} className={star <= Math.round(value) ? "is-on" : ""} aria-hidden="true" />)}
+    </span>
+  );
+}
+
+export function PickStars({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  return (
+    <div className="stars stars--pick" role="radiogroup" aria-label="Stars">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <button key={star} type="button" role="radio" aria-checked={value === star} aria-label={`${star} ${star === 1 ? "star" : "stars"}`} onClick={() => onChange(star)}>
+          <Star size={34} className={star <= value ? "is-on" : ""} aria-hidden="true" />
+        </button>
+      ))}
+    </div>
   );
 }
 

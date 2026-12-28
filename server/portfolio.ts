@@ -1,7 +1,7 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, avg, count, desc, eq, isNull } from "drizzle-orm";
 
-import { photos, portfolios, studios } from "../database/schema.ts";
-import { withStudio, type Database } from "./db.ts";
+import { photos, portfolios, reviews, studioPlans, studios } from "../database/schema.ts";
+import { isReady, withStudio, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
 
 export const STYLES = [
@@ -37,16 +37,22 @@ const EMPTY = {
 };
 
 export async function findStudio(db: Database, slug: unknown) {
-  const [studio] = await db
-    .select({
-      id: studios.id,
-      name: studios.name,
-      city: studios.city,
-      address: studios.address,
-      slug: studios.slug,
-    })
-    .from(studios)
-    .where(eq(studios.slug, String(slug).toLowerCase()));
+  const fields = {
+    id: studios.id,
+    name: studios.name,
+    city: studios.city,
+    address: studios.address,
+    slug: studios.slug,
+  };
+  const isThis = eq(studios.slug, String(slug).toLowerCase());
+  // The page of a blocked artist is gone for everybody.
+  const [studio] = (await isReady(db))
+    ? await db
+        .select(fields)
+        .from(studios)
+        .leftJoin(studioPlans, eq(studioPlans.studioId, studios.id))
+        .where(and(isThis, isNull(studioPlans.blockedAt)))
+    : await db.select(fields).from(studios).where(isThis);
   if (!studio) throw new HttpError(404, "This booking page doesn’t exist.");
   return studio;
 }
@@ -75,10 +81,31 @@ export async function readPortfolio(tx: Database, studioId: string) {
   };
 }
 
+const SHOWN_REVIEWS = 30;
+
+export async function publicReviews(tx: Database, studioId: string) {
+  const visible = and(eq(reviews.studioId, studioId), isNull(reviews.hiddenAt));
+  const [all] = await tx.select({ total: count(), stars: avg(reviews.stars) }).from(reviews).where(visible);
+  return {
+    total: all?.total ?? 0,
+    stars: all?.stars ? Math.round(Number(all.stars) * 10) / 10 : null,
+    newest: await tx
+      .select({ id: reviews.enquiryId, name: reviews.name, stars: reviews.stars, text: reviews.text, reply: reviews.reply, createdAt: reviews.createdAt })
+      .from(reviews)
+      .where(visible)
+      .orderBy(desc(reviews.createdAt))
+      .limit(SHOWN_REVIEWS),
+  };
+}
+
 /* What everybody may see. The address only if the artist chose that. */
 export async function publicPage(db: Database, slug: unknown) {
   const studio = await findStudio(db, slug);
-  const portfolio = await withStudio(db, studio.id, (tx) => readPortfolio(tx, studio.id));
+  const ready = await isReady(db);
+  const { portfolio, rating } = await withStudio(db, studio.id, async (tx) => ({
+    portfolio: await readPortfolio(tx, studio.id),
+    rating: ready ? await publicReviews(tx, studio.id) : { total: 0, stars: null, newest: [] },
+  }));
   const { showAddress, ...details } = portfolio.details;
   return {
     name: studio.name,
@@ -88,6 +115,7 @@ export async function publicPage(db: Database, slug: unknown) {
     ...details,
     photos: portfolio.photos,
     profilePhotoId: portfolio.profilePhotoId,
+    reviews: rating,
   };
 }
 

@@ -29,8 +29,10 @@
   },
   "scripts": {
     "artist": "node start.mjs pro",
+    "artist:live": "node start.mjs pro --live",
     "artist:web": "node start.mjs pro --web",
     "customer": "node start.mjs customer",
+    "customer:live": "node start.mjs customer --live",
     "customer:web": "node start.mjs customer --web",
     "check": "tsc --noEmit"
   },

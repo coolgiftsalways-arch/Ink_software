@@ -74,6 +74,11 @@ export interface RoomData {
   depositPaise: number; // Asked by itself after a yes
   seen: number; // The last post the other side saw
   client: { name: string; phone: string; isLockedOut: boolean } | null;
+  consent: { signedAt: string; id: string | null } | null; // The id is for the artist
+  consentForm: { text: string; questions: string[] } | null; // To be signed now
+  aftercare: string; // When the tattoo is done
+  review: { stars: number; text: string; reply: string } | null;
+  canReview: boolean;
   added?: string;
 }
 

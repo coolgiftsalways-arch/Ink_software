@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Copy, ExternalLink, Monitor, Smartphone } from "lucide-react";
 
-import { api, timeAgo, type Studio } from "../api.ts";
+import { api, ApiError, timeAgo, type Studio } from "../api.ts";
 import { useStudio } from "../App.tsx";
+import { alertState, turnOffAlerts, turnOnAlerts, type AlertState } from "../alerts.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
+
+import { PlanCard } from "./Plan.tsx";
 
 interface Device {
   id: string;
@@ -119,6 +122,101 @@ function DepositForm() {
   );
 }
 
+const ALERT_TEXTS: Record<AlertState, string> = {
+  on: "This device tells you about new requests, messages, signed forms and reviews.",
+  off: "Get a message on this device when a client writes, also when Ink Studio is closed.",
+  denied: "Your browser blocks alerts from this site. Allow notifications for it in the browser’s settings, then come back.",
+  unsupported: "This browser can’t show alerts. Try Chrome or Edge.",
+  needs_home_screen: "On an iPhone: tap Share, then “Add to Home Screen”. Open Ink Studio from there and come back to this page.",
+};
+
+function Alerts() {
+  const [state, setState] = useState<AlertState>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    alertState().then(setState).catch((loadError: Error) => setError(loadError.message));
+  }, []);
+  async function run(action: () => Promise<AlertState>) {
+    setBusy(true);
+    setError("");
+    try {
+      setState(await action());
+    } catch (failure) {
+      console.error(failure);
+      setError(failure instanceof ApiError ? failure.message : "Alerts could not be turned on here. Try another browser.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!state) return error ? <Notice>{error}</Notice> : <Loading />;
+  return (
+    <>
+      <p>{ALERT_TEXTS[state]}</p>
+      <Notice>{error}</Notice>
+      {state === "off" && <Button busy={busy} onClick={() => run(turnOnAlerts)}>Turn on alerts</Button>}
+      {state === "on" && (
+        <div className="actions">
+          <Button kind="light" busy={busy} onClick={() => run(async () => { await api("/alerts/test", { method: "POST" }); return "on"; })}>Send a test</Button>
+          <Button kind="light" busy={busy} onClick={() => run(turnOffAlerts)}>Turn off</Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+interface Texts {
+  consent: string;
+  aftercare: string;
+}
+
+function TextsForm() {
+  const [texts, setTexts] = useState<Texts>();
+  const [standard, setStandard] = useState<Texts>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const show = (data: { texts: Texts; standard: Texts }) => {
+    setTexts(data.texts);
+    setStandard(data.standard);
+  };
+  useEffect(() => {
+    api<{ texts: Texts; standard: Texts }>("/texts").then(show).catch((loadError: Error) => setError(loadError.message));
+  }, []);
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setSaved(false);
+    try {
+      show(await api("/texts", { method: "PUT", body: texts }));
+      setSaved(true);
+    } catch (saveError) {
+      setError((saveError as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!texts || !standard) return error ? <Notice>{error}</Notice> : <Loading />;
+  const area = (key: keyof Texts, label: string, hint: string) => (
+    <>
+      <Field label={label} hint={hint}>
+        {(props) => <textarea {...props} rows={9} maxLength={6000} value={texts[key]} onChange={(event) => setTexts({ ...texts, [key]: event.target.value })} />}
+      </Field>
+      {texts[key].trim() !== standard[key] && <Button kind="light" onClick={() => setTexts({ ...texts, [key]: standard[key] })}>Use the standard text again</Button>}
+    </>
+  );
+  return (
+    <form className="form" onSubmit={save}>
+      {area("consent", "Consent form", "Clients sign this in their Design Room after you book a date. The health questions are always there. It’s a general text: let a lawyer check it for your studio.")}
+      {area("aftercare", "Aftercare", "Clients see this after you tap “Tattoo done”. One tip on each line.")}
+      <Notice>{error}</Notice>
+      <Notice good>{saved && "Saved"}</Notice>
+      <Button type="submit" busy={busy}>Save texts</Button>
+    </form>
+  );
+}
+
 function Devices() {
   const navigate = useNavigate();
   const [devices, setDevices] = useState<Device[]>();
@@ -192,6 +290,11 @@ function Devices() {
 
 export default function Settings() {
   const scope = useReveal<HTMLDivElement>("settings");
+  const { plan, hasForms, isAdmin } = useStudio();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.querySelector(hash)?.scrollIntoView();
+  }, [hash]);
   useEffect(() => {
     document.title = "Settings | Ink Studio";
   }, []);
@@ -200,13 +303,28 @@ export default function Settings() {
     <div className="settings" ref={scope}>
       <h1>Settings</h1>
       <section className="card phone-only" data-reveal>
-        <h2>Automations and stats</h2>
-        <p>Choose which WhatsApp messages Ink Studio sends for you, or see your numbers.</p>
+        <h2>More</h2>
+        <p>Your clients, their reviews, automatic messages and your numbers.</p>
         <div className="actions">
+          <Link className="button button--light" to="/clients">Clients</Link>
+          {hasForms && <Link className="button button--light" to="/reviews">Reviews</Link>}
           <Link className="button button--light" to="/automations">Automations</Link>
           <Link className="button button--light" to="/stats">Stats</Link>
+          {isAdmin && <Link className="button button--light" to="/admin">Admin</Link>}
         </div>
       </section>
+      {plan && (
+        <section className="card" id="plan" data-reveal>
+          <h2>Your plan</h2>
+          <PlanCard />
+        </section>
+      )}
+      {hasForms && (
+        <section className="card" data-reveal>
+          <h2>Alerts</h2>
+          <Alerts />
+        </section>
+      )}
       <section className="card" data-reveal>
         <h2>Your studio</h2>
         <StudioForm />
@@ -215,6 +333,12 @@ export default function Settings() {
         <h2>Deposit by UPI</h2>
         <DepositForm />
       </section>
+      {hasForms && (
+        <section className="card" data-reveal>
+          <h2>Consent form and aftercare</h2>
+          <TextsForm />
+        </section>
+      )}
       <section className="card" data-reveal>
         <h2>Where you’re logged in</h2>
         <Devices />

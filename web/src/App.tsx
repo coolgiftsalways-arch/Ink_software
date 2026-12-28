@@ -1,16 +1,19 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useOutletContext } from "react-router";
-import { BarChart3, CalendarDays, ClipboardList, Images, MessagesSquare, Settings as SettingsIcon, Zap } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, Images, MessagesSquare, Settings as SettingsIcon, ShieldCheck, Star, Users, Zap } from "lucide-react";
 
-import { api, ApiError, LOGGED_OUT, type Studio } from "./api.ts";
+import { api, ApiError, LOGGED_OUT, type Plan, type Studio } from "./api.ts";
 import { Login, ResetPassword, SignUp } from "./pages/Auth.tsx";
 import Automations from "./pages/Automations.tsx";
 import Booking from "./pages/Booking.tsx";
 import Calendar from "./pages/Calendar.tsx";
+import Clients, { ClientPage, ConsentPage } from "./pages/Clients.tsx";
 import Enquiries, { EnquiryPanel, PickEnquiry } from "./pages/Enquiries.tsx";
 import Inbox from "./pages/Inbox.tsx";
 import MyChats from "./pages/MyChats.tsx";
 import MyPage from "./pages/MyPage.tsx";
+import { daysLeft, planText } from "./pages/Plan.tsx";
+import Reviews from "./pages/Reviews.tsx";
 import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
 import Settings from "./pages/Settings.tsx";
 import StatsPage from "./pages/Stats.tsx";
@@ -21,6 +24,8 @@ const Cover = lazy(() => import("./cover/Cover.tsx"));
 const About = lazy(() => import("./cover/About.tsx"));
 const Privacy = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Privacy })));
 const DataDeletion = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.DataDeletion })));
+const Refunds = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Refunds })));
+const Admin = lazy(() => import("./pages/Admin.tsx"));
 const Terms = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Terms })));
 
 interface StudioContext {
@@ -28,6 +33,10 @@ interface StudioContext {
   setStudio: (studio: Studio) => void;
   testMode: boolean;
   setUnread: (unread: number) => void; // New messages, next to Inbox
+  plan?: Plan; // Missing while everything is free
+  setPlan: (plan: Plan) => void;
+  isAdmin: boolean;
+  hasForms: boolean; // The database knows consent forms and reviews
 }
 
 export const useStudio = () => useOutletContext<StudioContext>();
@@ -39,15 +48,21 @@ function StudioApp() {
   const { pathname } = useLocation();
   const [studio, setStudio] = useState<Studio>();
   const [testMode, setTestMode] = useState(false);
+  const [plan, setPlan] = useState<Plan>();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [hasForms, setHasForms] = useState(false);
   const [unread, setUnread] = useState(0);
   const [loggedOut, setLoggedOut] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
     setError("");
-    api<{ studio: Studio; testMode: boolean }>("/me")
+    api<{ studio: Studio; testMode: boolean; plan?: Plan; isAdmin: boolean; hasForms: boolean }>("/me")
       .then((data) => {
         setTestMode(data.testMode);
+        setPlan(data.plan);
+        setIsAdmin(data.isAdmin);
+        setHasForms(data.hasForms);
         setStudio(data.studio);
       })
       .catch((loadError: ApiError) => {
@@ -102,9 +117,17 @@ function StudioApp() {
         <NavLink to="/calendar">
           <CalendarDays size={21} aria-hidden="true" /> Calendar
         </NavLink>
+        <NavLink className="wide-only" to="/clients">
+          <Users size={21} aria-hidden="true" /> Clients
+        </NavLink>
         <NavLink to="/my-page">
           <Images size={21} aria-hidden="true" /> My page
         </NavLink>
+        {hasForms && (
+          <NavLink className="wide-only" to="/reviews">
+            <Star size={21} aria-hidden="true" /> Reviews
+          </NavLink>
+        )}
         <NavLink className="wide-only" to="/automations">
           <Zap size={21} aria-hidden="true" /> Automations
         </NavLink>
@@ -114,10 +137,21 @@ function StudioApp() {
         <NavLink to="/settings">
           <SettingsIcon size={21} aria-hidden="true" /> Settings
         </NavLink>
+        {isAdmin && (
+          <NavLink className="wide-only" to="/admin">
+            <ShieldCheck size={21} aria-hidden="true" /> Admin
+          </NavLink>
+        )}
         <p>{studio.name}</p>
       </nav>
       <main className="main">
-        <Outlet context={{ studio, setStudio, testMode, setUnread } satisfies StudioContext} />
+        {plan && pathname !== "/settings" && (plan.state === "over" || daysLeft(plan) <= 5) && (
+          <p className={`plan-bar ${plan.state === "over" ? "plan-bar--over" : ""}`}>
+            <span>{planText(plan)}.{plan.state === "over" && " You can still read everything and answer your chats."}</span>
+            <Link to="/settings#plan">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
+          </p>
+        )}
+        <Outlet context={{ studio, setStudio, testMode, setUnread, plan, setPlan, hasForms, isAdmin } satisfies StudioContext} />
       </main>
     </div>
   );
@@ -141,6 +175,7 @@ export default function App() {
         <Route path="/privacy-policy" element={<Privacy />} />
         <Route path="/data-deletion" element={<DataDeletion />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/refund-policy" element={<Refunds />} />
       </Route>
       <Route path="/book/:slug" element={<Booking />} />
       <Route path="/my-chats" element={<MyChats />} />
@@ -155,6 +190,11 @@ export default function App() {
         </Route>
         <Route path="/inbox/:id?" element={<Inbox />} />
         <Route path="/rooms/:id" element={<ArtistRoom />} />
+        <Route path="/clients" element={<Clients />} />
+        <Route path="/clients/:id" element={<ClientPage />} />
+        <Route path="/consents/:id" element={<ConsentPage />} />
+        <Route path="/reviews" element={<Reviews />} />
+        <Route path="/admin" element={<Suspense fallback={<Loading />}><Admin /></Suspense>} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/my-page" element={<MyPage />} />
         <Route path="/automations" element={<Automations />} />

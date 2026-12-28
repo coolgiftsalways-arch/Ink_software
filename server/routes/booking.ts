@@ -8,6 +8,7 @@ import {
   enquiryEvents,
 } from "../../database/schema.ts";
 import type { Ai } from "../ai.ts";
+import type { Alerts } from "../alerts.ts";
 import type { Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
 import { withStudio, type Database } from "../db.ts";
@@ -54,7 +55,7 @@ const conversation = z.object({
 });
 
 /* Public pages. Nothing here may return client data. */
-export function bookingRoutes(db: Database, config: Config, automations: Automations, ai: Ai) {
+export function bookingRoutes(db: Database, config: Config, automations: Automations, ai: Ai, alerts: Alerts) {
   const router = Router();
 
   router.get("/:slug", async (req, res) => {
@@ -145,6 +146,7 @@ export function bookingRoutes(db: Database, config: Config, automations: Automat
       });
       return enquiry!.id;
     });
+    void alerts.news("request", studio.id, enquiryId);
     // This browser sent the request, so it can go straight into its room.
     const room = roomToken(studio.id, enquiryId, config.appSecret);
     givePass(res, room, config);

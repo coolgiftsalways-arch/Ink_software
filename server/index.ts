@@ -8,6 +8,8 @@ import { createApp } from "./app.ts";
 import { hasOtp, loadConfig } from "./config.ts";
 import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
+import { isReady } from "./db.ts";
+import { canPay } from "./plan.ts";
 import { artistHtml, SITE_PAGES, siteHtml } from "./share.ts";
 
 async function start() {
@@ -21,8 +23,9 @@ async function start() {
     throw new Error(`The job queue is not ready (${error.message}). Run: npm run db:setup`);
   });
   const db = drizzle(pool);
-  const { app, automations } = createApp(db, config, queue.schedule);
+  const { app, automations, files } = createApp(db, config, queue.schedule);
   await queue.work(automations.send);
+  const stopFiles = await files.start();
 
   if (config.isDev) {
     const { createServer } = await import("vite");
@@ -69,6 +72,10 @@ async function start() {
       process.exit(1);
     }
     console.log(`✅ Ink Studio: http://localhost:${config.port}`);
+    void isReady(db).then((ready) => {
+      if (!ready) console.warn("   ⚠ New tables are missing, so the newest features are hidden. Run: npm run db:setup");
+    });
+    console.log(`   Payments: ${canPay(config) ? "on" : "off, everything is free"}`);
     console.log(`   AI assistant: ${config.ai.apiKey ? `on (${config.ai.model})` : "off, fixed answers only"}`);
     if (!config.isDev && !hasOtp(config)) {
       console.warn("   ⚠ Sign-up is off: set MSG91_AUTH_KEY, MSG91_WIDGET_ID and MSG91_WIDGET_TOKEN.");
@@ -80,6 +87,7 @@ async function start() {
   const stop = async () => {
     server.close();
     server.closeIdleConnections();
+    stopFiles();
     await queue.stop().catch(() => {});
     await pool.end();
     process.exit(0);

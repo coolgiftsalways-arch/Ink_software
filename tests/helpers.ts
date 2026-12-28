@@ -1,9 +1,13 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import type { AddressInfo } from "node:net";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
 import { indiaDay } from "../server/time.ts";
+import type { Alert, Push } from "../server/alerts.ts";
 import { createApp } from "../server/app.ts";
 import { createAutomations } from "../server/automations.ts";
 import type { Config } from "../server/config.ts";
@@ -11,12 +15,24 @@ import type { MessageJob, Schedule } from "../server/queue.ts";
 
 export const WEBHOOK_SECRET = "webhook-secret";
 
+/* The database as it was before the plan, alerts, consent forms and reviews. */
+function oldMigrations() {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "ink-old-"));
+  fs.cpSync("database/migrations", folder, { recursive: true });
+  const file = path.join(folder, "meta/_journal.json");
+  const journal = JSON.parse(fs.readFileSync(file, "utf8"));
+  journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx < 15);
+  fs.writeFileSync(file, JSON.stringify(journal));
+  return folder;
+}
+
 /* The real app on a real, empty Postgres that lives in memory. */
-export async function startApp(ai: Partial<Config["ai"]> = {}) {
+export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<Config> = {}, isOld = false) {
   const pglite = new PGlite();
   await pglite.exec("CREATE ROLE ink_app");
   const db = drizzle(pglite);
-  await migrate(db, { migrationsFolder: "database/migrations" });
+  // isOld: the new code is live, but "npm run db:setup" did not run yet.
+  await migrate(db, { migrationsFolder: isOld ? oldMigrations() : "database/migrations" });
   await pglite.exec("SET ROLE ink_app"); // Same limits as on the live site.
 
   const config: Config = {
@@ -27,15 +43,25 @@ export async function startApp(ai: Partial<Config["ai"]> = {}) {
     interakt: {
       apiKey: "test-key",
       webhookSecret: WEBHOOK_SECRET,
-      templates: { request_received: "received", artist_alert: "alert", quote_follow_up: "follow", booking_confirmed: "confirmed", booking_reminder: "reminder" },
+      templates: { request_received: "received", artist_alert: "alert", quote_follow_up: "follow", booking_confirmed: "confirmed", booking_reminder: "reminder", aftercare: "aftercare", review_request: "review" },
       testNumbers: [],
     },
+    razorpay: { keyId: "", keySecret: "" },
+    adminPhones: [],
+    photoFolder: "",
+    siteUrl: "https://ink.test",
+    ...change,
+  };
+  const pushed: { to: string; alert: Alert }[] = [];
+  const push: Push = async ({ address }, alert) => {
+    pushed.push({ to: address, alert });
+    return address.includes("gone") ? "gone" : "sent";
   };
   // The queue's jobs, so a test decides when each one runs.
   const jobs: { job: MessageJob; at: Date }[] = [];
   const schedule: Schedule = async (_tx, job, at) => void jobs.push({ job, at });
 
-  const { app, automations } = createApp(db, config, schedule);
+  const { app, automations, files } = createApp(db, config, schedule, push);
   const server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -81,6 +107,8 @@ export async function startApp(ai: Partial<Config["ai"]> = {}) {
   return {
     base,
     jobs,
+    pushed,
+    files,
     automations,
     liveAutomations: createAutomations(db, { ...config, isDev: false }, schedule),
     pglite,

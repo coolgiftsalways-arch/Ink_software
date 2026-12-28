@@ -1,9 +1,9 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNotNull } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
 
-import { sessions } from "../database/schema.ts";
+import { sessions, studioPlans } from "../database/schema.ts";
 import type { Config } from "./config.ts";
-import type { Database } from "./db.ts";
+import { isReady, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
 import { hashToken, newToken } from "./secrets.ts";
 
@@ -76,6 +76,15 @@ export function createSessions(db: Database, config: Config) {
       res: Response,
       member: { userId: string; studioId: string },
     ) {
+      const [blocked] = (await isReady(db))
+        ? await db
+            .select({ id: studioPlans.studioId })
+            .from(studioPlans)
+            .where(and(eq(studioPlans.studioId, member.studioId), isNotNull(studioPlans.blockedAt)))
+        : [];
+      if (blocked) {
+        throw new HttpError(403, "This account is blocked. If you think that’s a mistake, write to ink.convention.expo@gmail.com.");
+      }
       const token = newToken();
       const app = appSystem(req);
       await db.insert(sessions).values({

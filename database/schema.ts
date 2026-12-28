@@ -38,6 +38,8 @@ export const messageKind = pgEnum("message_kind", [
   "quote_follow_up",
   "booking_confirmed",
   "booking_reminder",
+  "aftercare",
+  "review_request",
 ]);
 
 export const messageStatus = pgEnum("message_status", [
@@ -472,4 +474,111 @@ export const aiUsage = pgTable(
     questions: integer().notNull(),
   },
   (table) => [primaryKey({ columns: [table.studioId, table.day] })],
+);
+
+/* ---------- The plan, alerts, consent forms and reviews ----------
+   Newer than the rest. server/ready.ts says whether they exist yet. */
+
+/* What the artist may use, and until when. No client data, so the login and
+   the public pages can read it. */
+export const studioPlans = pgTable("studio_plans", {
+  studioId: uuid("studio_id")
+    .primaryKey()
+    .references(() => studios.id, { onDelete: "cascade" }),
+  trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }).notNull(),
+  paidUntil: timestamp("paid_until", { withTimezone: true }),
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
+});
+
+/* One row for each time an artist started to pay. */
+export const payments = pgTable(
+  "payments",
+  {
+    id: id(),
+    studioId: uuid("studio_id")
+      .notNull()
+      .references(() => studios.id, { onDelete: "cascade" }),
+    orderId: text("order_id").notNull().unique(), // Razorpay's
+    paymentId: text("payment_id").unique(),
+    amountPaise: integer("amount_paise").notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }), // Empty: not finished
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.studioId, table.createdAt)],
+);
+
+/* Browsers and phones that get an alert. Logging out there ends it. */
+export const alertDevices = pgTable("alert_devices", {
+  id: id(),
+  studioId: uuid("studio_id").notNull(),
+  sessionId: uuid("session_id")
+    .notNull()
+    .unique()
+    .references(() => sessions.id, { onDelete: "cascade" }),
+  kind: text({ enum: ["web", "app"] }).notNull(),
+  address: text().notNull().unique(), // The browser's address, or the app's token
+  keys: jsonb().$type<{ p256dh: string; auth: string }>(),
+  createdAt: createdAt(),
+}, (table) => [index().on(table.studioId)]);
+
+/* The artist's own texts. Empty: the standard text. */
+export const studioTexts = pgTable("studio_texts", {
+  studioId: uuid("studio_id")
+    .primaryKey()
+    .references(() => studios.id, { onDelete: "cascade" }),
+  consent: text().notNull().default(""),
+  aftercare: text().notNull().default(""),
+});
+
+/* Signed consent, with the exact text that was signed. Rows are never changed.
+   They stay when the enquiry is deleted, and go with the client. */
+export const consents = pgTable(
+  "consents",
+  {
+    id: id(),
+    studioId: uuid("studio_id").notNull(),
+    clientId: uuid("client_id").notNull(),
+    enquiryId: uuid("enquiry_id").notNull(),
+    tattoo: text().notNull(), // What it was for
+    legalName: text("legal_name").notNull(),
+    birthDate: date("birth_date", { mode: "string" }).notNull(),
+    emergency: text().notNull(),
+    answers: jsonb().$type<{ question: string; answer: boolean }[]>().notNull(),
+    notes: text().notNull(),
+    text: text().notNull(),
+    signature: text().notNull(), // The drawn line, as an SVG path
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index().on(table.studioId, table.clientId),
+    unique().on(table.studioId, table.enquiryId),
+    foreignKey({
+      columns: [table.studioId, table.clientId],
+      foreignColumns: [clients.studioId, clients.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/* Only clients whose tattoo is done can write one, once. */
+export const reviews = pgTable(
+  "reviews",
+  {
+    studioId: uuid("studio_id").notNull(),
+    clientId: uuid("client_id").notNull(), // Stays when the enquiry is deleted
+    enquiryId: uuid("enquiry_id").notNull(),
+    name: text().notNull(), // First name only, because this is public
+    stars: integer().notNull(),
+    text: text().notNull(),
+    reply: text().notNull().default(""),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }), // Only an admin can
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.studioId, table.enquiryId] }),
+    check("reviews_stars", sql`${table.stars} BETWEEN 1 AND 5`),
+    foreignKey({
+      columns: [table.studioId, table.clientId],
+      foreignColumns: [clients.studioId, clients.id],
+    }).onDelete("cascade"),
+  ],
 );
