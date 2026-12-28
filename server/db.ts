@@ -30,18 +30,22 @@ export function asAdmin<T>(db: Database, work: (tx: Database) => Promise<T>): Pr
 
 /* The new code can be live before "npm run db:setup" made the newest tables.
    Until then everything older keeps working, and what is new stays hidden. */
-const ready = new WeakSet<Database>();
-const askedAt = new WeakMap<Database, number>();
-export async function isReady(db: Database): Promise<boolean> {
-  if (ready.has(db)) return true;
-  if (Date.now() - (askedAt.get(db) ?? 0) < 10_000) return false;
-  askedAt.set(db, Date.now());
-  const { rows } = (await db.execute(
-    sql`SELECT to_regclass('public.reviews') IS NOT NULL AS ready`,
-  )) as unknown as { rows: { ready: boolean }[] };
-  if (rows[0]?.ready) ready.add(db);
-  return ready.has(db);
+function hasTable(name: string, ready = new WeakSet<Database>()) {
+  const askedAt = new WeakMap<Database, number>();
+  return async (db: Database): Promise<boolean> => {
+    if (ready.has(db)) return true;
+    if (Date.now() - (askedAt.get(db) ?? 0) < 10_000) return false;
+    askedAt.set(db, Date.now());
+    const { rows } = (await db.execute(
+      sql`SELECT to_regclass(${`public.${name}`}) IS NOT NULL AS ready`,
+    )) as unknown as { rows: { ready: boolean }[] };
+    if (rows[0]?.ready) ready.add(db);
+    return ready.has(db);
+  };
 }
+const ready = new WeakSet<Database>();
+export const isReady = hasTable("reviews", ready);
+export const hasPayLinks = hasTable("site_settings");
 
 /* The same without asking, for use inside a transaction, where a second
    question could wait forever for a free connection. */

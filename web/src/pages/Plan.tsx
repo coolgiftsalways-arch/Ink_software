@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { api, dateOf, rupees, type Plan } from "../api.ts";
 import { useStudio } from "../App.tsx";
-import { Button, Loading, Notice } from "../ui.tsx";
+import { Button, Field, Loading, Notice } from "../ui.tsx";
 
 interface PlanPage {
   plan: Plan;
-  payments: { id: string; paymentId: string; amountPaise: number; paidAt: string }[];
+  link: string; // Empty: pay in Razorpay’s own window
+  claim: { createdAt: string } | null; // "I have paid", not checked yet
+  payments: { id: string; paymentId: string | null; amountPaise: number; paidAt: string }[];
 }
 interface Order {
   orderId: string;
@@ -61,6 +63,43 @@ export const planText = ({ state, until }: Plan) =>
       : `Paid until ${dateOf(until)}`;
 
 export const daysLeft = ({ until }: Pick<Plan, "until">) => Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 86_400_000));
+
+/* Paying through the owner's link. The site can't see that payment, so the
+   artist says it, and the owner confirms it. */
+function PayByLink({ page: { link, claim, plan }, onDone }: { page: PlanPage; onDone: (page: PlanPage) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function tell(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      onDone(await api<PlanPage>("/plan/claim", { method: "POST", body: { reference: new FormData(event.currentTarget).get("reference") } }));
+    } catch (claimError) {
+      setError((claimError as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (claim) {
+    return <Notice good>Thank you! We’re checking your payment from {dateOf(claim.createdAt)}. Your month is added as soon as it’s confirmed. Please don’t pay twice.</Notice>;
+  }
+  const price = rupees(plan.pricePaise);
+  return (
+    <>
+      <a className="button button--coral" href={link} target="_blank" rel="noreferrer">Pay {price} for 1 month</a>
+      <small className="small-print">
+        Opens our Razorpay page. If it asks for an amount, type {price}. Nothing is taken automatically: you pay each month yourself. <Link to="/refund-policy">Refunds</Link>
+      </small>
+      <form className="form paid-form" onSubmit={tell}>
+        <h3>Already paid?</h3>
+        <Field label="Payment ID (if you have it)" name="reference" maxLength={60} autoComplete="off" placeholder="pay_…" hint="It’s in the message or email from Razorpay. It helps us find your payment faster." />
+        <Notice>{error}</Notice>
+        <Button type="submit" kind="light" busy={busy}>I have paid</Button>
+      </form>
+    </>
+  );
+}
 
 export function PlanCard() {
   const { studio, setPlan } = useStudio();
@@ -122,15 +161,19 @@ export function PlanCard() {
       </p>
       <Notice>{error}</Notice>
       <Notice good>{note}</Notice>
-      <Button kind="coral" busy={busy} onClick={() => void pay()}>Pay {rupees(plan.pricePaise)} for 1 month</Button>
-      <small className="small-print">
-        UPI, card or net banking, through Razorpay. Nothing is taken automatically: you pay each month yourself. <Link to="/refund-policy">Refunds</Link>
-      </small>
+      {page.link ? <PayByLink page={page} onDone={show} /> : (
+        <>
+          <Button kind="coral" busy={busy} onClick={() => void pay()}>Pay {rupees(plan.pricePaise)} for 1 month</Button>
+          <small className="small-print">
+            UPI, card or net banking, through Razorpay. Nothing is taken automatically: you pay each month yourself. <Link to="/refund-policy">Refunds</Link>
+          </small>
+        </>
+      )}
       {payments.length > 0 && (
         <ul className="plain-list">
           {payments.map((payment) => (
             <li key={payment.id}>
-              <span>{dateOf(payment.paidAt)}<small>{payment.paymentId}</small></span>
+              <span>{dateOf(payment.paidAt)}{payment.paymentId && <small>{payment.paymentId}</small>}</span>
               <strong>{rupees(payment.amountPaise)}</strong>
             </li>
           ))}

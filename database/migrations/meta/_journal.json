@@ -120,6 +120,20 @@
       "when": 1798441240645,
       "tag": "0016_plan_and_more_security",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798450863518,
+      "tag": "0017_pay_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798450864089,
+      "tag": "0018_pay_link_security",
+      "breakpoints": true
     }
   ]
 }

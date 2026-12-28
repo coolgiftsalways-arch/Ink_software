@@ -1,10 +1,11 @@
 /* The pieces of the admin panel. */
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, Check, CreditCard, Database, Images, MessageCircle, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Check, CreditCard, Database, Images, Link as LinkIcon, MessageCircle, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 
-import { dateOf, rupees } from "../api.ts";
+import { dateOf, rupees, timeAgo } from "../api.ts";
 import { photoUrl } from "../photo.ts";
+import { Button, Field } from "../ui.tsx";
 import { daysLeft } from "./Plan.tsx";
 
 export interface Artist {
@@ -23,13 +24,15 @@ export interface Artist {
 }
 export interface AdminPage {
   artists: Artist[];
-  payments: { id: string; studioName: string; paymentId: string; amountPaise: number; paidAt: string }[];
+  payments: { id: string; studioName: string; paymentId: string | null; amountPaise: number; paidAt: string }[];
   totalPaise: number;
   monthPaise: number;
   reviews: { studioId: string; enquiryId: string; studioName: string; name: string; stars: number; text: string; isHidden: boolean; createdAt: string }[];
+  claims: { studioId: string; studioName: string; reference: string | null; createdAt: string }[];
+  payLink: string; // Empty: none
   pricePaise: number;
   setup: {
-    payments: "off" | "test" | "on";
+    payments: "off" | "test" | "on" | "link";
     otp: boolean;
     whatsapp: boolean;
     ai: boolean;
@@ -180,31 +183,103 @@ export function PlanSplit({ page, onOpen }: { page: AdminPage; onOpen: (plan: Pl
   );
 }
 
-/* Whether artists can pay, and what to do when they can't. */
-export function PayStatus({ page: { setup: { payments }, pricePaise } }: { page: AdminPage }) {
+/* Where the owner puts the Razorpay link that artists pay through. */
+export function PayLink({ page: { payLink, setup: { payments }, pricePaise }, busy, onSave }: {
+  page: AdminPage;
+  busy: boolean;
+  onSave: (link: string) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
   const price = rupees(pricePaise);
+  // After saving, the field closes again.
+  useEffect(() => setIsOpen(false), [payLink]);
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSave(String(new FormData(event.currentTarget).get("link")));
+  };
   return (
-    <section className="card pay-status" data-reveal>
+    <section className="card pay-link" data-reveal>
       <header>
-        <i className={`chip chip--${payments === "on" ? "mint" : "sand"}`} aria-hidden="true"><CreditCard size={21} /></i>
+        <i className={`chip chip--${payLink ? "mint" : "sand"}`} aria-hidden="true"><LinkIcon size={21} /></i>
         <div>
-          <h2>{payments === "on" ? "Artists can pay" : payments === "test" ? "Payments are in test mode" : "Artists can’t pay yet"}</h2>
+          <h2>Your Razorpay link</h2>
           <p>
-            {payments === "off"
-              ? "Everything is free for everybody, and the Pay button is hidden until you connect Razorpay."
-              : `Each artist has a “Pay ${price} for 1 month” button under Settings, Your plan. ${payments === "test" ? "No real money moves." : "The money goes to your Razorpay account."}`}
+            {payLink ? `Artists pay ${price} a month through this link.`
+              : payments === "off" ? `Artists can’t pay yet, so everything is free. Add your link, and they get a “Pay ${price}” button.`
+              : `Artists now pay in Razorpay’s own window${payments === "test" ? ", in test mode" : ""}. A link replaces that.`}
           </p>
         </div>
-        <span className={`badge ${payments === "on" ? "badge--booked" : payments === "test" ? "badge--new" : ""}`}>{payments === "on" ? "On" : payments === "test" ? "Test" : "Off"}</span>
+        <span className={`badge ${payLink ? "badge--booked" : ""}`}>{payLink ? "On" : "Not added"}</span>
       </header>
-      {payments !== "on" && (
-        <ol>
-          {payments === "off" && <li>Make an account on <a href="https://razorpay.com" target="_blank" rel="noreferrer">razorpay.com</a>. Start in test mode.</li>}
-          <li>In Razorpay, open Account &amp; Settings, API Keys, and make a {payments === "test" ? "live" : "test"} key.</li>
-          <li>Put it in the host’s settings as <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code>.</li>
-          <li>Restart the site. {payments === "test" ? "From then on, payments are real." : "The Pay button appears by itself."}</li>
-        </ol>
+      {payLink && !isOpen ? (
+        <div className="pay-link-now">
+          <a href={payLink} target="_blank" rel="noreferrer">{payLink.replace("https://", "")}</a>
+          <div className="actions">
+            <Button kind="light" onClick={() => setIsOpen(true)}>Change</Button>
+            <Button
+              kind="light"
+              busy={busy}
+              onClick={() => window.confirm(`Remove the link? ${payments === "link" ? "Artists can’t pay through it any more." : ""}`) && onSave("")}
+            >
+              Remove
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={save}>
+          <Field label="Link" name="link" inputMode="url" placeholder="razorpay.me/@yourname" defaultValue={payLink} required autoComplete="off" />
+          <Button type="submit" busy={busy}>Save link</Button>
+          {isOpen && <Button kind="light" onClick={() => setIsOpen(false)}>Cancel</Button>}
+        </form>
       )}
+      <p className="card-note">
+        Use a Razorpay.me link or a Payment Page of {price}, because many artists can pay through the same one.
+        A normal “Payment Link” closes after the first payment.
+      </p>
+    </section>
+  );
+}
+
+/* Artists who say they paid through the link. */
+export function Claims({ page: { claims, artists, pricePaise }, faces, busy, onAnswer }: {
+  page: AdminPage;
+  faces: Faces;
+  busy: string;
+  onAnswer: (studioId: string, isPaid: boolean) => void;
+}) {
+  const artistOf = new Map(artists.map((artist) => [artist.id, artist]));
+  if (!claims.length) return null;
+  return (
+    <section className="card claims" data-reveal>
+      <header><h2>Check these payments</h2><span className="badge badge--new">{claims.length}</span></header>
+      <p className="card-note">They say they paid {rupees(pricePaise)}. Look in your Razorpay account, then answer here.</p>
+      <ul className="people">
+        {claims.map((claim) => (
+          <li key={claim.studioId}>
+            <Face name={claim.studioName} src={faces.get(artistOf.get(claim.studioId)?.slug ?? "")} />
+            <span>
+              <strong>{claim.studioName}</strong>
+              <small>+{artistOf.get(claim.studioId)?.phone}, {timeAgo(claim.createdAt).replace("Just", "just")}</small>
+              <small>{claim.reference ? `Payment ID: ${claim.reference}` : "No payment ID given"}</small>
+            </span>
+            <div className="actions">
+              <Button
+                busy={busy === `claims/${claim.studioId}`}
+                onClick={() => window.confirm(`Did ${rupees(pricePaise)} from ${claim.studioName} arrive? They get one more month.`) && onAnswer(claim.studioId, true)}
+              >
+                Received
+              </Button>
+              <Button
+                kind="light"
+                busy={busy === `claims/${claim.studioId}`}
+                onClick={() => window.confirm(`Not received from ${claim.studioName}? They can send it again.`) && onAnswer(claim.studioId, false)}
+              >
+                Not received
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -219,9 +294,10 @@ interface SetupItem {
 }
 
 const PAYMENTS = {
-  off: "Everything is free for everybody. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+  off: "Everything is free for everybody. Add your Razorpay link under Payments.",
   test: "Razorpay’s test mode. No real money moves.",
   on: "Artists pay with real money.",
+  link: "Artists pay through your Razorpay link. You confirm each payment.",
 };
 const PHOTOS = {
   off: "Photos fill up the database. Add PHOTO_FOLDER to use the host’s storage.",
@@ -232,7 +308,7 @@ const PHOTOS = {
 
 export const setupItems = ({ payments, photos, otp, whatsapp, ai }: AdminPage["setup"]): SetupItem[] => [
   { name: "Sign-up by OTP", icon: ShieldCheck, isReady: otp, text: otp ? "New artists can sign up." : "Nobody can sign up. Add the three MSG91 settings." },
-  { name: "Payments", icon: CreditCard, isReady: payments === "on", text: PAYMENTS[payments] },
+  { name: "Payments", icon: CreditCard, isReady: payments === "on" || payments === "link", text: PAYMENTS[payments] },
   { name: "Photo storage", icon: Images, isReady: photos === "on", text: PHOTOS[photos] },
   { name: "WhatsApp messages", icon: MessageCircle, isReady: whatsapp, text: whatsapp ? "Interakt sends them by itself." : "Nothing is sent by itself. Add the Interakt settings." },
   { name: "AI assistant", icon: Sparkles, isReady: ai, text: ai ? "Claude answers clients." : "It only gives fixed answers. Add ANTHROPIC_API_KEY." },

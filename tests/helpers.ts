@@ -15,24 +15,24 @@ import type { MessageJob, Schedule } from "../server/queue.ts";
 
 export const WEBHOOK_SECRET = "webhook-secret";
 
-/* The database as it was before the plan, alerts, consent forms and reviews. */
-function oldMigrations() {
+/* The database as it was before the newest steps. */
+function oldMigrations(steps: number) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "ink-old-"));
   fs.cpSync("database/migrations", folder, { recursive: true });
   const file = path.join(folder, "meta/_journal.json");
   const journal = JSON.parse(fs.readFileSync(file, "utf8"));
-  journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx < 15);
+  journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx < steps);
   fs.writeFileSync(file, JSON.stringify(journal));
   return folder;
 }
 
 /* The real app on a real, empty Postgres that lives in memory. */
-export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<Config> = {}, isOld = false) {
+export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<Config> = {}, steps?: number) {
   const pglite = new PGlite();
   await pglite.exec("CREATE ROLE ink_app");
   const db = drizzle(pglite);
-  // isOld: the new code is live, but "npm run db:setup" did not run yet.
-  await migrate(db, { migrationsFolder: isOld ? oldMigrations() : "database/migrations" });
+  // steps: the new code is live, but "npm run db:setup" did not run yet.
+  await migrate(db, { migrationsFolder: steps ? oldMigrations(steps) : "database/migrations" });
   await pglite.exec("SET ROLE ink_app"); // Same limits as on the live site.
 
   const config: Config = {

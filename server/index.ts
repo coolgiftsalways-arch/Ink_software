@@ -8,8 +8,8 @@ import { createApp } from "./app.ts";
 import { hasOtp, loadConfig } from "./config.ts";
 import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
-import { isReady } from "./db.ts";
-import { canPay } from "./plan.ts";
+import { hasPayLinks, isReady } from "./db.ts";
+import { hasKeys } from "./plan.ts";
 import { artistHtml, SITE_PAGES, siteHtml } from "./share.ts";
 
 async function start() {
@@ -72,10 +72,10 @@ async function start() {
       process.exit(1);
     }
     console.log(`✅ Ink Studio: http://localhost:${config.port}`);
-    void isReady(db).then((ready) => {
-      if (!ready) console.warn("   ⚠ New tables are missing, so the newest features are hidden. Run: npm run db:setup");
+    void Promise.all([isReady(db), hasPayLinks(db)]).then((ready) => {
+      if (ready.includes(false)) console.warn("   ⚠ New tables are missing, so the newest features are hidden. Run: npm run db:setup");
     });
-    console.log(`   Payments: ${canPay(config) ? "on" : "off, everything is free"}`);
+    console.log(`   Payments: ${hasKeys(config) ? "on" : "only if a Razorpay link is saved in the admin panel"}`);
     console.log(`   AI assistant: ${config.ai.apiKey ? `on (${config.ai.model})` : "off, fixed answers only"}`);
     if (!config.isDev && !hasOtp(config)) {
       console.warn("   ⚠ Sign-up is off: set MSG91_AUTH_KEY, MSG91_WIDGET_ID and MSG91_WIDGET_TOKEN.");

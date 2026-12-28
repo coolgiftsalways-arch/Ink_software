@@ -393,7 +393,7 @@ test("photos move to the host's folder once it survived an update", async () => 
 });
 
 test("before db:setup, the live site keeps working without the new parts", async () => {
-  const old = await startApp({}, { razorpay: { keyId: "rzp_test_1", keySecret: "secret" }, adminPhones: ["919800000001"] }, true);
+  const old = await startApp({}, { razorpay: { keyId: "rzp_test_1", keySecret: "secret" }, adminPhones: ["919800000001"] }, 15);
   try {
     const artist = await old.signUp("9800000001", "Old Ink");
     const me = (await artist.send("GET", "/me")).data;

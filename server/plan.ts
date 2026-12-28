@@ -1,21 +1,36 @@
 /*
   The artist's plan: a free trial, then one payment for each month.
-  Razorpay takes the money. What the browser says about a payment is never
-  trusted: the server asks Razorpay itself.
+  Razorpay takes the money, in one of two ways:
+  - With API keys. What the browser says about a payment is never trusted: the
+    server asks Razorpay itself.
+  - Through a link that the owner saved in the admin panel. A link can't tell
+    who paid, so the owner confirms each payment. The link goes first.
 */
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
 
-import { auditLog, payments, studioPlans } from "../database/schema.ts";
+import { auditLog, payments, siteSettings, studioPlans } from "../database/schema.ts";
 import type { Config } from "./config.ts";
-import { isReady, withStudio, type Database } from "./db.ts";
+import { hasPayLinks, isReady, withStudio, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
 
 export const TRIAL_DAYS = 15;
 export const PRICE_PAISE = 499_00;
 const DAY_MS = 86_400_000;
 
-export const canPay = ({ razorpay }: Config) => Boolean(razorpay.keyId && razorpay.keySecret);
+export const hasKeys = ({ razorpay }: Config) => Boolean(razorpay.keyId && razorpay.keySecret);
+
+export async function readPayLink(db: Database) {
+  if (!(await hasPayLinks(db))) return "";
+  const [settings] = await db.select({ payLink: siteSettings.payLink }).from(siteSettings);
+  return settings?.payLink ?? "";
+}
+
+/* Empty: there is no way to pay, so everything is free. */
+export async function payWay(db: Database, config: Config): Promise<"link" | "keys" | ""> {
+  if (!(await isReady(db))) return "";
+  return (await readPayLink(db)) ? "link" : hasKeys(config) ? "keys" : "";
+}
 
 export const trialEnd = () => new Date(Date.now() + TRIAL_DAYS * DAY_MS);
 
@@ -39,9 +54,18 @@ export async function readPlan(db: Database, studioId: string) {
   return (await find())[0]!;
 }
 
+/* One more month, after the days that are left. */
+export async function addMonth(tx: Database, studioId: string) {
+  await readPlan(tx, studioId);
+  await tx
+    .update(studioPlans)
+    .set({ paidUntil: sql`greatest(now(), ${studioPlans.trialEndsAt}, ${studioPlans.paidUntil}) + interval '1 month'` })
+    .where(eq(studioPlans.studioId, studioId));
+}
+
 /* For the browser and the app. Undefined while there is nothing to pay. */
 export async function planFor(db: Database, config: Config, studioId: string) {
-  if (!canPay(config) || !(await isReady(db))) return undefined;
+  if (!(await payWay(db, config))) return undefined;
   return { ...planState(await readPlan(db, studioId)), pricePaise: PRICE_PAISE };
 }
 
@@ -138,13 +162,7 @@ export async function settle(db: Database, config: Config, studioId: string, use
         .where(and(eq(payments.studioId, studioId), eq(payments.id, id), isNull(payments.paidAt)))
         .returning({ id: payments.id });
       if (!first) return;
-      await readPlan(tx, studioId);
-      await tx
-        .update(studioPlans)
-        .set({
-          paidUntil: sql`greatest(now(), ${studioPlans.trialEndsAt}, ${studioPlans.paidUntil}) + interval '1 month'`,
-        })
-        .where(eq(studioPlans.studioId, studioId));
+      await addMonth(tx, studioId);
       await tx.insert(auditLog).values({ studioId, userId, action: "paid_plan" });
     });
   }
