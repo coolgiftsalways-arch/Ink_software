@@ -15,18 +15,21 @@
   --t-radius: 6px;
   --shape: 4px;
   --wide: 0.56;
+  --photo-mask: var(--melt);
 }
 .artist[data-look="clean-white"] .web :is(.web-photo, .web-portrait, .web-styles, .web-ask) img { filter: grayscale(1) contrast(1.06); }
 .artist[data-look="clean-white"] .web-photos button:hover img { filter: none; }
 .artist[data-look="clean-white"] .web-part:is([data-part="work"], [data-part="steps"]) { background: #fff; }
 .artist[data-look="clean-white"] .web-steps li { border-top-width: 1px; }
-.artist[data-look="clean-white"] .look-cover-photo { inset: 0; mix-blend-mode: multiply; -webkit-mask-image: linear-gradient(to right, transparent, #000 45%); mask-image: linear-gradient(to right, transparent, #000 45%); }
-.artist[data-look="clean-white"] .look-cover-photo img { filter: grayscale(1) contrast(1.05) brightness(1.25); }
+.artist[data-look="clean-white"] .look-cover-photo img { filter: grayscale(1) contrast(1.05) brightness(1.1); }
 .artist[data-look="clean-white"][data-page] .hero-name span { font-weight: 300; }
 .artist[data-look="clean-white"][data-page] .hero[data-layout="cover"] .hero-actions .button--coral { background: transparent; border: 2px solid var(--t-ink); color: var(--t-ink); }
 .artist[data-look="clean-white"][data-page] .hero-actions .button--light { border-color: transparent; text-decoration: underline; text-underline-offset: 6px; }
 
+/* The top */
+.artist[data-look="clean-white"] .look-cover-back { background: var(--t-bg); }
+.artist[data-look="clean-white"] .look-cover-photo { inset: 0; mix-blend-mode: multiply; }
+
 @media (max-width: 900px) {
   .artist[data-look="clean-white"] .look-cover[data-photos="0"] { height: 32px; }
-  .artist[data-look="clean-white"] .look-cover-photo { -webkit-mask-image: linear-gradient(to top, transparent, #000 30%); mask-image: linear-gradient(to top, transparent, #000 30%); }
 }

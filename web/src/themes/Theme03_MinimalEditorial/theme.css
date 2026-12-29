@@ -12,5 +12,18 @@
   --t-nav-caps: none;
   --t-nav-track: 0.01em;
   --t-radius: 0;
+  --photo-mask: var(--melt);
+  --wide: 0.56;
 }
 .artist[data-look="minimal-editorial"] .web-part:not([data-part="ask"], [data-part="numbers"]) { border-bottom: 1px solid var(--line); }
+
+/* The top */
+.artist[data-look="minimal-editorial"] .look-cover-back { background: var(--t-bg); }
+.artist[data-look="minimal-editorial"] .look-cover-photos { width: 58%; }
+.artist[data-look="minimal-editorial"] .look-cover-photo { inset: 0; mix-blend-mode: multiply; }
+.artist[data-look="minimal-editorial"] .look-cover-photo img { filter: grayscale(1) contrast(1.15) brightness(1.08); }
+
+@media (max-width: 900px) {
+  .artist[data-look="minimal-editorial"] .look-cover[data-photos="0"] { height: 12px; }
+  .artist[data-look="minimal-editorial"] .look-cover-photos { width: 100%; }
+}

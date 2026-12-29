@@ -12,6 +12,18 @@
   --t-nav-caps: uppercase;
   --t-nav-track: 0.15em;
   --t-radius: 0;
+  --photo-mask: var(--melt);
+  --wide: 0.76;
 }
 .artist[data-look="monochrome"] .web :is(.web-photo, .web-portrait, .web-styles, .web-ask) img { filter: grayscale(1) contrast(1.06); }
 .artist[data-look="monochrome"] .web-photos button:hover img { filter: none; }
+
+/* The top */
+.artist[data-look="monochrome"] .look-cover-photos { width: 64%; }
+.artist[data-look="monochrome"] .look-cover-photo { inset: 0; }
+.artist[data-look="monochrome"] .look-cover-photo img { filter: grayscale(1) contrast(1.3) brightness(0.78); }
+
+@media (max-width: 900px) {
+  .artist[data-look="monochrome"] .look-cover[data-photos="0"] { height: 12px; }
+  .artist[data-look="monochrome"] .look-cover-photos { width: 100%; }
+}

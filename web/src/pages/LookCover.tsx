@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Look } from "../themes/look.ts";
 
-/* The covers of looks 11 to 20. The drawings belong to the look (theme.css in
+/* The covers of looks 3 to 20. The drawings belong to the look (theme.css in
    its folder); the photos are always the artist's own. */
 export function LookCover({ look, photos }: { look: Look; photos: string[] }) {
   const shown = photos.slice(0, look.coverPhotos ?? 1);

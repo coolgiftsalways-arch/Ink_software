@@ -15,6 +15,7 @@
   --t-radius: 10px;
   --shape: 18px;
   --wide: 0.80;
+  --photo-mask: radial-gradient(closest-side, #000 58%, transparent 97%);
 }
 .artist[data-look="modern-neon"] .web { background: radial-gradient(circle at 100% 14%, rgb(120 50 220 / 0.32), transparent 32%), radial-gradient(circle at 0% 46%, rgb(20 110 255 / 0.24), transparent 30%), radial-gradient(circle at 100% 76%, rgb(255 60 130 / 0.22), transparent 30%); }
 .artist[data-look="modern-neon"] :is(.web-photo, .web-portrait img, .web-styles button, .web-steps li, .web-reviews li) { border: 2px solid transparent; background: linear-gradient(#0b1026, #0b1026) padding-box, linear-gradient(130deg, #38b6ff, #a63cff 45%, #ff3da5) border-box; }
@@ -26,9 +27,11 @@
 .artist[data-look="modern-neon"] .look-cover-photos { inset: 50% 4% auto auto; width: auto; height: min(84%, 47vw); aspect-ratio: 1; translate: 0 -50%; --ring: conic-gradient(from 210deg, #a63cff, #38b6ff 25%, #8ee7ff 40%, #ff5a7a 62%, #ff3da5 78%, #a63cff); }
 .artist[data-look="modern-neon"] .look-cover-photos::before, .artist[data-look="modern-neon"] .look-cover-photos::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ring); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px)); }
 .artist[data-look="modern-neon"] .look-cover-photos::before { inset: -14px; -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 34px), #000 calc(100% - 26px)); mask: radial-gradient(closest-side, transparent calc(100% - 34px), #000 calc(100% - 26px)); filter: blur(22px); }
-.artist[data-look="modern-neon"] .look-cover-photo { inset: 26px; border-radius: 50%; }
-.artist[data-look="modern-neon"] .look-cover-photo img { filter: contrast(1.08) saturate(0.85) brightness(0.92); }
-.artist[data-look="modern-neon"] .look-cover-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgb(56 120 255 / 0.55), transparent 45%, rgb(255 61 140 / 0.5)); mix-blend-mode: soft-light; box-shadow: inset 0 0 90px rgb(7 11 28 / 0.75); border-radius: 50%; }
+.artist[data-look="modern-neon"] .look-cover-photo img { filter: contrast(1.08) saturate(0.85) brightness(0.8); }
+.artist[data-look="modern-neon"] .look-cover-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgb(56 120 255 / 0.55), transparent 45%, rgb(255 61 140 / 0.5)); mix-blend-mode: soft-light; }
+
+/* The top */
+.artist[data-look="modern-neon"] .look-cover-photo { inset: 0; }
 
 @media (max-width: 900px) {
   .artist[data-look="modern-neon"] .look-cover-photos { inset: 7% auto auto 50%; width: auto; height: 86%; translate: -50% 0; }

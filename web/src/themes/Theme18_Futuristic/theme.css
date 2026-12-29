@@ -14,6 +14,7 @@
   --t-nav-track: 0.15em;
   --t-radius: 8px;
   --wide: 0.82;
+  --photo-mask: var(--melt);
 }
 .artist[data-look="futuristic"] .web { background: linear-gradient(rgb(120 200 255 / 0.06) 1px, transparent 1px) 0 0 / 56px 56px, linear-gradient(90deg, rgb(120 200 255 / 0.06) 1px, transparent 1px) 0 0 / 56px 56px; counter-reset: part; }
 .artist[data-look="futuristic"] .web-portrait img { clip-path: polygon(14% 0, 100% 0, 100% 86%, 86% 100%, 0 100%, 0 14%); }
@@ -22,12 +23,14 @@
 .artist[data-look="futuristic"] .web-steps li { border-image: linear-gradient(90deg, #a846ff, #2fd8c8) 1; }
 .artist[data-look="futuristic"] .look-cover-back { background: radial-gradient(circle at 62% 60%, rgb(150 60 255 / 0.42), transparent 34%), radial-gradient(circle at 88% 28%, rgb(45 220 230 / 0.3), transparent 36%); }
 .artist[data-look="futuristic"] .look-cover-back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(120 200 255 / 0.16) 1px, transparent 1px) 0 0 / 56px 56px, linear-gradient(90deg, rgb(120 200 255 / 0.16) 1px, transparent 1px) 0 0 / 56px 56px; -webkit-mask-image: linear-gradient(to right, transparent 35%, #000); mask-image: linear-gradient(to right, transparent 35%, #000); }
-.artist[data-look="futuristic"] .look-cover-photos { right: var(--side); top: 10%; bottom: auto; left: auto; width: min(46%, 560px); height: 80%; filter: drop-shadow(-14px 0 26px rgb(168 70 255 / 0.7)) drop-shadow(14px 0 26px rgb(47 216 200 / 0.55)); }
-.artist[data-look="futuristic"] .look-cover-photo { inset: 0; clip-path: polygon(16% 0, 100% 0, 100% 84%, 84% 100%, 0 100%, 0 16%); }
-.artist[data-look="futuristic"] .look-cover-photo img { filter: grayscale(1) contrast(1.2); }
-.artist[data-look="futuristic"] .look-cover-photo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, #7a2cff, #1b2c6e 48%, #18cfc4); mix-blend-mode: soft-light; }
 .artist[data-look="futuristic"] .look-cover-photo::after { content: ""; position: absolute; left: 0; right: 0; top: 34%; z-index: 2; height: 4px; background: linear-gradient(90deg, #c04bff, #6ff6ff 45%, #2fe0d0); box-shadow: 0 0 18px 4px rgb(80 230 255 / 0.75); }
 
+/* The top */
+.artist[data-look="futuristic"] .look-cover-photos { width: 58%; }
+.artist[data-look="futuristic"] .look-cover-photo { inset: 0; }
+.artist[data-look="futuristic"] .look-cover-photo img { filter: grayscale(1) contrast(1.25) brightness(0.72); }
+.artist[data-look="futuristic"] .look-cover-photo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, #8a2cff, #2a3f9c 48%, #18cfc4); mix-blend-mode: overlay; opacity: 0.7; }
+
 @media (max-width: 900px) {
-  .artist[data-look="futuristic"] .look-cover-photos { left: 50%; right: auto; top: 30px; width: min(78%, 460px); height: calc(100% - 50px); translate: -50% 0; }
+  .artist[data-look="futuristic"] .look-cover-photos { width: 100%; }
 }

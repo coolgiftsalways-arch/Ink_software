@@ -1,6 +1,6 @@
 import { ARTIST_FIRST, type Look } from "../look.ts";
 
-/* 16 Oriental Ink: red sun, waves, a pagoda. Its design lives in this folder. */
+/* 16 Oriental Ink: the photo on a red sun, waves, a pagoda. Its design lives in this folder. */
 export const meta: Look = {
   id: "oriental-ink",
   no: 16,

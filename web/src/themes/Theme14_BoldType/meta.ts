@@ -1,6 +1,6 @@
 import { WORK_FIRST, type Look } from "../look.ts";
 
-/* 14 Bold Type: very big letters, handwriting, a slanted photo. Its design lives in this folder. */
+/* 14 Bold Type: very big letters, handwriting, a photo in the dark. Its design lives in this folder. */
 export const meta: Look = {
   id: "bold-type",
   no: 14,

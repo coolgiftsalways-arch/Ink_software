@@ -1,6 +1,6 @@
 import { WORK_FIRST, type Look } from "../look.ts";
 
-/* 09 Artistic Collage: taped photos. Its design lives in this folder. */
+/* 09 Artistic Collage: a red sun behind the photo, taped photos. Its design lives in this folder. */
 export const meta: Look = {
   id: "artistic-collage",
   no: 9,
@@ -10,7 +10,7 @@ export const meta: Look = {
   bg: "#f0e9dd",
   ink: "#111111",
   accent: "#e0262b",
-  layout: "split-right",
+  layout: "cover",
   photos: "tape",
   styles: "big",
   order: WORK_FIRST,

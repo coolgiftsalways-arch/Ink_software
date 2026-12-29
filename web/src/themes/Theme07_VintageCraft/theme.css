@@ -12,5 +12,21 @@
   --t-nav-caps: none;
   --t-nav-track: 0.01em;
   --t-radius: 0;
+  --photo-mask: var(--melt);
+  --wide: 0.56;
 }
 .artist[data-look="vintage-craft"] .web-portrait { padding: 14px; border: 2px solid var(--t-ink); outline: 1px solid var(--t-ink); outline-offset: 5px; }
+
+/* The top */
+.artist[data-look="vintage-craft"] .look-cover-back { background: radial-gradient(ellipse at 50% 45%, #f7edd6, transparent 70%), radial-gradient(ellipse at center, transparent 55%, rgb(138 90 43 / 0.28)), var(--t-bg); }
+.artist[data-look="vintage-craft"] .look-cover-photos { width: 54%; }
+.artist[data-look="vintage-craft"] .look-cover-photo { inset: 7% 5% 7% 0; mix-blend-mode: multiply; }
+.artist[data-look="vintage-craft"] .look-cover-photo img { filter: grayscale(1) sepia(0.75) contrast(1.15) brightness(1.08); }
+.artist[data-look="vintage-craft"] .look-cover-front { inset: 18px; border: 5px double #8a5a2b; border-radius: 4px; }
+
+@media (max-width: 900px) {
+  .artist[data-look="vintage-craft"] .look-cover[data-photos="0"] { visibility: hidden; height: 12px; }
+  .artist[data-look="vintage-craft"] .look-cover-photos { width: 100%; }
+  .artist[data-look="vintage-craft"] .look-cover-front { inset: 10px; }
+  .artist[data-look="vintage-craft"] .look-cover-photo { inset: 6%; }
+}

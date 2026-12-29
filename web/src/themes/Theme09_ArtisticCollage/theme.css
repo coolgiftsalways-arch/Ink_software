@@ -1,4 +1,4 @@
-/* 09 Artistic Collage: taped photos. */
+/* 09 Artistic Collage: a red sun behind the photo, taped photos. */
 
 .artist[data-look="artistic-collage"] {
   --t-font: "Manrope Variable", system-ui, sans-serif;
@@ -12,4 +12,19 @@
   --t-nav-caps: uppercase;
   --t-nav-track: 0.12em;
   --t-radius: 2px;
+  --photo-mask: var(--melt);
+  --wide: 0.62;
+}
+
+/* The top */
+.artist[data-look="artistic-collage"] .look-cover-back { background: var(--t-bg); }
+.artist[data-look="artistic-collage"] .look-cover-back::after { content: ""; position: absolute; right: 37%; top: 7%; width: min(24%, 330px); aspect-ratio: 1; border-radius: 50%; background: var(--t-accent); }
+.artist[data-look="artistic-collage"] .look-cover-photos { width: 58%; }
+.artist[data-look="artistic-collage"] .look-cover-photo { inset: 0; mix-blend-mode: multiply; }
+.artist[data-look="artistic-collage"] .look-cover-photo img { filter: grayscale(1) contrast(1.25) brightness(1.08); }
+
+@media (max-width: 900px) {
+  .artist[data-look="artistic-collage"] .look-cover[data-photos="0"] { visibility: hidden; height: 12px; }
+  .artist[data-look="artistic-collage"] .look-cover-photos { width: 100%; }
+  .artist[data-look="artistic-collage"] .look-cover-back::after { right: 68%; top: 4%; width: 28%; }
 }

@@ -10,7 +10,7 @@ export const meta: Look = {
   bg: "#f5f2ec",
   ink: "#111111",
   accent: "#8a8a8a",
-  layout: "split-right",
+  layout: "cover",
   photos: "columns",
   styles: "lines",
   order: ARTIST_FIRST,

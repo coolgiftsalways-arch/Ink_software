@@ -1,4 +1,4 @@
-/* 16 Oriental Ink: red sun, waves, a pagoda. */
+/* 16 Oriental Ink: the photo on a red sun, waves, a pagoda. */
 @import "@fontsource/cinzel/800.css";
 
 .artist[data-look="oriental-ink"] {
@@ -14,6 +14,7 @@
   --t-nav-track: 0.01em;
   --t-radius: 6px;
   --wide: 0.88;
+  --photo-mask: radial-gradient(closest-side, #000 60%, transparent 98%);
 }
 .artist[data-look="oriental-ink"] .web-portrait { aspect-ratio: 1; padding: 9%; background: var(--t-accent); border-radius: 50%; }
 .artist[data-look="oriental-ink"] .web-portrait img { border-radius: 50%; border: 5px solid var(--t-bg); }
@@ -25,10 +26,12 @@
 .artist[data-look="oriental-ink"] .look-cover-back { background: radial-gradient(circle at 20% 10%, rgb(255 252 240 / 0.8), transparent 45%), radial-gradient(circle at 60% 90%, rgb(190 160 110 / 0.22), transparent 50%); }
 .artist[data-look="oriental-ink"] .look-cover-back::after { content: ""; position: absolute; left: calc(var(--side) / 2 - 65px); bottom: 60px; width: 130px; height: 243px; background: url("/looks/art/pagoda.svg") bottom / contain no-repeat; opacity: 0.9; }
 .artist[data-look="oriental-ink"] .look-cover-photos { inset: 5% 5% auto auto; width: auto; height: min(82%, 44vw); aspect-ratio: 1; border-radius: 50%; background: var(--t-accent); }
-.artist[data-look="oriental-ink"] .look-cover-photo { inset: 9%; border-radius: 50%; border: 6px solid var(--t-bg); }
-.artist[data-look="oriental-ink"] .look-cover-photo img { filter: grayscale(0.55) sepia(0.25) contrast(1.08); }
 .artist[data-look="oriental-ink"] .look-cover-front::before, .artist[data-look="oriental-ink"] .look-cover-front::after { content: ""; position: absolute; right: 0; bottom: -4px; width: 64%; aspect-ratio: 1600 / 420; background: url("/looks/art/waves.svg") center / 100% 100%; -webkit-mask-image: linear-gradient(to right, transparent, #000 22%); mask-image: linear-gradient(to right, transparent, #000 22%); }
 .artist[data-look="oriental-ink"] .look-cover-front::before { right: auto; left: 0; width: 38%; scale: -1 1; }
+
+/* The top */
+.artist[data-look="oriental-ink"] .look-cover-photo { inset: 0; mix-blend-mode: multiply; }
+.artist[data-look="oriental-ink"] .look-cover-photo img { filter: grayscale(1) contrast(1.2) brightness(1.25); }
 
 @media (max-width: 900px) {
   .artist[data-look="oriental-ink"] .look-cover-photos { inset: 7% auto auto 50%; width: auto; height: 86%; translate: -50% 0; }
