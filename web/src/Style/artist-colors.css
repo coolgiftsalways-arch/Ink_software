@@ -80,8 +80,8 @@
 .artist[data-look][data-page] .profile-main { display: grid; gap: 24px; }
 .artist[data-look][data-page] .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: none; }
 .artist[data-look][data-page] .card::before { display: none; }
-.artist[data-look][data-page] h2 { color: var(--t-ink); font-family: var(--t-font); font-weight: var(--t-weight); letter-spacing: 0; text-transform: var(--t-caps); -webkit-text-stroke: 0; }
-.artist[data-look][data-page] h2 span { color: var(--t-accent-text); }
+.artist[data-look][data-page] h2:where(:not(.home-own *)) { color: var(--t-ink); font-family: var(--t-font); font-weight: var(--t-weight); letter-spacing: 0; text-transform: var(--t-caps); -webkit-text-stroke: 0; }
+.artist[data-look][data-page] h2 span:where(:not(.home-own *)) { color: var(--t-accent-text); }
 .artist[data-look][data-page] .card h2 { font-size: 28px; line-height: 1.15; }
 .artist[data-look][data-page] :is(.work h2, .about-split h2, .booking-intro h2, #reviews h2) { font-size: clamp(36px, 5vw, 72px); line-height: 1.02; overflow-wrap: break-word; }
 .artist[data-look][data-page] .work { padding: 0; background: none; border: 0; overflow: visible; }

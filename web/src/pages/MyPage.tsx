@@ -666,7 +666,7 @@ export default function MyPage() {
     return (
       <section className="card mp-panel" id="website-look" aria-labelledby="step-design">
         <h2 id="step-design">Website design</h2>
-        <p className="mp-note">Tap a design to use it at once. Your photos and text stay the same.</p>
+        <p className="mp-note">Tap a design to use it at once, or tap the eye to see your whole website in it first. Your photos and text stay the same.</p>
         <div className="mp-design-preview">
           <img src={selected.preview} alt="" />
           <div>
@@ -683,11 +683,16 @@ export default function MyPage() {
         </div>
         <div className="theme-grid">
           {THEMES.filter((look) => look.id === themeId || !site.looks.hidden.includes(look.id)).filter((look) => filter === "All" || look.categories.includes(filter)).map((look) => (
-            <button key={look.id} type="button" className="look" aria-pressed={themeId === look.id} onClick={() => void chooseTheme(look.id)}>
-              <img className="look-img" src={look.preview} alt="" loading="lazy" />
-              <span className="look-meta">{String(look.no).padStart(2, "0")} {look.name}</span>
-              {themeId === look.id && <span className="look-check" aria-hidden="true"><Check size={15} /></span>}
-            </button>
+            <div key={look.id} className="look-card">
+              <button type="button" className="look" aria-pressed={themeId === look.id} onClick={() => void chooseTheme(look.id)}>
+                <img className="look-img" src={look.preview} alt="" loading="lazy" />
+                <span className="look-meta">{String(look.no).padStart(2, "0")} {look.name}</span>
+                {themeId === look.id && <span className="look-check" aria-hidden="true"><Check size={15} /></span>}
+              </button>
+              <a className="look-try" href={`/book/${encodeURIComponent(studio.slug)}?look=${look.id}`} target="_blank" rel="noreferrer" title="Preview full website" aria-label={`Preview your website in ${look.name}`}>
+                <Eye size={18} aria-hidden="true" />
+              </a>
+            </div>
           ))}
         </div>
       </section>

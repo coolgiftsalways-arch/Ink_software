@@ -26,9 +26,9 @@
   box-sizing: border-box;
 }
 
-.artist h1,
-.artist h2,
-.artist h3 {
+.artist h1:where(:not(.home-own *)),
+.artist h2:where(:not(.home-own *)),
+.artist h3:where(:not(.home-own *)) {
   font-family: 'Cormorant Garamond Variable', Georgia, serif;
   font-weight: 500;
 }

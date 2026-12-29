@@ -12,6 +12,7 @@ import { publicPage } from "../portfolio.ts";
 import { findArtists, type FoundArtists } from "../search.ts";
 import { artistHtml, SITE_PAGES, siteHtml, withContent, withSite } from "../share.ts";
 import { saved, type SavedSite } from "../site.ts";
+import { THEME_IDS } from "../themes.ts";
 import { artistData, siteData } from "../structured.ts";
 
 /* Draws a page with the same code as the browser. Made by "npm run build". */
@@ -125,7 +126,8 @@ export function pageRoutes(
     if (wantsMarkdown(req)) return void sendMarkdown(res, artistMarkdown(site, artist));
     // Dates as text, the way the browser gets them.
     const start = { [`/book/${encodeURIComponent(slug)}`]: JSON.parse(JSON.stringify({ ...artist, ai: hasAi() })) };
-    const body = await tryDraw(`/book/${encodeURIComponent(slug)}${page ? `/${page}` : ""}`, start);
+    const look = THEME_IDS.find((id) => id === req.query.look); // An artist trying a look
+    const body = await tryDraw(`/book/${encodeURIComponent(slug)}${page ? `/${page}` : ""}${look ? `?look=${look}` : ""}`, start);
     const tagged = artistHtml(artist, site, html());
     send(res, body ? withContent(tagged, { body, styles: [], start }, artistData(site, artist)) : tagged);
   });

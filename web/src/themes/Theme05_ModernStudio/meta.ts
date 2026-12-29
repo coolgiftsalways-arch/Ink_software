@@ -1,18 +1,17 @@
 import { STYLES_FIRST, type Look } from "../look.ts";
 
-/* 05 Modern Studio: dark blue, the photo comes out of the shadow. Its design lives in this folder. */
+/* 05 Modern Studio: dark green, ivory and teal, one long page. Its design lives in this folder. */
 export const meta: Look = {
   id: "modern-studio",
   no: 5,
   name: "Modern Studio",
   categories: ["Modern", "Dark"],
   preview: "/looks/look-05.jpg",
-  bg: "#10181e",
-  ink: "#e9edf0",
-  accent: "#d8d8d8",
+  bg: "#07100f",
+  ink: "#f3efe8",
+  accent: "#36e4cf",
   layout: "cover",
   isOnePage: true,
-  isWhole: true,
   photos: "even",
   styles: "cards",
   order: STYLES_FIRST,

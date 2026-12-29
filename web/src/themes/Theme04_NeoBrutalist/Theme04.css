@@ -1,0 +1,1273 @@
+/* Theme 04: Neo Brutalist. Black, ivory and red. Every rule sits under .aw4. */
+.artist .aw4 {
+  --ink: #080808;
+  --ink-2: #11100f;
+  --red: #d71920;
+  --red-deep: #780d12;
+  --ivory: #f1e8db;
+  --muted: #a49a90;
+  --line: rgba(255, 255, 255, 0.18);
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: var(--ink);
+  color: var(--ivory);
+  font-family: "Inter Variable", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.artist :where(.aw4) *,
+.artist :where(.aw4) *::before,
+.artist :where(.aw4) *::after {
+  box-sizing: border-box;
+}
+
+.artist :where(.aw4) img {
+  display: block;
+  max-width: 100%;
+}
+
+.artist :where(.aw4) button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.artist :where(.aw4) a {
+  color: inherit;
+}
+
+.artist :where(.aw4) h1,
+.artist :where(.aw4) h2 {
+  margin: 0;
+  font-family: "Cormorant Garamond Variable", "Playfair Display Variable", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+}
+
+.artist .aw4-dot {
+  color: var(--red);
+  font-style: normal;
+}
+
+.artist .aw4-kicker {
+  margin: 0 0 18px;
+  font-size: 12px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.artist .aw4-bio {
+  max-width: 46ch;
+  margin: 0 0 26px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+/* ---------- Navigation ---------- */
+.artist .aw4-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  height: 86px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+  padding: 0 48px;
+  border-bottom: 1px solid transparent;
+  transition: background 0.4s, backdrop-filter 0.4s, border-color 0.4s;
+}
+
+.artist .aw4-nav.is-scrolled {
+  background: rgba(8, 8, 8, 0.9);
+  backdrop-filter: blur(10px);
+  border-color: var(--line);
+}
+
+.artist .aw4-brand {
+  justify-self: start;
+  text-align: left;
+}
+
+.artist .aw4-brand span {
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.artist .aw4-brand sup {
+  font-size: 0.5em;
+}
+
+.artist .aw4-brand small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.artist .aw4-brand img {
+  height: 44px;
+  width: auto;
+}
+
+.artist .aw4-links {
+  display: flex;
+  justify-content: center;
+  gap: 34px;
+}
+
+.artist .aw4-links button,
+.artist .aw4-overlay nav button,
+.artist .aw4-footer nav button {
+  position: relative;
+  padding: 8px 0;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.artist .aw4-links button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s;
+}
+
+.artist .aw4-links button:hover::after {
+  transform: scaleX(1);
+}
+
+.artist .aw4-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--red), var(--red-deep));
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.artist .aw4-menu {
+  display: none;
+  place-items: center;
+  justify-self: end;
+}
+
+.artist .aw4-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0.4s;
+}
+
+.artist .aw4-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.artist .aw4-overlay nav {
+  display: grid;
+  gap: 22px;
+  text-align: center;
+}
+
+.artist .aw4-overlay nav button {
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
+  font-style: italic;
+  font-size: 44px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.artist .aw4-overlay-book {
+  color: var(--red) !important;
+}
+
+/* ---------- Hero ---------- */
+.artist .aw4-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+  padding: 120px 48px 72px;
+  overflow: hidden;
+}
+
+.artist .aw4-hero-copy {
+  position: relative;
+  z-index: 3;
+  max-width: 52%;
+  padding-left: 84px;
+}
+
+.artist .aw4-eyebrow {
+  margin: 0 0 28px;
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.artist .aw4-title {
+  font-size: clamp(88px, 11vw, 190px);
+}
+
+.artist .aw4-title span {
+  display: block;
+  overflow: hidden;
+}
+
+.artist .aw4-l1 {
+  color: var(--ivory);
+}
+
+.artist .aw4-l2 {
+  color: var(--red);
+}
+
+.artist .aw4-lead {
+  margin: 26px 0 36px;
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(22px, 2.2vw, 30px);
+  color: var(--ivory);
+}
+
+.artist .aw4-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.artist .aw4-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 26px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--red), var(--red-deep));
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.artist .aw4-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(215, 25, 32, 0.35);
+}
+
+.artist .aw4-btn-line {
+  background: transparent;
+}
+
+.artist .aw4-btn-line:hover {
+  box-shadow: none;
+  border-color: var(--red);
+}
+
+.artist .aw4-hero-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 58%;
+  z-index: 1;
+}
+
+.artist .aw4-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 28%);
+}
+
+.artist .aw4-brush {
+  position: absolute;
+  left: -8%;
+  bottom: 14%;
+  width: 72%;
+  height: 36%;
+  background: linear-gradient(100deg, transparent, rgba(215, 25, 32, 0.9) 45%, rgba(120, 13, 18, 0.7) 72%, transparent);
+  clip-path: polygon(0 40%, 100% 0, 96% 70%, 4% 100%);
+  transform: rotate(-14deg);
+  z-index: 2;
+}
+
+.artist .aw4-ring {
+  position: absolute;
+  top: 10%;
+  right: 6%;
+  width: min(40vw, 540px);
+  aspect-ratio: 1;
+  border: 2px solid var(--red);
+  border-radius: 50%;
+  box-shadow: 0 0 40px rgba(215, 25, 32, 0.45);
+  z-index: 2;
+}
+
+.artist .aw4-social {
+  position: absolute;
+  left: 48px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: grid;
+  gap: 14px;
+}
+
+.artist .aw4-social a,
+.artist .aw4-footer-social a {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+}
+
+.artist .aw4-rail {
+  position: absolute;
+  right: 48px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: grid;
+  gap: 14px;
+}
+
+.artist .aw4-rail button {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.artist .aw4-rail button.is-active {
+  color: var(--red);
+  font-weight: 600;
+}
+
+/* ---------- My Work ---------- */
+.artist .aw4-work {
+  padding-top: 96px;
+}
+
+.artist .aw4-work-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 0 48px 36px;
+}
+
+.artist .aw4-work h2 {
+  font-size: clamp(56px, 7vw, 110px);
+}
+
+.artist .aw4-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.artist .aw4-tabs button {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.3s, border-color 0.3s;
+}
+
+.artist .aw4-tabs button:hover {
+  color: var(--ivory);
+}
+
+.artist .aw4-tabs button[aria-pressed="true"] {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--ivory);
+}
+
+.artist .aw4-arrows {
+  display: flex;
+  gap: 10px;
+}
+
+.artist .aw4-arrows button {
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.artist .aw4-arrows .is-red {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.artist .aw4-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(260px, 22vw);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+
+.artist .aw4-track::-webkit-scrollbar {
+  display: none;
+}
+
+.artist .aw4-tile {
+  position: relative;
+  height: min(64vh, 560px);
+  margin: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border-right: 1px solid var(--line);
+}
+
+.artist .aw4-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.2) contrast(1.05);
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.6s;
+}
+
+.artist .aw4-tile:hover img {
+  transform: scale(1.07);
+  filter: none;
+}
+
+/* ---------- About (cream band) ---------- */
+.artist .aw4-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  margin-top: 96px;
+  min-height: 620px;
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.artist .aw4-about .aw4-bio {
+  color: #5b534c;
+}
+
+.artist .aw4-about-art {
+  position: relative;
+  overflow: hidden;
+}
+
+.artist .aw4-about-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%);
+}
+
+.artist .aw4-about-copy {
+  align-self: center;
+  padding: 90px 48px;
+}
+
+.artist .aw4-about h2 {
+  font-size: clamp(60px, 6.4vw, 104px);
+  color: var(--ink);
+}
+
+.artist .aw4-about-stats {
+  display: grid;
+  align-content: center;
+  gap: 22px;
+  padding: 90px 40px;
+  border-left: 1px solid rgba(8, 8, 8, 0.18);
+}
+
+.artist .aw4-stat {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--red);
+}
+
+.artist .aw4-stat strong {
+  display: block;
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
+  font-size: 54px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.artist .aw4-stat small {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.artist .aw4-features {
+  display: grid;
+  gap: 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.artist .aw4-feature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.artist .aw4-feature svg {
+  color: var(--red);
+  flex: none;
+}
+
+.artist .aw4-awards {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 16px 0 0;
+  list-style: none;
+  border-top: 1px solid rgba(8, 8, 8, 0.18);
+}
+
+.artist .aw4-awards li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.artist .aw4-awards span {
+  margin-left: auto;
+  color: #5b534c;
+}
+
+.artist .aw4-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--red);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* ---------- Styles ---------- */
+.artist .aw4-styles {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
+  gap: 48px;
+  align-items: center;
+  padding: 110px 48px;
+  overflow: hidden;
+}
+
+.artist .aw4-styles::before {
+  content: "";
+  position: absolute;
+  left: -10%;
+  top: 15%;
+  width: 46%;
+  height: 70%;
+  background: radial-gradient(closest-side, rgba(120, 13, 18, 0.55), transparent);
+  pointer-events: none;
+}
+
+.artist .aw4-styles h2 {
+  font-size: clamp(56px, 6vw, 96px);
+  position: relative;
+}
+
+.artist .aw4-styles h2>span:not(.aw4-dot) {
+  color: var(--red);
+}
+
+.artist .aw4-styles-head {
+  position: relative;
+}
+
+.artist .aw4-style-cards {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.artist .aw4-style-card {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.artist .aw4-style-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.artist .aw4-style-card:hover img {
+  transform: scale(1.08);
+}
+
+.artist .aw4-style-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, rgba(0, 0, 0, 0.78));
+  pointer-events: none;
+}
+
+.artist .aw4-style-card figcaption {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  z-index: 1;
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
+  font-style: italic;
+  font-size: 28px;
+  color: var(--ivory);
+}
+
+/* ---------- Booking ---------- */
+.artist .aw4-contact {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 64px;
+  padding: 110px 48px;
+  background: var(--ink-2);
+  border-top: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.artist .aw4-contact h2 {
+  font-size: clamp(56px, 6vw, 96px);
+}
+
+.artist .aw4-contact h2>span {
+  color: var(--red);
+}
+
+.artist .aw4-details {
+  display: grid;
+  gap: 16px;
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.artist .aw4-details li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  color: var(--ivory);
+}
+
+.artist .aw4-details svg {
+  color: var(--red);
+  flex: none;
+}
+
+.artist .aw4-details a {
+  text-decoration: none;
+}
+
+.artist .aw4-form {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.artist .aw4-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.artist .aw4-field {
+  display: grid;
+  gap: 8px;
+}
+
+.artist .aw4-field span {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.artist .aw4-field input,
+.artist .aw4-field textarea {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--ivory);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.artist .aw4-field textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.artist .aw4-field input:focus,
+.artist .aw4-field textarea:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(215, 25, 32, 0.2);
+}
+
+.artist .aw4-send {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 30px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--red), var(--red-deep));
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.artist .aw4-contact-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 32%;
+  height: 72%;
+  opacity: 0.6;
+}
+
+.artist .aw4-contact-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(to left, #000 40%, transparent);
+  mask-image: linear-gradient(to left, #000 40%, transparent);
+}
+
+/* ---------- Footer ---------- */
+.artist .aw4-footer {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 32px;
+  padding: 40px 48px;
+  border-top: 1px solid var(--line);
+  background: var(--ink);
+}
+
+.artist .aw4-footer-brand span {
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.artist .aw4-footer-brand sup {
+  font-size: 0.5em;
+}
+
+.artist .aw4-footer-brand small {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.artist .aw4-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 30px;
+}
+
+.artist .aw4-footer-social {
+  display: flex;
+  gap: 12px;
+}
+
+.artist .aw4-copy {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1100px) {
+  .artist .aw4-nav {
+    padding: 0 28px;
+  }
+
+  .artist .aw4-links {
+    gap: 22px;
+  }
+
+  .artist .aw4-about {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .artist .aw4-about-stats {
+    grid-column: 1 / -1;
+    padding: 0 48px 90px;
+    border-left: 0;
+  }
+
+  .artist .aw4-hero-copy {
+    padding-left: 64px;
+  }
+}
+
+/* ---------- Mobile and small tablet ---------- */
+@media (max-width: 900px) {
+
+  .artist .aw4-links,
+.artist .aw4-cta {
+    display: none;
+  }
+
+  .artist .aw4-nav {
+    grid-template-columns: 1fr auto;
+  }
+
+  .artist .aw4-menu {
+    display: grid;
+  }
+
+  .artist .aw4-hero {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: auto;
+    padding: 0 0 40px;
+  }
+
+  .artist .aw4-hero-art {
+    position: relative;
+    inset: auto;
+    order: -1;
+    width: 100%;
+    height: 78vh;
+    min-height: 460px;
+  }
+
+  .artist .aw4-hero-img {
+    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+    mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  }
+
+  .artist .aw4-ring {
+    top: 8%;
+    right: -18%;
+    width: 82vw;
+  }
+
+  .artist .aw4-brush {
+    left: -20%;
+    bottom: 8%;
+    width: 90%;
+  }
+
+  .artist .aw4-hero-copy {
+    order: 1;
+    max-width: none;
+    margin-top: -48px;
+    padding: 0 24px;
+  }
+
+  .artist .aw4-title {
+    font-size: clamp(76px, 22vw, 132px);
+  }
+
+  .artist .aw4-actions .aw4-btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .artist .aw4-social {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    order: 2;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .artist .aw4-rail {
+    display: none;
+  }
+
+  .artist .aw4-work {
+    padding-top: 72px;
+  }
+
+  .artist .aw4-work-head {
+    padding: 0 24px 24px;
+  }
+
+  .artist .aw4-track {
+    grid-auto-columns: 74vw;
+  }
+
+  .artist .aw4-about {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .artist .aw4-about-art {
+    height: 62vh;
+  }
+
+  .artist .aw4-about-art img {
+    clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%);
+  }
+
+  .artist .aw4-about-copy {
+    padding: 56px 24px 24px;
+  }
+
+  .artist .aw4-about-stats {
+    padding: 24px 24px 72px;
+  }
+
+  .artist .aw4-styles {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    padding: 80px 24px;
+  }
+
+  .artist .aw4-style-card {
+    aspect-ratio: 3 / 4;
+  }
+
+  .artist .aw4-contact {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    padding: 80px 24px;
+  }
+
+  .artist .aw4-contact-art {
+    width: 42%;
+    height: 40%;
+  }
+
+  .artist .aw4-footer {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    padding: 36px 24px;
+  }
+
+  .artist .aw4-footer nav {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 600px) {
+  .artist .aw4-nav {
+    height: 74px;
+    padding: 0 20px;
+  }
+
+  .artist .aw4-brand span {
+    font-size: 20px;
+  }
+
+  .artist .aw4-overlay nav button {
+    font-size: 38px;
+  }
+
+  .artist .aw4-row {
+    grid-template-columns: 1fr;
+  }
+
+  .artist .aw4-style-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .artist .aw4-style-card {
+    aspect-ratio: 4 / 3;
+  }
+
+  .artist .aw4-stat strong {
+    font-size: 44px;
+  }
+
+  .artist .aw4-contact-art {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .artist :where(.aw4) *,
+.artist :where(.aw4) *::before,
+.artist :where(.aw4) *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+
+/* ---------- Final layout polish ---------- */
+/* Ensure Theme04 fills its available application viewport without side gutters. */
+.artist .aw4 {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.artist .aw4-hero,
+.artist .aw4-work,
+.artist .aw4-about,
+.artist .aw4-styles,
+.artist .aw4-contact,
+.artist .aw4-footer {
+  width: 100%;
+}
+
+/* More balanced image/text rhythm on small screens. */
+@media (max-width: 900px) {
+  .artist .aw4-hero {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .artist .aw4-hero-art {
+    position: relative;
+    inset: auto;
+    order: -1;
+    width: 100%;
+  }
+
+  .artist .aw4-hero-copy {
+    order: 1;
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .artist .aw4-hero-art {
+    height: clamp(360px, 112vw, 500px);
+    margin-bottom: 0;
+  }
+
+  .artist .aw4-hero-copy {
+    margin-top: -28px;
+    padding-inline: 21px;
+  }
+
+  .artist .aw4-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .artist .aw4-actions .aw4-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Prevent horizontal overflow from long headings and form fields. */
+.artist .aw4 .aw4-title,
+.artist .aw4 .aw4-work h2,
+.artist .aw4 .aw4-about h2,
+.artist .aw4 .aw4-styles h2,
+.artist .aw4 .aw4-contact h2 {
+  overflow-wrap: anywhere;
+}
+
+.artist .aw4 .aw4-field,
+.artist .aw4 .aw4-form,
+.artist .aw4 .aw4-work-controls {
+  min-width: 0;
+}
+
+
+/* ---------- HERO VISUAL FIXES ---------- */
+/* Keep the red paint stroke behind the portrait instead of covering the face. */
+.artist .aw4 .aw4-hero-art {
+  isolation: isolate;
+}
+
+.artist .aw4 .aw4-brush {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.artist .aw4 .aw4-hero-img {
+  z-index: 2;
+}
+
+.artist .aw4 .aw4-ring {
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Make the two hero actions read as intentional premium buttons. */
+.artist .aw4 .aw4-actions {
+  align-items: center;
+  gap: 14px;
+}
+
+.artist .aw4 .aw4-actions .aw4-btn {
+  min-height: 52px;
+  padding: 16px 25px;
+  border: 1px solid rgba(241, 232, 219, .36);
+  background: linear-gradient(135deg, #d71920 0%, #780d12 100%);
+  color: #f1e8db;
+  text-decoration: none;
+  line-height: 1;
+}
+
+.artist .aw4 .aw4-actions .aw4-btn-line {
+  border-color: rgba(241, 232, 219, .42);
+  background: rgba(8, 8, 8, .42);
+}
+
+.artist .aw4 .aw4-actions .aw4-btn-line:hover {
+  border-color: #d71920;
+  background: rgba(215, 25, 32, .12);
+}
+
+/* Slightly balance the desktop portrait so it doesn't overwhelm the headline. */
+@media (min-width: 901px) {
+  .artist .aw4 .aw4-hero-art {
+    width: 56%;
+  }
+
+  .artist .aw4 .aw4-hero-img {
+    object-position: center 14%;
+  }
+
+  .artist .aw4 .aw4-brush {
+    left: -11%;
+    bottom: 12%;
+    width: 72%;
+    height: 23%;
+    opacity: .72;
+  }
+
+  .artist .aw4 .aw4-hero-copy {
+    max-width: 55%;
+  }
+}
+
+/* Mobile order: portrait first, then heading, description and buttons. */
+@media (max-width: 900px) {
+  .artist .aw4 .aw4-hero {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .artist .aw4 .aw4-hero-art {
+    order: -1;
+    position: relative;
+    inset: auto;
+    width: 100%;
+  }
+
+  .artist .aw4 .aw4-hero-copy {
+    order: 1;
+    width: 100%;
+  }
+
+  .artist .aw4 .aw4-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .artist .aw4 .aw4-actions .aw4-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+/* Remove the circular hero decoration */
+.artist .aw4 .aw4-ring {
+  display: none !important;
+}
+
+/* Small repairs */
+.artist .aw4 .aw4-kicker { color: #ff5a5f; }
+.artist .aw4 .aw4-about .aw4-kicker { color: var(--red); }
+.artist .aw4 .aw4-about .aw4-btn { color: var(--ivory); }
+.artist .aw4 h2 + .aw4-bio { margin-top: 20px; }
+.artist .aw4 .home-price { margin-bottom: 20px; }
+.artist .aw4 .aw4-nav:not(.is-scrolled) { background: linear-gradient(rgba(0, 0, 0, 0.75), transparent) no-repeat; }
+@media (min-width: 601px) and (max-width: 1100px) {
+  .artist .aw4 .aw4-about-stats { padding-top: 48px; }
+}
+
+/* No photos yet: no empty boxes */
+.artist .aw4 .aw4-about-art:not(:has(img)) { min-height: 0; }
+@media (max-width: 900px) {
+  .artist .aw4 .aw4-about-art:not(:has(img)) { display: none; }
+  .artist .aw4 .aw4-hero-art:not(:has(img)) { height: 250px; min-height: 0; }
+}

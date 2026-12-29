@@ -1,357 +1,268 @@
 import { useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Award, Camera, Clock, IndianRupee, Mail, MapPin, Menu, MessageCircle, PenTool, Phone, Star, X } from "lucide-react";
 
-import "./Theme05.css";
-import type { Photo } from "../../api.ts";
-import type { Artist } from "../../pages/Booking.tsx";
-import { STEPS } from "../../pages/SiteSections.tsx";
+import { rupees } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
-import { Stars } from "../../ui.tsx";
+import { callLink, instagramLink, OpenPhoto, toTop, whatsappLink, type HomeProps } from "../home.tsx";
 import { useMotion } from "../motion.ts";
+import "./Theme05.css";
 
-const MOST_WORK = 10;
-
-/* The first sentence of the bio, if there is no text for the top. */
-function split(bio: string, heroText: string) {
-  if (heroText) return [heroText, bio] as const;
-  const first = /^.{20,220}?[.!?](?=\s|$)/s.exec(bio)?.[0];
-  return first ? [first, bio.slice(first.length).trim()] as const : ["", bio] as const;
-}
-
-/* 05 Modern Studio. A dark blue studio with one lamp on. The photo comes out of
-   the shadow and fills the screen, the work slides past sideways, and the steps
-   stack like cards. All words and photos are the artist's. */
-export default function ModernStudio({ artist, years, map, onPage, onBook, onStyle, onPhoto }: {
-  artist: Artist;
-  years: number;
-  map: string;
-  onPage: (page: string) => void;
-  onBook: () => void;
-  onStyle: (style: string) => void;
-  onPhoto: (photo: Photo) => void;
-}) {
-  const { slug, name, city, photos, styles, reviews, questions, awards, slots, heroTitle, address, hours, instagram, contactPhone, contactEmail, startingPricePaise } = artist;
+/* 05 Modern Studio, by Ahmad. Deep teal-black, ivory type and a bright teal accent.
+   A cream About band, a featured-work strip and a stats bar. Only the artist's
+   text and photos are shown; the design words are fixed. */
+export default function ModernStudio(props: HomeProps) {
+  const { slug, name, city, bio, photos, years, heroTitle, heroText, heroImageId, logoId, aboutPhotoId, contactImageId, styles, awards, contactPhone, contactEmail, address, instagram, hours, startingPricePaise, onBook, onPage, onPhoto } = props;
   const root = useRef<HTMLDivElement>(null);
-  const [isOpen, setOpen] = useState(false);
-  const [lit, setLit] = useState(0); // The style whose photo is shown
-  const work = photos.slice(0, MOST_WORK);
-  const top = slots.hero ?? photos[0]?.id;
-  const portrait = slots.profile ?? photos[1]?.id;
-  const last = slots.contact ?? photos[2]?.id ?? photos[0]?.id;
-  const [words, bio] = split(artist.bio.trim(), artist.heroText.trim());
-  const photoOf = (style: string, index: number) => photos.find((photo) => photo.style === style) ?? photos[index % (photos.length || 1)];
-  const count = (style: string) => photos.filter((photo) => photo.style === style).length;
+  const track = useRef<HTMLDivElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const numbers = [
-    years > 0 && { value: years, end: "+", label: years === 1 ? "year of tattooing" : "years of tattooing" },
-    photos.length > 0 && { value: photos.length, label: photos.length === 1 ? "tattoo to look at" : "tattoos to look at" },
-    reviews.stars && { value: reviews.stars, digits: 1, label: `out of 5, from ${reviews.total} ${reviews.total === 1 ? "review" : "reviews"}` },
-    startingPricePaise && { value: startingPricePaise / 100, start: "₹", label: "is where prices start" },
-  ].filter((item) => !!item) as { value: number; start?: string; end?: string; digits?: number; label: string }[];
-  const written = (value: number, digits = 0) => value.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-
-  const menu = [
-    work.length > 0 && ["work", "My work"],
-    styles.length > 0 && ["services", "Styles"],
-    ["about", "About"],
-    reviews.newest.length > 0 && ["reviews", "Reviews"],
-    ["contact", "Contact"],
-  ].filter((item): item is string[] => Array.isArray(item));
-
-  const scrollTo = useMotion(root, (page) => {
-    const all = (selector: string) => gsap.utils.toArray<HTMLElement>(selector, page);
-    const one = (selector: string) => page.querySelector<HTMLElement>(selector);
-    const wide = window.matchMedia("(min-width: 901px)").matches;
-    const undo: (() => void)[] = [];
-
-    /* The menu leaves when you scroll down and comes back when you scroll up. */
-    ScrollTrigger.create({
-      start: 0,
-      end: "max",
-      onUpdate: ({ direction, scroll }) => one(".ms-nav")!.classList.toggle("is-away", direction > 0 && scroll() > innerHeight / 2),
-    });
-    ScrollTrigger.create({ start: 40, end: "max", toggleClass: { targets: ".ms-nav", className: "is-down" } });
-
-    /* The top: the lamp opens up, the photo fills the screen, the words light up. */
-    if (one(".ms-top--photo")) {
-      const light = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".ms-top", start: "top top", end: "bottom bottom", scrub: true } });
-      light
-        .to(".ms-hello", { yPercent: -35, autoAlpha: 0, duration: 0.3 }, 0)
-        .fromTo(".ms-photo", { scale: 1 }, { scale: wide ? 1.75 : 1.2, duration: 0.55 }, 0)
-        .to(".ms-photo i", { opacity: 0, duration: 0.45 }, 0.05)
-        .to(".ms-dim", { opacity: 0.68, duration: 0.3 }, 0.25);
-      if (one(".ms-say p")) {
-        const { words: each } = new SplitText(".ms-say p", { type: "words" });
-        light.fromTo(each, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.08, stagger: 0.32 / each.length }, 0.4);
-      }
-      light.to({}, { duration: 0.12 });
-      if (wide) {
-        // The photo leans a little towards the mouse.
-        const [x, y] = ["x", "y"].map((side) => gsap.quickTo(".ms-photo img", side, { duration: 1.2, ease: "power3" }));
-        const lean = (event: PointerEvent) => {
-          x!((0.5 - event.clientX / innerWidth) * 26);
-          y!((0.5 - event.clientY / innerHeight) * 18);
-        };
-        page.addEventListener("pointermove", lean);
-        undo.push(() => page.removeEventListener("pointermove", lean));
-      }
-    }
-
-    /* Headings rise out of a line, once the font is there. */
-    for (const heading of all(".ms-rise")) {
-      SplitText.create(heading, {
-        type: "lines",
-        mask: "lines",
-        autoSplit: true,
-        onSplit: ({ lines }) => gsap.from(lines, { yPercent: 105, duration: 1, stagger: 0.1, ease: "power4.out", scrollTrigger: { trigger: heading, start: "top 88%", once: true } }),
-      });
-    }
-    for (const group of all(".ms-in")) {
-      gsap.from(group.children, { y: 34, opacity: 0, duration: 0.9, stagger: 0.09, ease: "power3.out", scrollTrigger: { trigger: group, start: "top 86%", once: true } });
-    }
-
-    /* The work slides past sideways while you scroll down. */
-    const area = one(".ms-work");
-    const row = one(".ms-row");
-    if (area && row) {
-      const far = () => Math.max(0, row.scrollWidth - innerWidth);
-      const setHeight = () => {
-        area.classList.toggle("is-long", far() > 60);
-        area.style.height = far() > 60 ? `${far() + innerHeight}px` : "";
-      };
-      setHeight();
-      ScrollTrigger.addEventListener("refreshInit", setHeight);
-      undo.push(() => {
-        ScrollTrigger.removeEventListener("refreshInit", setHeight);
-        area.classList.remove("is-long");
-        area.style.height = "";
-      });
-      if (far() > 60) {
-        const slide = gsap.to(row, {
-          x: () => -far(),
-          ease: "none",
-          scrollTrigger: {
-            trigger: area,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: true,
-            invalidateOnRefresh: true,
-            onUpdate: ({ progress }) => {
-              gsap.set(".ms-line i", { scaleX: progress });
-              const now = one(".ms-now");
-              if (now) now.textContent = String(Math.min(work.length, 1 + Math.floor(progress * work.length))).padStart(2, "0");
-            },
-          },
-        });
-        for (const photo of all(".ms-row img")) {
-          gsap.fromTo(photo, { xPercent: -7 }, { xPercent: 7, ease: "none", scrollTrigger: { trigger: photo.parentElement, containerAnimation: slide, start: "left right", end: "right left", scrub: true } });
-        }
-        // With the Tab key, the page scrolls to the photo that has the focus.
-        const follow = (event: FocusEvent) => {
-          const item = (event.target as HTMLElement).closest("li");
-          if (!item || !(event.target as HTMLElement).matches(":focus-visible")) return;
-          const middle = item.offsetLeft + item.offsetWidth / 2 - innerWidth / 2;
-          scrollTo(area.getBoundingClientRect().top + scrollY + gsap.utils.clamp(0, far(), middle));
-        };
-        row.addEventListener("focusin", follow);
-        undo.push(() => row.removeEventListener("focusin", follow));
-      }
-    }
-
-    /* Each step slides over the one before, which steps back. */
-    const steps = all(".ms-step");
-    steps.forEach((step, index) => {
-      const next = steps[index + 1];
-      if (next) gsap.to(step.firstElementChild, { scale: 0.93, opacity: 0.35, ease: "none", scrollTrigger: { trigger: next, start: "top 85%", end: "top 25%", scrub: true } });
-    });
-
-    /* Portrait and the last photo open like a door. */
-    for (const frame of all(".ms-open")) {
-      gsap.fromTo(frame, { clipPath: "inset(12% 18% 12% 18% round 28px)" }, { clipPath: "inset(0% 0% 0% 0% round 18px)", ease: "none", scrollTrigger: { trigger: frame, start: "top 92%", end: "top 30%", scrub: true } });
-      gsap.fromTo(frame.querySelector("img"), { yPercent: -7, scale: 1.16 }, { yPercent: 7, scale: 1.16, ease: "none", scrollTrigger: { trigger: frame, start: "top bottom", end: "bottom top", scrub: true } });
-    }
-
-    /* Numbers count up. */
-    for (const item of all("[data-count]")) {
-      const [value, digits] = [Number(item.dataset.count), Number(item.dataset.digits)];
-      const at = { value: 0 };
-      gsap.to(at, {
-        value,
-        duration: 1.5,
-        ease: "power2.out",
-        onUpdate: () => { item.textContent = written(at.value, digits); },
-        scrollTrigger: { trigger: item, start: "top 92%", once: true },
-      });
-      undo.push(() => { item.textContent = written(value, digits); });
-    }
-
-    return () => undo.forEach((step) => step());
-  }, artist);
+  const sections = [
+    { id: "home", label: "Home" },
+    ...(photos.length > 0 ? [{ id: "work", label: "My Work" }] : []),
+    { id: "about", label: "About" },
+    { id: "contact", label: "Contact" },
+  ];
+  const work = photos.slice(0, 10);
+  const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
+  const aboutPhoto = aboutPhotoId ?? photos[1]?.id ?? photos[0]?.id ?? null;
+  const studioPhoto = contactImageId ?? photos[2]?.id ?? photos[0]?.id ?? null;
+  const shownAwards = awards.filter((award) => award.title.trim() !== "");
+  const whatsapp = whatsappLink(contactPhone);
+  const title = heroTitle.trim() || name;
+  const titleWords = title.split(" ").filter(Boolean);
+  const secondTitleLine = titleWords.slice(1).join(" ");
 
   function go(id: string) {
-    setOpen(false);
-    const section = document.getElementById(`sec-${id}`);
-    if (section) scrollTo(section);
+    const target = document.getElementById(`sec-${id}`);
+    if (!target) return;
+    setMenuOpen(false);
+    scrollTo(target);
   }
-  const book = () => {
-    setOpen(false);
-    const form = document.getElementById("booking");
-    if (form) scrollTo(form);
-    else onBook();
-  };
+
+  function slide(direction: number) {
+    track.current?.scrollBy({ left: direction * 320, behavior: "smooth" });
+  }
+
+  const scrollTo = useMotion(root, (page) => {
+
+    gsap.timeline({ defaults: { ease: "power3.out" } })
+      .from(".aw5-nav", { y: -24, opacity: 0, duration: 0.8 })
+      .from(".aw5-eyebrow", { y: 18, opacity: 0, duration: 0.7 }, "-=0.3")
+      .from(".aw5-title span", { y: "100%", opacity: 0, duration: 1.1, stagger: 0.14 }, "-=0.4")
+      .from(".aw5-lead, .aw5-actions > *", { y: 22, opacity: 0, duration: 0.8, stagger: 0.1 }, "-=0.6");
+
+    gsap.fromTo(".aw5-hero-img", { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.5, ease: "power4.inOut" });
+    gsap.to(".aw5-hero-img", {
+      yPercent: 8,
+      ease: "none",
+      scrollTrigger: { trigger: ".aw5-hero", start: "top top", end: "bottom top", scrub: true },
+    });
+
+    gsap.utils.toArray<HTMLElement>(".aw5-reveal").forEach((node) => {
+      gsap.from(node, {
+        y: 40,
+        opacity: 0,
+        duration: 0.9,
+        ease: "power3.out",
+        scrollTrigger: { trigger: node, start: "top 85%", once: true },
+      });
+    });
+
+    gsap.utils.toArray<HTMLElement>(".aw5-tile").forEach((tile, index) => {
+      gsap.fromTo(tile, { clipPath: "inset(100% 0% 0% 0%)" }, {
+        clipPath: "inset(0% 0% 0% 0%)",
+        duration: 1,
+        delay: index * 0.08,
+        ease: "power4.out",
+        scrollTrigger: { trigger: ".aw5-track", start: "top 85%", once: true },
+      });
+    });
+
+    gsap.utils.toArray<HTMLElement>(".aw5-count").forEach((node) => {
+      const to = Number(node.dataset.to ?? 0);
+      const counter = { value: 0 };
+      gsap.to(counter, {
+        value: to,
+        duration: 1.5,
+        ease: "power2.out",
+        scrollTrigger: { trigger: node, start: "top 90%", once: true },
+        onUpdate: () => {
+          node.textContent = String(Math.round(counter.value));
+        },
+      });
+    });
+
+    ScrollTrigger.create({
+      start: 40,
+      onToggle: (self) => page.querySelector(".aw5-nav")?.classList.toggle("is-scrolled", self.isActive),
+    });
+  }, slug);
+
 
   return (
-    <div className="ms" ref={root}>
-      <header className={`ms-nav ${isOpen ? "is-open" : ""}`}>
-        <button type="button" className="ms-brand" onClick={() => { setOpen(false); scrollTo(0); }}>
-          {slots.logo ? <img src={photoUrl(slug, slots.logo, "large")} alt={name} /> : name}
+    <div className="aw5" ref={root}>
+      <header className="aw5-nav">
+        <button type="button" className="aw5-brand" onClick={() => go("home")}>
+          {logoId ? <img src={photoUrl(slug, logoId, "large")} alt={name} /> : (
+            <>
+              <span>{name}</span>
+              <small>Tattoo atelier</small>
+            </>
+          )}
         </button>
-        <nav aria-label="Sections">
-          {menu.map(([id, label]) => <button key={id} type="button" onClick={() => go(id!)}>{label}</button>)}
-          <button type="button" className="ms-button" onClick={book}>Book a session</button>
+
+        <nav className="aw5-links" aria-label="Sections">
+          {sections.map((item) => (
+            <button key={item.id} type="button" onClick={() => go(item.id)}>{item.label}</button>
+          ))}
         </nav>
-        <button type="button" className="ms-button ms-nav-book" onClick={book}>Book a session</button>
-        <button type="button" className="ms-burger" aria-label="Menu" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
-          {isOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+
+        <button type="button" className="aw5-cta" onClick={onBook}>
+          Book session <ArrowUpRight size={15} aria-hidden="true" />
+        </button>
+
+        <button type="button" className="aw5-menu" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </header>
 
-      <section className={`ms-top ${top ? "ms-top--photo" : ""}`} id="sec-home">
-        <div className="ms-stage">
-          {top && <div className="ms-photo"><img src={photoUrl(slug, top, "large")} alt="" fetchPriority="high" /><i /></div>}
-          <div className="ms-dim" />
-          <div className="ms-hello">
-            <h1>
-              <span><b>{heroTitle.trim() || name}</b></span>
-              <span><small>{heroTitle.trim() ? name : `Tattoo artist in ${city}`}</small></span>
-            </h1>
-            {styles.length > 0 && <p>{styles.slice(0, 4).join(", ")}</p>}
-            <div>
-              <button type="button" className="ms-button" onClick={book}>Book a session</button>
-              {work.length > 0 && <button type="button" className="ms-link" onClick={() => go("work")}>See my work</button>}
-            </div>
+      <div className={`aw5-overlay ${menuOpen ? "is-open" : ""}`} inert={!menuOpen}>
+        <nav>
+          {sections.map((item) => (
+            <button key={item.id} type="button" onClick={() => go(item.id)}>{item.label}</button>
+          ))}
+          <button type="button" className="aw5-overlay-book" onClick={() => { setMenuOpen(false); onBook(); }}>Book session</button>
+        </nav>
+      </div>
+
+      <section className="aw5-hero" id="sec-home">
+        <div className="aw5-social">
+          {instagram.trim() && <a href={instagramLink(instagram)} target="_blank" rel="noreferrer" aria-label="Instagram"><Camera size={18} /></a>}
+          {whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={18} /></a>}
+          {contactEmail.trim() && <a href={`mailto:${contactEmail}`} aria-label="Email"><Mail size={18} /></a>}
+        </div>
+
+        <div className="aw5-hero-copy">
+          <p className="aw5-eyebrow">Tattoo atelier{city ? ` • ${city}` : ""}</p>
+          <h1 className="aw5-title">
+            <span className="aw5-l1">{titleWords[0]}</span>
+            <span className="aw5-l2">{secondTitleLine}<em className="aw5-dot">.</em></span>
+          </h1>
+          <p className="aw5-lead">{heroText.trim() || "Bespoke tattoos for modern souls."}</p>
+          <div className="aw5-actions">
+            <button type="button" className="aw5-btn" onClick={onBook}>Book session <ArrowRight size={16} aria-hidden="true" /></button>
+            {photos.length > 0 && <button type="button" className="aw5-btn aw5-btn-line" onClick={() => go("work")}>View my work</button>}
           </div>
-          {words && <div className="ms-say"><p>{words}</p></div>}
+        </div>
+
+        <div className="aw5-hero-art" aria-hidden="true">
+          <div className="aw5-halo" />
+          {heroPhoto && <img className="aw5-hero-img" src={photoUrl(slug, heroPhoto, "large")} alt={name} />}
+        </div>
+
+        <div className="aw5-rail" aria-label="Sections">
+          {sections.map((item, index) => (
+            <button key={item.id} type="button" className={index === 0 ? "is-active" : ""} onClick={() => go(item.id)}>
+              {String(index + 1).padStart(2, "0")}
+            </button>
+          ))}
         </div>
       </section>
 
-      {work.length > 0 && (
-        <section className="ms-work" id="sec-work">
-          <div className="ms-pin">
-            <header>
-              <h2>My work</h2>
-              <p className="ms-count" aria-hidden="true"><span className="ms-now">01</span><span className="ms-line"><i /></span>{String(work.length).padStart(2, "0")}</p>
-              <button type="button" className="ms-link" onClick={() => onPage("work")}>See all {photos.length > 1 && photos.length} <ArrowUpRight size={17} aria-hidden="true" /></button>
-            </header>
-            <ul className="ms-row">
+      <section className="aw5-stats" aria-label="Studio at a glance">
+        {photos.length > 0 && <div className="aw5-stat"><Award size={29} aria-hidden="true" /><div><strong>{photos.length}</strong><small>{photos.length === 1 ? "Tattoo here" : "Tattoos here"}</small></div></div>}
+        {years > 0 && <div className="aw5-stat"><PenTool size={29} aria-hidden="true" /><div><strong>{years}+</strong><small>Years of craft</small></div></div>}
+        {styles.length > 0 && <div className="aw5-stat"><Star size={29} aria-hidden="true" /><div><strong>{styles.length}</strong><small>{styles.length === 1 ? "Style" : "Styles"}</small></div></div>}
+        {startingPricePaise && <div className="aw5-stat"><IndianRupee size={29} aria-hidden="true" /><div><strong>{rupees(startingPricePaise)}</strong><small>Starting price</small></div></div>}
+      </section>
+
+      {photos.length > 0 && (
+        <section className="aw5-work" id="sec-work">
+          <div className="aw5-work-head aw5-reveal">
+            <p className="aw5-kicker">Selected works</p>
+            <h2>Featured<br />Tattoos<span className="aw5-dot">.</span></h2>
+            <p className="aw5-bio">A curated collection of our finest work across styles.</p>
+            <button type="button" className="aw5-link" onClick={() => onPage("work")}>Explore all <ArrowRight size={15} aria-hidden="true" /></button>
+          </div>
+          <div className="aw5-track-wrap">
+            <div className="aw5-track" ref={track}>
               {work.map((photo) => (
-                <li key={photo.id}>
-                  <button type="button" onClick={() => onPhoto(photo)}>
-                    <span><img src={photoUrl(slug, photo.id, "large")} alt={photo.title || `Tattoo by ${name}`} loading="lazy" /></span>
-                    {(photo.title || photo.style) && <em>{photo.title || photo.style}</em>}
-                  </button>
-                </li>
+                <figure key={photo.id} className="aw5-tile">
+                  <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo artwork"} loading="lazy" /><OpenPhoto photo={photo} onPhoto={onPhoto} />
+                </figure>
               ))}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      {styles.length > 0 && (
-        <section className="ms-part ms-styles" id="sec-services">
-          <div>
-            <h2 className="ms-rise">What I tattoo</h2>
-            <ul className="ms-in">
-              {styles.map((style, index) => (
-                <li key={style} className={lit === index ? "is-lit" : ""}>
-                  <button type="button" onPointerEnter={() => setLit(index)} onFocus={() => setLit(index)} onClick={() => (count(style) ? onStyle(style) : book())}>
-                    <strong>{style}</strong>
-                    <small>{count(style) ? `${count(style)} ${count(style) === 1 ? "photo" : "photos"}` : "Ask me about it"}</small>
-                    <ArrowUpRight size={20} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {photos.length > 0 && (
-            <div className="ms-lamp" aria-hidden="true">
-              {styles.map((style, index) => <img key={style} className={lit === index ? "is-lit" : ""} src={photoUrl(slug, photoOf(style, index)!.id, "large")} alt="" loading="lazy" />)}
             </div>
-          )}
+            <div className="aw5-arrows">
+              <button type="button" aria-label="Previous" onClick={() => slide(-1)}><ArrowLeft size={18} /></button>
+              <button type="button" aria-label="Next" onClick={() => slide(1)}><ArrowRight size={18} /></button>
+            </div>
+          </div>
         </section>
       )}
 
-      <section className="ms-part ms-about" id="sec-about">
-        {portrait && <div className="ms-open"><img src={photoUrl(slug, portrait, "large")} alt="" loading="lazy" /></div>}
-        <div>
-          <h2 className="ms-rise">About me</h2>
-          <div className="ms-in">
-            <p>{bio || `I’m ${name}, a tattoo artist in ${city}. Send me your idea and we’ll talk about it.`}</p>
-            {awards.length > 0 && <ul className="ms-awards">{awards.map(({ title, year }) => <li key={title + year}>{title} <small>{year}</small></li>)}</ul>}
-            <button type="button" className="ms-link" onClick={() => onPage("about")}>More about me <ArrowUpRight size={17} aria-hidden="true" /></button>
-          </div>
+      <section className="aw5-about" id="sec-about">
+        <div className="aw5-about-art">
+          {aboutPhoto && <img src={photoUrl(slug, aboutPhoto, "large")} alt={`${name} at work`} loading="lazy" />}
         </div>
-        {numbers.length > 1 && (
-          <dl className="ms-numbers ms-in">
-            {numbers.map(({ value, start, end, digits = 0, label }) => (
-              <div key={label}><dt>{label}</dt><dd>{start}<span data-count={value} data-digits={digits}>{written(value, digits)}</span>{end}</dd></div>
-            ))}
-          </dl>
+        <div className="aw5-about-copy aw5-reveal">
+          <p className="aw5-kicker">About the studio</p>
+          <h2>The<br />Studio<span className="aw5-dot">.</span></h2>
+          <p className="aw5-bio">{bio}</p>
+          <button type="button" className="aw5-btn aw5-btn-dark" onClick={() => onPage("about")}>Learn more <ArrowRight size={16} aria-hidden="true" /></button>
+          {shownAwards.length > 0 && (
+            <ul className="aw5-awards">
+              {shownAwards.map((award, index) => (
+                <li key={`${award.title}-${index}`}><Award size={18} aria-hidden="true" /><strong>{award.title}</strong>{award.year && <span>{award.year}</span>}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {studioPhoto && (
+          <div className="aw5-studio-art">
+            <img src={photoUrl(slug, studioPhoto, "large")} alt="" loading="lazy" />
+          </div>
         )}
       </section>
 
-      <section className="ms-part ms-steps">
-        <h2 className="ms-rise">From idea to tattoo</h2>
-        <ol>
-          {STEPS.map(([title, text], index) => (
-            <li key={title} className="ms-step" style={{ ["--at" as string]: index }}><div><strong>{title}</strong><p>{text}</p></div></li>
-          ))}
-        </ol>
-      </section>
-
-      {reviews.newest.length > 0 && (
-        <section className="ms-part ms-reviews" id="sec-reviews">
-          <header>
-            <h2 className="ms-rise">What clients say</h2>
-            {reviews.total > 3 && <button type="button" className="ms-link" onClick={() => onPage("reviews")}>All {reviews.total} reviews <ArrowUpRight size={17} aria-hidden="true" /></button>}
-          </header>
-          <ul className="ms-in">
-            {reviews.newest.slice(0, 3).map((review) => (
-              <li key={review.id}><Stars value={review.stars} />{review.text && <p>{review.text}</p>}<strong>{review.name}</strong></li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {questions.length > 0 && (
-        <section className="ms-part ms-questions">
-          <h2 className="ms-rise">Good questions</h2>
-          <div className="ms-in">
-            {questions.map(({ question, answer }) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
-          </div>
-        </section>
-      )}
-
-      <section className="ms-part ms-contact" id="sec-contact">
-        {last && <div className="ms-open"><img src={photoUrl(slug, last, "large")} alt="" loading="lazy" /></div>}
-        <div>
-          <h2 className="ms-rise">Have a tattoo in mind?</h2>
-          <div className="ms-in">
-            <p>Send me your idea. It takes about two minutes, and you don’t need an account.</p>
-            <button type="button" className="ms-button" onClick={book}>Request a tattoo</button>
-            <dl>
-              <div><dt>Studio</dt><dd>{address ? <a href={map} target="_blank" rel="noopener noreferrer">{address}, {city}</a> : city}</dd></div>
-              {hours && <div><dt>Open</dt><dd>{hours}</dd></div>}
-              {contactPhone && <div><dt>Call</dt><dd><a href={`tel:${contactPhone.replace(/[^+0-9]/g, "")}`}>{contactPhone}</a></dd></div>}
-              {contactEmail && <div><dt>Email</dt><dd><a href={`mailto:${contactEmail}`}>{contactEmail}</a></dd></div>}
-              {instagram && <div><dt>Instagram</dt><dd><a href={`https://www.instagram.com/${encodeURIComponent(instagram)}/`} target="_blank" rel="noopener noreferrer">@{instagram}</a></dd></div>}
-            </dl>
-          </div>
+      <section className="aw5-contact" id="sec-contact">
+        <div className="aw5-contact-copy aw5-reveal">
+          <h2>Book Your<br />Session<span className="aw5-dot">.</span></h2>
+          <p className="aw5-bio">Let’s create something timeless together.</p>
+        </div>
+        <ul className="aw5-details aw5-reveal">
+          {(address.trim() || city) && <li><MapPin size={20} aria-hidden="true" />{address.trim() || city}</li>}
+          {contactEmail.trim() && <li><Mail size={20} aria-hidden="true" /><a href={`mailto:${contactEmail}`}>{contactEmail}</a></li>}
+          {contactPhone.trim() && <li><Phone size={20} aria-hidden="true" /><a href={callLink(contactPhone)}>{contactPhone}</a></li>}
+          {hours.trim() && <li><Clock size={20} aria-hidden="true" />{hours}</li>}
+        </ul>
+        <div className="aw5-contact-cta aw5-reveal">
+          <button type="button" className="aw5-btn" onClick={onBook}>Book session <ArrowUpRight size={16} aria-hidden="true" /></button>
         </div>
       </section>
+    </div>
+  );
+}
+
+/* Below the request form. */
+export function ModernStudioEnd(props: HomeProps) {
+  const { name, onPage, onBook } = props;
+  return (
+    <div className="aw5 home-end">
+      <footer className="aw5-footer">
+        <div className="aw5-footer-brand">
+          <span>{name}</span>
+          <small>Tattoo atelier</small>
+        </div>
+        <nav aria-label="Footer">
+          <button type="button" onClick={toTop}>Home</button>
+          {props.photos.length > 0 && <button type="button" onClick={() => onPage("work")}>My work</button>}
+          <button type="button" onClick={() => onPage("about")}>About</button>
+          <button type="button" onClick={onBook}>Book session</button>
+        </nav>
+        <p className="aw5-copy">© {new Date().getFullYear()} {name}. All rights reserved.</p>
+      </footer>
     </div>
   );
 }

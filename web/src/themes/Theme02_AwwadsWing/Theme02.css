@@ -1,71 +1,1067 @@
-/* THEME 02 · AWWADS WING · page styles (cream and maroon). */
-.artist .aw { background: #f6f1e7; color: #2a2320; font-family: Georgia, "Times New Roman", serif; min-height: 100vh; }
-.artist .aw h1, .artist .aw h2 { font-family: inherit; font-weight: 500; color: #2a2320; margin: 0; line-height: 1.05; }
-.artist .aw :where(p) { margin: 0; line-height: 1.7; color: #5b4f47; }
-.artist .aw-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px 4vw; background: rgba(246, 241, 231, .88); backdrop-filter: blur(8px); transition: box-shadow .4s ease; }
-.artist .aw-nav.is-scrolled { box-shadow: 0 1px 0 rgba(107, 29, 29, .15); }
-.artist .aw-brand { background: none; border: 0; padding: 0; font: inherit; font-size: 22px; letter-spacing: .14em; text-transform: uppercase; color: #6b1d1d; cursor: pointer; }
-.artist .aw-brand img { display: block; height: 44px; width: auto; max-width: 180px; object-fit: contain; }
-.artist .aw-links { display: flex; gap: 26px; }
-.artist .aw-links button { background: none; border: 0; border-bottom: 1px solid transparent; padding: 6px 0; font: inherit; font-size: 15px; letter-spacing: .08em; color: #2a2320; cursor: pointer; }
-.artist .aw-links button:hover { border-bottom-color: #6b1d1d; color: #6b1d1d; }
-.artist .aw-btn, .artist .aw-cta { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; background: #6b1d1d; color: #f6f1e7; border: 1px solid #6b1d1d; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
-.artist .aw-cta { background: transparent; color: #6b1d1d; }
-.artist .aw-kicker { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: #6b1d1d; margin-bottom: 16px; }
-.artist .aw-hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; min-height: 100vh; padding: 130px 4vw 80px; overflow: hidden; }
-.artist .aw-hero h1 { font-size: clamp(56px, 7.5vw, 120px); }
-.artist .aw-styles { margin-top: 18px; font-style: italic; color: #6b1d1d; font-size: 20px; }
-.artist[data-look] .aw-price { margin-top: 18px; color: #2a2320; font-size: 19px; }
-.artist .aw-price strong { font-weight: 700; }
-.artist .aw--more { min-height: 0; margin-top: clamp(48px, 6vw, 88px); }
-.artist .aw-lead { margin-top: 18px; max-width: 520px; font-size: 19px; }
-.artist .aw-actions { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-top: 34px; }
-.artist .aw-link { background: none; border: 0; border-bottom: 1px solid #6b1d1d; padding: 4px 0; color: #6b1d1d; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
-.artist .aw-hero-art { height: min(78vh, 720px); }
-.artist .aw-hero-img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 220px 220px 4px 4px; }
-.artist .aw-block { padding: 110px 4vw; }
-.artist .aw-head { margin-bottom: 48px; }
-.artist .aw-block h2 { font-size: clamp(40px, 4.8vw, 72px); }
-.artist .aw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.artist .aw-tile { margin: 0; overflow: hidden; background: #ece4d4; aspect-ratio: 4 / 5; }
-.artist .aw-tile img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s ease; }
-.artist .aw-tile:hover img { transform: scale(1.05); }
-.artist .aw-about { display: grid; grid-template-columns: .9fr 1.1fr; gap: 64px; align-items: center; background: #efe7d7; }
-.artist .aw-portrait { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; }
-.artist .aw-bio { margin-top: 22px; max-width: 560px; font-size: 19px; }
-.artist .aw-years { margin-top: 18px; color: #6b1d1d; font-style: italic; font-size: 20px; }
-.artist .aw-awards ul { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 40px; list-style: none; padding: 0; }
-.artist .aw-awards li { display: grid; gap: 8px; padding: 28px 18px; border-top: 1px solid rgba(107, 29, 29, .25); }
-.artist .aw-awards li strong { font-size: 22px; font-weight: 500; }
-.artist .aw-awards li span { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 13px; letter-spacing: .2em; color: #6b1d1d; }
-.artist .aw-contact { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; background: #6b1d1d; }
-.artist .aw-contact .aw-kicker, .artist .aw-contact h2 { color: #f6f1e7; }
-.artist .aw-contact p { color: #e9dccb; }
-.artist .aw-contact-img { display: block; width: 100%; max-height: 560px; object-fit: cover; border-radius: 4px; }
-.artist .aw-details { list-style: none; padding: 0; margin: 26px 0 32px; display: grid; gap: 14px; }
-.artist .aw-details li { display: flex; align-items: center; gap: 12px; font-size: 18px; color: #f6f1e7; }
-.artist .aw-details a { color: inherit; text-decoration: none; }
-.artist .aw-contact .aw-btn { background: #f6f1e7; color: #6b1d1d; border-color: #f6f1e7; }
-@media (max-width: 900px) {
-  .artist .aw-links { display: none; }
-  .artist .aw-hero, .artist .aw-about, .artist .aw-contact { grid-template-columns: 1fr; }
-  .artist .aw-hero { padding-top: 110px; }
-  .artist .aw-grid { grid-template-columns: repeat(2, 1fr); }
-  .artist .aw-awards ul { grid-template-columns: 1fr; }
-  .artist .aw-block { padding: 80px 20px; }
-}
-.artist .aw-burger { display: none; }
-.artist .aw-tile button, .artist .dl-work-row li button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
-.artist .home-top { position: absolute; inset: 0 0 auto; height: 80vh; pointer-events: none; }
-@media (max-width: 900px) {
-  .artist .aw-burger { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; border: 0; background: none; color: #6b1d1d; }
-  .artist .aw-links.is-open { display: grid; position: absolute; inset: 100% 0 auto; gap: 0; padding: 8px 20px 18px; background: #f6f1e7; border-top: 1px solid rgba(107, 29, 29, .15); }
-  .artist .aw-links.is-open button { min-height: 48px; text-align: left; border-bottom: 1px solid rgba(107, 29, 29, .15); }
-  .artist .aw-nav .aw-cta { display: none; }
+ /* ========================================
+   THEME 02 — AWWWARDS WING
+======================================== */
+
+.artist .aw {
+  --aw-red: #c8102e;
+  --aw-black: #0b0b0b;
+  --aw-cream: #f3efe8;
+
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  background: var(--aw-cream);
+  color: var(--aw-black);
+  font-family: "DM Sans Variable", Arial, sans-serif;
 }
 
-.artist :is(.aw, .dl) { margin-inline: calc(-1 * var(--side)); width: auto; }
-.artist[data-look][data-page] .aw-contact h2 { color: #f6f1e7; }
-.artist[data-look][data-page] .aw-hero h1 { overflow-wrap: break-word; text-wrap: balance; }
-.artist .aw-brand { text-align: left; }
-@media (max-width: 400px) { .artist .aw-brand { font-size: 17px; letter-spacing: .08em; } }
+.artist :where(.aw) *,
+.artist :where(.aw) *::before,
+.artist :where(.aw) *::after {
+  box-sizing: border-box;
+}
+
+.artist :where(.aw) button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.artist :where(.aw) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.artist :where(.aw) h1,
+.artist :where(.aw) h2 {
+  margin: 0;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: .86;
+  letter-spacing: -.035em;
+}
+
+.artist :where(.aw) h1 span,
+.artist :where(.aw) h2 span {
+  color: var(--aw-red);
+  font-family: "Playfair Display Variable", Georgia, serif;
+  font-style: italic;
+  text-transform: none;
+}
+
+.artist :where(.aw) p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.artist .aw-kicker {
+  margin-bottom: 22px;
+  color: var(--aw-red);
+  font-size: 11px;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+
+
+/* ========================================
+   NAVIGATION
+======================================== */
+
+.artist .aw-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 30px;
+
+  padding: 18px 7vw;
+
+  background: rgba(243, 239, 232, .94);
+  backdrop-filter: blur(15px);
+
+  transition: .4s ease;
+}
+
+.artist .aw-nav.is-scrolled {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .12);
+}
+
+.artist .aw-brand {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--aw-black);
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 32px;
+  text-transform: uppercase;
+}
+
+.artist .aw-brand img {
+  display: block;
+  height: 44px;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.artist .aw-links {
+  display: flex;
+  gap: 42px;
+  align-items: center;
+}
+
+.artist .aw-links button {
+  position: relative;
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  color: var(--aw-black);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.artist .aw-links button::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--aw-red);
+  transition: width .3s ease;
+}
+
+.artist .aw-links button:hover::after {
+  width: 100%;
+}
+
+.artist .aw-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 23px;
+  border: 1px solid var(--aw-black);
+  background: transparent;
+  color: var(--aw-black);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  transition: .3s ease;
+}
+
+.artist .aw-cta:hover {
+  background: var(--aw-black);
+  color: var(--aw-cream);
+}
+
+.artist .aw-menu {
+  display: none;
+  border: 0;
+  background: none;
+  color: var(--aw-black);
+}
+
+
+/* ========================================
+   BUTTONS
+======================================== */
+
+.artist .aw-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+
+  padding: 17px 25px;
+
+  border: 1px solid var(--aw-black);
+  background: var(--aw-black);
+  color: var(--aw-cream) !important;
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+
+  transition: .35s ease;
+}
+
+.artist .aw-btn:hover {
+  transform: translateY(-3px);
+  border-color: var(--aw-red);
+  background: var(--aw-red);
+}
+
+.artist .aw-btn-line {
+  background: transparent;
+  color: var(--aw-black) !important;
+}
+
+.artist .aw-btn-line:hover {
+  background: var(--aw-black);
+  color: var(--aw-cream) !important;
+}
+
+
+/* ========================================
+   HERO — LARGE CINEMATIC IMAGE
+======================================== */
+
+.artist .aw-hero {
+  position: relative;
+
+  min-height: 100vh;
+
+  display: grid;
+  grid-template-columns: .85fr 1.15fr;
+  align-items: center;
+
+  gap: 15px;
+
+  padding: 125px 5vw 65px 10vw;
+
+  overflow: hidden;
+  background: var(--aw-cream);
+}
+
+.artist .aw-hero-copy {
+  position: relative;
+  z-index: 5;
+  max-width: 590px;
+}
+
+.artist .aw-hero h1 {
+  font-size: clamp(95px, 11vw, 175px);
+  line-height: .80;
+}
+
+.artist .aw-lead {
+  max-width: 440px;
+  margin-top: 28px;
+  font-family: "Playfair Display Variable", Georgia, serif;
+  font-size: clamp(23px, 2.4vw, 34px);
+  font-style: italic;
+  line-height: 1.2 !important;
+}
+
+.artist .aw-red-line {
+  width: 220px;
+  height: 4px;
+  margin-top: 23px;
+  background: var(--aw-red);
+  transform: rotate(-2deg);
+}
+
+.artist .aw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 38px;
+}
+
+
+/* LARGE IMAGE FRAME */
+
+.artist .aw-hero-art {
+  position: relative;
+  width: 120%;
+  height: min(95vh, 900px);
+  min-height: 620px;
+  margin-left: -8%;
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+
+  overflow: visible;
+}
+
+
+/* LARGE RED CIRCLE */
+
+.artist .aw-disc {
+  position: absolute;
+
+  width: min(96%, 800px);
+  aspect-ratio: 1;
+
+  top: 47%;
+  left: 50%;
+  right: auto;
+
+  transform: translate(-50%, -50%);
+
+  background: var(--aw-red);
+  border-radius: 50%;
+}
+
+
+/* LARGE ARTIST PORTRAIT */
+
+.artist .aw-hero-img {
+  position: absolute;
+  z-index: 2;
+
+  width: 115%;
+  height: 110%;
+
+  bottom: 0;
+  left: 50%;
+  right: auto;
+
+  transform: translateX(-50%);
+
+  object-fit: contain;
+  object-position: center bottom;
+
+  mix-blend-mode: normal;
+  filter: none;
+}
+
+.artist .aw-hero-text {
+  position: absolute;
+  z-index: 4;
+  top: 25%;
+  right: -5px;
+
+  writing-mode: vertical-rl;
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .3em;
+}
+
+
+/* SIDE NAVIGATION */
+
+.artist .aw-rail {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 3vw;
+  transform: translateY(-50%);
+
+  display: grid;
+  gap: 22px;
+}
+
+.artist .aw-rail button {
+  padding: 0 0 0 12px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: none;
+  color: var(--aw-black);
+  font-size: 12px;
+  text-align: left;
+}
+
+.artist .aw-rail button:first-child {
+  border-left-color: var(--aw-red);
+  color: var(--aw-red);
+}
+
+
+/* SOCIAL */
+
+.artist .aw-social {
+  position: absolute;
+  z-index: 5;
+  bottom: 35px;
+  left: 3vw;
+  display: grid;
+  gap: 14px;
+}
+
+.artist .aw-social a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--aw-black);
+  border-radius: 50%;
+  transition: .3s ease;
+}
+
+.artist .aw-social a:hover {
+  background: var(--aw-black);
+  color: var(--aw-cream);
+}
+
+.artist .aw-scroll {
+  position: absolute;
+  right: 4vw;
+  bottom: 35px;
+  border: 0;
+  background: none;
+  color: var(--aw-black);
+  font-size: 11px;
+  letter-spacing: .25em;
+  text-transform: uppercase;
+}
+
+
+/* ========================================
+   GENERAL SECTIONS
+======================================== */
+
+.artist .aw-block {
+  position: relative;
+  padding: 120px 7vw;
+}
+
+.artist .aw-brush {
+  position: absolute;
+  z-index: 2;
+  top: -79px;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 80px;
+  fill: var(--aw-black);
+}
+
+
+/* ========================================
+   MY WORK
+======================================== */
+
+.artist .aw-work {
+  padding-top: 125px;
+  background: var(--aw-black);
+  color: var(--aw-cream);
+}
+
+.artist .aw-work h2 {
+  font-size: clamp(90px, 11vw, 160px);
+  color: var(--aw-cream);
+}
+
+.artist .aw-work-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 40px;
+}
+
+.artist .aw-work .aw-bio {
+  max-width: 380px;
+  padding-bottom: 10px;
+  color: #d7d1c7;
+  font-size: 15px;
+}
+
+.artist .aw-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin: 45px 0 35px;
+}
+
+.artist .aw-tabs button {
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  background: none;
+  color: #d7d1c7;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  transition: .3s ease;
+}
+
+.artist .aw-tabs button:hover,
+.artist .aw-tabs button[aria-pressed="true"] {
+  border-color: var(--aw-red);
+  color: var(--aw-red);
+}
+
+.artist .aw-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(190px, 19vw);
+  gap: 14px;
+
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 8px;
+}
+
+.artist .aw-track::-webkit-scrollbar {
+  display: none;
+}
+
+.artist .aw-tile {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #222;
+  scroll-snap-align: start;
+}
+
+.artist .aw-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .8s ease, filter .5s ease;
+}
+
+.artist .aw-tile:hover img {
+  transform: scale(1.07);
+  filter: brightness(.7);
+}
+
+.artist .aw-tile figcaption {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  color: white;
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: .35s ease;
+}
+
+.artist .aw-tile:hover figcaption {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.artist .aw-arrows {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.artist .aw-arrows button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--aw-cream);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--aw-cream);
+  transition: .3s ease;
+}
+
+.artist .aw-arrows button:hover {
+  background: var(--aw-cream);
+  color: var(--aw-black);
+}
+
+.artist .aw-arrows button.is-red {
+  background: var(--aw-red);
+  border-color: var(--aw-red);
+}
+
+
+/* ========================================
+   ABOUT
+======================================== */
+
+.artist .aw-about {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 70px;
+  background: var(--aw-cream);
+  color: var(--aw-black);
+}
+
+.artist .aw-about h2 {
+  font-size: clamp(80px, 10vw, 145px);
+}
+
+.artist .aw-about .aw-bio {
+  max-width: 540px;
+  margin-top: 28px;
+  color: #3a3530;
+  font-size: 16px;
+}
+
+.artist .aw-years {
+  margin-top: 18px;
+  color: var(--aw-red);
+  font-family: "Playfair Display Variable", Georgia, serif;
+  font-size: 21px;
+  font-style: italic;
+}
+
+.artist .aw-features {
+  display: grid;
+  gap: 26px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.artist .aw-features li {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.artist .aw-features svg {
+  flex: none;
+}
+
+.artist .aw-awards {
+  display: grid;
+  gap: 12px;
+  margin: 38px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.artist .aw-awards li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(0, 0, 0, .15);
+  font-size: 13px;
+}
+
+.artist .aw-awards li span {
+  color: var(--aw-red);
+}
+
+.artist .aw-about-art {
+  position: relative;
+}
+
+.artist .aw-about-art img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.artist .aw-about-stamp {
+  position: absolute;
+  right: -20px;
+  bottom: 35px;
+  padding: 17px 24px;
+  background: var(--aw-red);
+  color: white;
+  font-size: 11px;
+  letter-spacing: .2em;
+  transform: rotate(-5deg);
+}
+
+
+/* ========================================
+   CONTACT
+======================================== */
+
+.artist .aw-contact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 60px;
+
+  padding-top: 125px;
+  padding-bottom: 0;
+
+  background: var(--aw-black);
+  color: var(--aw-cream);
+  overflow: hidden;
+}
+
+.artist .aw-contact h2 {
+  font-size: clamp(90px, 11vw, 160px);
+  color: var(--aw-cream);
+}
+
+.artist .aw-contact .aw-bio {
+  max-width: 430px;
+  margin-top: 25px;
+  color: #d7d1c7;
+  font-size: 16px;
+}
+
+.artist .aw-contact-copy {
+  padding-bottom: 100px;
+}
+
+.artist .aw-details {
+  display: grid;
+  gap: 18px;
+  margin: 32px 0 38px;
+  padding: 0;
+  list-style: none;
+}
+
+.artist .aw-details li {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 15px;
+}
+
+.artist .aw-details svg {
+  flex: none;
+  color: var(--aw-red);
+}
+
+.artist .aw-details a:hover {
+  color: var(--aw-red);
+}
+
+.artist .aw-contact-btn {
+  background: var(--aw-red);
+  border-color: var(--aw-red);
+}
+
+.artist .aw-contact-btn:hover {
+  background: var(--aw-cream);
+  border-color: var(--aw-cream);
+  color: var(--aw-black) !important;
+}
+
+.artist .aw-contact-art {
+  position: relative;
+  align-self: end;
+}
+
+.artist .aw-contact-img {
+  display: block;
+  width: 100%;
+  height: min(70vh, 650px);
+  object-fit: cover;
+  object-position: center;
+}
+
+
+/* ========================================
+   FOOTER
+======================================== */
+
+.artist .aw-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 28px 0;
+  border-top: 1px solid rgba(255, 255, 255, .2);
+  color: #aaa;
+  font-size: 12px;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.artist .aw-footer button {
+  border: 0;
+  background: none;
+  color: var(--aw-cream);
+  font-size: 12px;
+  letter-spacing: .15em;
+}
+
+
+/* ========================================
+   TABLET
+======================================== */
+
+@media (max-width: 1100px) {
+  .artist .aw-links {
+    gap: 22px;
+  }
+
+  .artist .aw-hero {
+    padding-left: 8vw;
+    grid-template-columns: .9fr 1.1fr;
+  }
+
+  .artist .aw-hero-art {
+    width: 115%;
+    margin-left: -5%;
+  }
+
+  .artist .aw-hero h1 {
+    font-size: clamp(85px, 11vw, 140px);
+  }
+}
+
+
+/* ========================================
+   MOBILE / TABLET
+======================================== */
+
+@media (max-width: 900px) {
+  .artist .aw-nav {
+    padding: 15px 5vw;
+  }
+
+  .artist .aw-menu {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+  }
+
+  .artist .aw-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 15px 5vw 25px;
+    background: var(--aw-cream);
+    border-top: 1px solid rgba(0, 0, 0, .1);
+  }
+
+  .artist .aw-links.active {
+    display: flex;
+  }
+
+  .artist .aw-links button {
+    padding: 15px 0;
+    text-align: left;
+  }
+
+  .artist .aw-cta {
+    margin-left: auto;
+    padding: 12px 14px;
+    font-size: 12px;
+  }
+
+  .artist .aw-hero {
+    grid-template-columns: 1fr;
+    min-height: auto;
+    padding: 120px 6vw 50px;
+    gap: 20px;
+  }
+
+  .artist .aw-hero h1 {
+    font-size: clamp(85px, 17vw, 145px);
+  }
+
+  .artist .aw-hero-art {
+    width: 100%;
+    height: 75vh;
+    min-height: 480px;
+    max-width: 750px;
+    margin: auto;
+  }
+
+  .artist .aw-disc {
+    width: 82%;
+  }
+
+  .artist .aw-hero-img {
+    width: 105%;
+    height: 100%;
+  }
+
+  .artist .aw-rail,
+  .artist .aw-social,
+  .artist .aw-scroll,
+  .artist .aw-hero-text {
+    display: none;
+  }
+
+  .artist .aw-block {
+    padding: 90px 6vw;
+  }
+
+  .artist .aw-work {
+    padding-top: 110px;
+  }
+
+  .artist .aw-work-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .artist .aw-about,
+  .artist .aw-contact {
+    grid-template-columns: 1fr;
+    gap: 45px;
+  }
+
+  .artist .aw-about-art {
+    max-width: 550px;
+  }
+
+  .artist .aw-contact-copy {
+    padding-bottom: 0;
+  }
+
+  .artist .aw-track {
+    grid-auto-columns: minmax(55vw, 1fr);
+  }
+
+  .artist .aw-contact-img {
+    height: 55vh;
+  }
+}
+
+
+/* ========================================
+   SMALL MOBILE
+======================================== */
+
+@media (max-width: 600px) {
+  .artist .aw-nav {
+    padding: 12px 5vw;
+    gap: 10px;
+  }
+
+  .artist .aw-brand {
+    font-size: 25px;
+  }
+
+  .artist .aw-brand img {
+    height: 35px;
+  }
+
+  .artist .aw-cta {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .artist .aw-menu {
+    width: 35px;
+  }
+
+  .artist .aw-hero {
+    padding: 110px 5vw 40px;
+  }
+
+  .artist .aw-hero h1 {
+    font-size: clamp(70px, 20vw, 105px);
+  }
+
+  .artist .aw-kicker {
+    font-size: 12px;
+    letter-spacing: .16em;
+  }
+
+  .artist .aw-lead {
+    font-size: 22px;
+  }
+
+  .artist .aw-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .artist .aw-btn {
+    width: 100%;
+  }
+
+  .artist .aw-hero-art {
+    height: 65vh;
+    min-height: 400px;
+  }
+
+  .artist .aw-disc {
+    width: 90%;
+  }
+
+  .artist .aw-hero-img {
+    width: 115%;
+    height: 100%;
+  }
+
+  .artist .aw-block {
+    padding: 75px 5vw;
+  }
+
+  .artist .aw-block h2 {
+    font-size: clamp(65px, 17vw, 95px);
+  }
+
+  .artist .aw-work {
+    padding-top: 95px;
+  }
+
+  .artist .aw-tabs {
+    gap: 8px;
+    margin: 30px 0;
+  }
+
+  .artist .aw-tabs button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .artist .aw-track {
+    grid-auto-columns: 75vw;
+  }
+
+  .artist .aw-arrows button {
+    width: 48px;
+    height: 48px;
+  }
+
+  .artist .aw-features li {
+    font-size: 12px;
+  }
+
+  .artist .aw-contact-img {
+    height: 45vh;
+  }
+
+  .artist .aw-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.8;
+  }
+
+  .artist .aw-about-stamp {
+    right: -5px;
+    font-size: 12px;
+  }
+}
+
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .artist :where(.aw) *,
+  .artist :where(.aw) *::before,
+  .artist :where(.aw) *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Small repairs */
+.artist .aw :is(.aw-work, .aw-contact) .aw-kicker { color: #ff6b7c; }
+.artist .aw .aw-brand { overflow: hidden; min-width: 0; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 901px) and (max-width: 1300px) {
+  .artist .aw .aw-hero { grid-template-columns: 1fr 1fr; }
+  .artist .aw .aw-hero-art { width: 100%; margin-left: 0; }
+}
+@media (max-width: 600px) { .artist .aw .aw-cta { display: none; } }
+@media (max-width: 900px) { .artist .aw .aw-links.active { box-shadow: 0 24px 40px rgba(0, 0, 0, 0.18); } }
+
+/* No photos yet: the tag stands under the text */
+.artist .aw .aw-about-art:not(:has(img)) { min-height: 0; }
+.artist .aw .aw-about-art:not(:has(img)) > * { position: static; }

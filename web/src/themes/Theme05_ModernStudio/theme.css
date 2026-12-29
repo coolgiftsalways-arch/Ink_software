@@ -1,20 +1,19 @@
-/* 05 Modern Studio: dark blue, the photo comes out of the shadow. Its home page is in Theme05.tsx and Theme05.css; this is the rest. */
+/* 05 Modern Studio: dark green, ivory and teal. Its home page is in Theme05.tsx and Theme05.css; this is the rest. */
+@import "@fontsource-variable/playfair-display/index.css";
+@import "@fontsource-variable/playfair-display/wght-italic.css";
+@import "@fontsource-variable/inter/index.css";
 
 .artist[data-look="modern-studio"] {
-  --t-font: "Manrope Variable", system-ui, sans-serif;
-  --t-weight: 700;
+  --t-font: "Playfair Display Variable", Georgia, serif;
+  --t-weight: 600;
   --t-caps: none;
-  --t-track: -0.03em;
+  --t-track: -0.01em;
   --t-frame: none;
   --t-glow: none;
-  --t-nav-bg: transparent;
-  --t-nav-border: none;
+  --t-nav-bg: var(--t-bg);
+  --t-nav-border: 1px solid var(--line);
   --t-nav-caps: none;
-  --t-nav-track: 0.01em;
-  --t-radius: 12px;
-  --shape: 18px;
-  --photo-mask: var(--melt);
-  --wide: 0.62;
+  --t-nav-track: 0.04em;
+  --t-radius: 0;
 }
-.artist[data-look="modern-studio"] :is(.web-steps li, .web-visit > div) { padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
 .artist[data-look="modern-studio"][data-page="home"] .booking { padding-top: 40px; }

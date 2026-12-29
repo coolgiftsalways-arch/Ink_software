@@ -4,7 +4,7 @@
 .artist[data-look] .hero-img { border: var(--t-frame); box-shadow: var(--t-glow); }
 .artist[data-look] .site-nav { background: var(--t-nav-bg); border-bottom: var(--t-nav-border); }
 .artist[data-look] .site-nav a { font-family: var(--t-font); text-transform: var(--t-nav-caps); letter-spacing: var(--t-nav-track); color: var(--t-ink); }
-.artist[data-look] h2, .artist[data-look] .about-bio{ font-family: var(--t-font); }
+.artist[data-look] h2:where(:not(.home-own *)), .artist[data-look] .about-bio{ font-family: var(--t-font); }
 .artist[data-look] .button { border-radius: var(--t-radius); }
 
 /* Middle layout: the photo sits in the centre and the text is centred underneath it. */

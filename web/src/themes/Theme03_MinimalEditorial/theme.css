@@ -1,29 +1,18 @@
-/* 03 Minimal Editorial: quiet, serif letters. */
+/* 03 Minimal Editorial: dark green, ivory and teal. Its home page is in Theme03.tsx and Theme03.css; this is the rest. */
+@import "@fontsource-variable/playfair-display/index.css";
+@import "@fontsource-variable/playfair-display/wght-italic.css";
 
 .artist[data-look="minimal-editorial"] {
-  --t-font: Georgia, "Times New Roman", serif;
-  --t-weight: 300;
+  --t-font: "Playfair Display Variable", Georgia, serif;
+  --t-weight: 500;
   --t-caps: none;
-  --t-track: 0;
+  --t-track: -0.01em;
   --t-frame: none;
   --t-glow: none;
   --t-nav-bg: var(--t-bg);
-  --t-nav-border: 1px solid rgba(0,0,0,.15);
+  --t-nav-border: 1px solid var(--line);
   --t-nav-caps: none;
-  --t-nav-track: 0.01em;
+  --t-nav-track: 0.04em;
   --t-radius: 0;
-  --photo-mask: var(--melt);
-  --wide: 0.56;
 }
-.artist[data-look="minimal-editorial"] .web-part:not([data-part="ask"], [data-part="numbers"]) { border-bottom: 1px solid var(--line); }
-
-/* The top */
-.artist[data-look="minimal-editorial"] .look-cover-back { background: var(--t-bg); }
-.artist[data-look="minimal-editorial"] .look-cover-photos { width: 58%; }
-.artist[data-look="minimal-editorial"] .look-cover-photo { inset: 0; mix-blend-mode: multiply; }
-.artist[data-look="minimal-editorial"] .look-cover-photo img { filter: grayscale(1) contrast(1.15) brightness(1.08); }
-
-@media (max-width: 900px) {
-  .artist[data-look="minimal-editorial"] .look-cover[data-photos="0"] { height: 12px; }
-  .artist[data-look="minimal-editorial"] .look-cover-photos { width: 100%; }
-}
+.artist[data-look="minimal-editorial"][data-page="home"] .booking { padding-top: 40px; }

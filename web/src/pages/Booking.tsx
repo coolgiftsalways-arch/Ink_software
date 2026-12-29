@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowUpRight, Camera, Clock, IndianRupee, Mail, MapPin, Phone, Sparkles, X } from "lucide-react";
 
 import type { Part } from "../themes/look.ts";
-import { lookOf, themeStyle } from "../themes.ts";
-import ModernStudio from "../themes/Theme05_ModernStudio/Theme05.tsx";
-import AwwadsWing, { AwwadsWingMore } from "../themes/Theme02_AwwadsWing/Theme02.tsx";
-import DarkLuxury from "../themes/Theme01_DarkLuxury/Theme01.tsx";
+import { lookOf, themeStyle, THEMES } from "../themes.ts";
+import type { HomeProps, RequestStart } from "../themes/home.tsx";
+import { HOMES } from "../themes/homes.ts";
 
 import { ARTIST_PAGES } from "../../../server/artist-pages.ts";
 import { clientPhone } from "../../../server/phone.ts";
@@ -92,10 +91,14 @@ export interface Artist extends PortfolioDetails, ArtistExtras {
    Clients open it from the link in the artist's bio. */
 export default function Booking({ example }: { example?: Artist }) {
   const { slug, page } = useParams();
+  // ?look=clean-white shows the page in another look. Nothing is saved.
+  const [search] = useSearchParams();
+  const tried = THEMES.find((look) => look.id === search.get("look"))?.id;
   const navigate = useNavigate();
   const path = `/book/${encodeURIComponent(slug ?? "")}`;
   const drawn = useStart<Artist>(path); // The server already looked it up
-  const [artist, setArtist] = useState(example ?? drawn);
+  const [loaded, setArtist] = useState(example ?? drawn);
+  const artist = useMemo(() => (loaded && tried ? { ...loaded, theme: tried } : loaded), [loaded, tried]);
   // The example has no address of its own, so it remembers which page is open.
   const [examplePage, setExamplePage] = useState("home");
   const wanted = example ? examplePage : (page ?? "home");
@@ -263,7 +266,7 @@ export default function Booking({ example }: { example?: Artist }) {
   // Each page of the artist's site has its own address, such as /book/slug/work.
   function openPage(name: string, hash = "") {
     if (example) setExamplePage(name);
-    else navigate(`${path}${name === "home" ? "" : `/${name}`}${hash}`);
+    else navigate(`${path}${name === "home" ? "" : `/${name}`}${tried ? `?look=${tried}` : ""}${hash}`);
     window.scrollTo({ top: 0 });
   }
   function goPage(name: string) {
@@ -277,6 +280,15 @@ export default function Booking({ example }: { example?: Artist }) {
     openPage(name);
   }
   const goToForm = () => goPage("booking");
+
+  /* From the short form some looks have. */
+  function startRequest(start: RequestStart) {
+    for (const key of ["name", "phone", "idea"] as const) {
+      const input = field(key);
+      if (input && start[key]) input.value = start[key];
+    }
+    goToForm();
+  }
 
   const field = (name: string) =>
     form.current?.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
@@ -389,11 +401,12 @@ export default function Booking({ example }: { example?: Artist }) {
 
   // Some parts of the home page are on the other pages too.
   const onePage = look.isOnePage === true;
+  const home = HOMES[look.id] ?? HOMES["awwads-wing"]!;
   const onlyParts: Record<string, Part[] | undefined> = {
-    home: onePage ? ["styles", "steps", "reviews", "questions"] : undefined,
+    home: onePage ? (home.parts ?? ["styles", "steps", "reviews", "questions"]) : undefined,
     about: ["numbers", "steps", "ask"], services: ["styles", "steps", "questions", "ask"],
   };
-  const sections = show("home", "about", "services") && !(look.isWhole && show("home")) && (
+  const sections = show("home", "about", "services") && (
     <SiteSections
       artist={artist}
       look={look}
@@ -411,7 +424,7 @@ export default function Booking({ example }: { example?: Artist }) {
   const facePhoto = artist.profilePhotoId ?? photos[0]?.id;
   const formPhoto = artist.slots.contact ?? photos[0]?.id;
 
-  const homeProps = {
+  const homeProps: HomeProps = {
     slug: artist.slug,
     name,
     city,
@@ -436,26 +449,17 @@ export default function Booking({ example }: { example?: Artist }) {
     onBook: goToForm,
     onPhoto: (photo: Photo) => { setStyle(""); setOpen(photos.indexOf(photo)); },
     startingPricePaise,
+    onRequest: startRequest,
   };
   // This look has the request form right after the work, and the rest below it.
-  const formFirst = look.id === "awwads-wing" && show("home");
+  const formFirst = home.More !== undefined && onePage && show("home");
 
   return (
     <div className="artist" data-look={look.id} data-page={current} ref={scope} style={themeStyle(look)}>
       {onePage && show("home") && (
         <>
           <div className="home-top" ref={hero} aria-hidden="true" />
-          {look.id === "modern-studio" ? (
-            <ModernStudio
-              artist={artist}
-              years={years}
-              map={map}
-              onPage={openPage}
-              onBook={goToForm}
-              onStyle={(item) => { setStyle(item); openPage("work"); }}
-              onPhoto={(photo) => { setStyle(""); setOpen(photos.indexOf(photo)); }}
-            />
-          ) : look.id === "dark-luxury" ? <DarkLuxury {...homeProps} /> : <AwwadsWing {...homeProps} />}
+          <div className="home-own"><home.Home {...homeProps} /></div>
           {(room || rooms > 0) && (
             <p className="home-rooms">
               {room && <Link className="button button--light" to={`/room/${room}`}>My Design Room</Link>}
@@ -729,7 +733,7 @@ export default function Booking({ example }: { example?: Artist }) {
         )}
       </div>
 
-      {formFirst && <AwwadsWingMore {...homeProps} />}
+      {formFirst && home.More && <div className="home-own"><home.More {...homeProps} /></div>}
       {(formFirst || !(onePage && show("home"))) && sections}
 
       <Chat ref={chat} artist={artist} canRequest={!sent} isQuiet={atForm || sent} atForm={atForm && !sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} room={room} />
@@ -740,13 +744,13 @@ export default function Booking({ example }: { example?: Artist }) {
           <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
         </div>
       )}
-      <footer className="site-footer">
+      {onePage && show("home") && home.End ? <div className="home-own"><home.End {...homeProps} /></div> : <footer className="site-footer">
         <span className="site-footer-name">{name}</span>
         <div className="site-footer-links">
           {links.map(([id, label]) => <button key={id} type="button" onClick={() => goPage(id)}>{label}</button>)}
         </div>
         <span className="site-footer-meta">{city} · &copy; {new Date().getFullYear()}</span>
-      </footer>
+      </footer>}
       {open !== undefined && shown[open] && (
         <Lightbox
           photos={shown}

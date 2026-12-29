@@ -1,42 +1,18 @@
-/* 04 Neo Brutalist: a red half and a black half. */
+/* 04 Neo Brutalist: black, ivory and red. Its home page is in Theme04.tsx and Theme04.css; this is the rest. */
+@import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+@import "@fontsource-variable/inter/index.css";
 
 .artist[data-look="neo-brutalist"] {
-  --t-font: "Bebas Neue", Impact, sans-serif;
-  --t-weight: 400;
-  --t-caps: uppercase;
-  --t-track: 0.01em;
-  --t-frame: 4px solid #111;
+  --t-font: "Cormorant Garamond Variable", Georgia, serif;
+  --t-weight: 600;
+  --t-caps: none;
+  --t-track: -0.01em;
+  --t-frame: none;
   --t-glow: none;
   --t-nav-bg: var(--t-bg);
-  --t-nav-border: 4px solid #111;
-  --t-nav-caps: uppercase;
-  --t-nav-track: 0.02em;
+  --t-nav-border: 1px solid var(--line);
+  --t-nav-caps: none;
+  --t-nav-track: 0.04em;
   --t-radius: 0;
-  --photo-mask: var(--melt);
-  --wide: 0.42;
 }
-.artist[data-look="neo-brutalist"] .web-part { border-bottom: 5px solid var(--t-ink); }
-.artist[data-look="neo-brutalist"] .web-part[data-part="styles"] { background: var(--t-accent); }
-.artist[data-look="neo-brutalist"] .web-part[data-part="styles"] :is(h2, h2 *, strong, small, button:hover strong) { color: var(--t-on-accent) !important; }
-.artist[data-look="neo-brutalist"] :is(.web-steps li, .web-reviews li) { padding: 20px; background: var(--t-bg); border: 4px solid var(--t-ink); box-shadow: 7px 7px 0 var(--t-ink); }
-.artist[data-look="neo-brutalist"] .web-portrait img { border: 4px solid var(--t-ink); box-shadow: 12px 12px 0 var(--t-accent); }
-
-/* The top */
-@media (min-width: 901px) {
-  .artist[data-look="neo-brutalist"][data-page] .hero[data-layout="cover"] .hero-name { font-size: min(clamp(60px, 8vw, 130px), var(--fit)); line-height: 0.95; }
-  .artist[data-look="neo-brutalist"][data-page] .hero[data-layout="cover"] .hero-name span { font-size: 1em; }
-}
-.artist[data-look="neo-brutalist"] .look-cover-back { background: linear-gradient(90deg, #ee4540 58%, #111 58%); }
-.artist[data-look="neo-brutalist"] .look-cover-photos { width: 42%; background: #111; }
-.artist[data-look="neo-brutalist"] .look-cover-photo { inset: 0; }
-.artist[data-look="neo-brutalist"] .look-cover-photo img { filter: grayscale(1) contrast(1.25) brightness(0.85); }
-.artist[data-look="neo-brutalist"][data-page] .hero[data-layout="cover"] :is(.hero-eyebrow, .rated) { color: #111; }
-.artist[data-look="neo-brutalist"][data-page] .hero[data-layout="cover"] .hero-actions .button--coral { background: #111; color: #fff; }
-.artist[data-look="neo-brutalist"][data-page] .hero[data-layout="cover"] .hero-actions .button--light { background: transparent; border: 2px solid #111; color: #111; }
-
-@media (max-width: 900px) {
-  .artist[data-look="neo-brutalist"] .look-cover[data-photos="0"] { visibility: hidden; height: 12px; }
-  .artist[data-look="neo-brutalist"] .look-cover-back { background: linear-gradient(#111 60%, #ee4540); }
-  .artist[data-look="neo-brutalist"] .look-cover-photos { width: 100%; }
-  .artist[data-look="neo-brutalist"][data-page] .hero[data-layout="cover"] { background: #ee4540; }
-}
+.artist[data-look="neo-brutalist"][data-page="home"] .booking { padding-top: 40px; }

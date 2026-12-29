@@ -1,15 +1,16 @@
 import { WORK_FIRST, type Look } from "../look.ts";
 
-/* 06 Monochrome: black and white. Its design lives in this folder. */
+/* 06 Monochrome: black with amber, one long page. Its design lives in this folder. */
 export const meta: Look = {
   id: "monochrome",
   no: 6,
   name: "Monochrome",
-  categories: ["Minimal", "Dark"],
+  categories: ["Dark", "Creative"],
   preview: "/looks/look-06.jpg",
-  bg: "#101010",
-  ink: "#f2f2f2",
-  accent: "#9a9a9a",
+  bg: "#0b0b0b",
+  ink: "#f5f1ea",
+  accent: "#f59a23",
+  isOnePage: true,
   layout: "cover",
   photos: "dense",
   styles: "lines",

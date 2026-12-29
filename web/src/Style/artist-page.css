@@ -1,7 +1,7 @@
 /* ---------- Artist page: bold ad-style look ---------- */
 
 .artist { background: #0b0b0d; }
-.artist h2 { color: #fff; }
+.artist h2:where(:not(.home-own *)) { color: #fff; }
 .artist .card {
   border: 0;
   border-radius: 28px;
