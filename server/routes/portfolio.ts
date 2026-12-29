@@ -7,9 +7,10 @@ import { withStudio, type Database } from "../db.ts";
 import { workFile, type Files } from "../files.ts";
 import { HttpError, limiter, parse } from "../http.ts";
 import { findStudio, readPortfolio, STYLES } from "../portfolio.ts";
+import { findTattooTheme } from "../tattooThemes.ts";
 
 const MAX_PHOTOS = 40;
-const MAX_BYTES = { small: 200_000, large: 750_000 };
+const MAX_BYTES = { small: 400_000, large: 1_500_000 };
 
 const uuid = z.uuid();
 const photoId = (value: unknown) => {
@@ -44,9 +45,11 @@ export function photoRoutes(db: Database, files: Files) {
     if (!file) throw new HttpError(404, "This photo doesn’t exist.");
     const picture = await files.read(file.data, workFile(studio.id, id, size));
     // A photo never changes, a new one gets a new address.
+    // Hero and logo can be PNG (for transparency); the file's own bytes say which.
+    const type = picture.subarray(0, 4).toString("hex") === "89504e47" ? "image/png" : "image/jpeg";
     res
       .set({
-        "Content-Type": "image/jpeg",
+        "Content-Type": type,
         "Cache-Control": "public, max-age=31536000, immutable",
       })
       .send(picture);
@@ -85,6 +88,28 @@ const detailsForm = z.object({
     .refine((name) => /^[a-z0-9._]{0,30}$/i.test(name), "Check your Instagram name."),
   hours: z.string().trim().max(200, "Keep your opening hours shorter."),
   showAddress: z.boolean(),
+  heroTitle: z.string().trim().max(60, "Keep the heading under 60 characters.").default(""),
+  heroText: z.string().trim().max(300, "Keep the description under 300 characters.").default(""),
+  contactPhone: z
+    .string()
+    .trim()
+    .refine((text) => text === "" || /^[+0-9 ()-]{8,20}$/.test(text), "Check the business phone number.")
+    .default(""),
+  contactEmail: z
+    .string()
+    .trim()
+    .max(120, "Keep the email shorter.")
+    .refine((text) => text === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text), "Check the email address.")
+    .default(""),
+  awards: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1, "Write the award name, or remove it.").max(80, "Keep the award name shorter."),
+        year: z.string().trim().max(10, "Keep the year shorter."),
+      }),
+    )
+    .max(6, "Add up to 6 awards.")
+    .default([]),
   questions: z
     .array(
       z.object({
@@ -100,6 +125,17 @@ const detailsForm = z.object({
     .default([]),
 });
 
+export const image = (max: number) =>
+  z.string("Choose a photo.").transform((text, context) => {
+    const data = Buffer.from(text, "base64");
+    const head = data.subarray(0, 4).toString("hex");
+    if (data.length > max) context.addIssue("That photo is too large.");
+    else if (!(head.startsWith("ffd8ff") || head === "89504e47") || data.length < 100) {
+      context.addIssue("That file isn’t a photo we can use. Try a JPG or PNG.");
+    }
+    return data;
+  });
+
 export const jpeg = (max: number) =>
   z.string("Choose a photo.").transform((text, context) => {
     const data = Buffer.from(text, "base64");
@@ -110,15 +146,23 @@ export const jpeg = (max: number) =>
     return data;
   });
 
-const newPhoto = z.object({
-  kind: z.enum(["work", "profile"]),
-  title: title.default(""),
-  style: style.default(""),
-  width: z.number().int().min(1).max(5000),
-  height: z.number().int().min(1).max(5000),
-  small: jpeg(MAX_BYTES.small),
-  large: jpeg(MAX_BYTES.large),
-});
+const newPhoto = z
+  .object({
+    kind: z.enum(["work", "profile", "hero", "contact", "logo", "style"]),
+    title: title.default(""),
+    style: z.string().max(40).default(""),
+    width: z.number().int().min(1).max(5000),
+    height: z.number().int().min(1).max(5000),
+    small: image(MAX_BYTES.small),
+    large: image(MAX_BYTES.large),
+  })
+  .superRefine((photo, context) => {
+    if (photo.kind === "style" && !findTattooTheme(photo.style)) {
+      context.addIssue({ code: "custom", path: ["style"], message: "Choose a tattoo style from the list." });
+    } else if (photo.kind !== "style" && photo.style !== "" && !(STYLES as readonly string[]).includes(photo.style)) {
+      context.addIssue({ code: "custom", path: ["style"], message: "Choose a style from the list." });
+    }
+  });
 
 /* The artist's own side. Runs after the login check. */
 export function portfolioRoutes(db: Database, files: Files) {
@@ -167,8 +211,13 @@ export function portfolioRoutes(db: Database, files: Files) {
         .from(portfolios)
         .where(eq(portfolios.studioId, studioId))
         .for("update");
-      const sameKind = and(eq(photos.studioId, studioId), eq(photos.kind, photo.kind));
-      if (photo.kind === "profile") old = await tx.delete(photos).where(sameKind).returning({ id: photos.id });
+      const sameKind = and(
+        eq(photos.studioId, studioId),
+        eq(photos.kind, photo.kind),
+        ...(photo.kind === "style" ? [eq(photos.style, photo.style)] : []),
+      );
+      // Hero, About portrait, contact image and logo each hold one picture: a new one replaces the old.
+      if (photo.kind !== "work") old = await tx.delete(photos).where(sameKind).returning({ id: photos.id });
       const [now] = await tx
         .select({ total: count(), first: min(photos.position) })
         .from(photos)
@@ -218,6 +267,39 @@ export function portfolioRoutes(db: Database, files: Files) {
       if (!changed.length) throw new HttpError(404, "This photo doesn’t exist.");
       return read(tx, studioId);
     });
+    res.json(portfolio);
+  });
+
+  router.delete("/style-images/:styleId", async (req, res) => {
+    const { studioId } = req.session;
+    const styleId = parse(
+      z.string().refine((id) => findTattooTheme(id) !== null, "Choose a tattoo style from the list."),
+      req.params.styleId,
+    );
+    let removed: { id: string }[] = [];
+    const portfolio = await withStudio(db, studioId, async (tx) => {
+      removed = await tx
+        .delete(photos)
+        .where(and(eq(photos.studioId, studioId), eq(photos.kind, "style"), eq(photos.style, styleId)))
+        .returning({ id: photos.id });
+      return read(tx, studioId);
+    });
+    await forget(studioId, removed);
+    res.json(portfolio);
+  });
+
+  router.delete("/slots/:kind", async (req, res) => {
+    const { studioId } = req.session;
+    const kind = parse(z.enum(["hero", "profile", "contact", "logo"]), req.params.kind);
+    let removed: { id: string }[] = [];
+    const portfolio = await withStudio(db, studioId, async (tx) => {
+      removed = await tx
+        .delete(photos)
+        .where(and(eq(photos.studioId, studioId), eq(photos.kind, kind)))
+        .returning({ id: photos.id });
+      return read(tx, studioId);
+    });
+    await forget(studioId, removed);
     res.json(portfolio);
   });
 

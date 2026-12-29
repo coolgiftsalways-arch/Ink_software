@@ -416,6 +416,7 @@ export function studioRoutes(
         preferredDate: enquiries.preferredDate,
         photoId: photos.id,
         photoTitle: photos.title,
+        themeId: enquiries.themeId,
         startsAt: appointments.startsAt,
         endsAt: appointments.endsAt,
         followUpOn: enquiries.followUpOn,

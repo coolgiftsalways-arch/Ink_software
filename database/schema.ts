@@ -51,7 +51,7 @@ export const messageStatus = pgEnum("message_status", [
   "cancelled",
 ]);
 
-export const photoKind = pgEnum("photo_kind", ["work", "profile"]);
+export const photoKind = pgEnum("photo_kind", ["work", "profile", "hero", "contact", "logo", "style"]);
 
 const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
@@ -157,6 +157,8 @@ export const enquiries = pgTable(
     // "I want something like this": a photo from the artist's page. It can
     // be gone later, so this is only a hint.
     photoId: uuid("photo_id"),
+    // The tattoo style the client picked (see server/tattooThemes.ts).
+    themeId: text("theme_id"),
     // The day this comes back to the artist, while a quote is unanswered.
     followUpOn: date("follow_up_on"),
     createdAt: createdAt(),
@@ -320,6 +322,12 @@ export const portfolios = pgTable("portfolios", {
   showAddress: boolean("show_address").notNull().default(false),
   // The artist's own questions and answers for the chat on their page
   questions: jsonb().$type<{ question: string; answer: string }[]>().notNull().default([]),
+  // The fixed Dark Luxury design shows these
+  heroTitle: text("hero_title").notNull().default(""),
+  heroText: text("hero_text").notNull().default(""),
+  contactPhone: text("contact_phone").notNull().default(""), // A business number, never the login phone
+  contactEmail: text("contact_email").notNull().default(""),
+  awards: jsonb().$type<{ title: string; year: string }[]>().notNull().default([]),
 });
 
 export const photos = pgTable(

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Bell, Brush, MessagesSquare, MousePointerClick, Phone, Trash2 } from "lucide-react";
 
+import { findTattooTheme } from "../../../server/tattooThemes.ts";
+
 import {
   addDays,
   api,
@@ -716,6 +718,9 @@ export function EnquiryPanel() {
               )}
             </div>
           </section>
+        )}
+        {enquiry.themeId && (
+          <p className="tattoo-style"><strong>Tattoo style</strong> {findTattooTheme(enquiry.themeId)?.title ?? enquiry.themeId}</p>
         )}
         {enquiry.photoId && (
           <div className="like">

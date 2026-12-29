@@ -10,7 +10,7 @@ import { DEFAULT_THEME, THEMES, themeStyle } from "../themes.ts";
 
 import { clientPhone } from "../../../server/phone.ts";
 import { indiaDay } from "../../../server/time.ts";
-import { api, ApiError, dateOf, rupees, type Review, type Photo, type PortfolioDetails } from "../api.ts";
+import { api, ApiError, dateOf, rupees, type ArtistSlots, type Review, type Photo, type PortfolioDetails } from "../api.ts";
 import { NOT_SURE, type Plan } from "../assistant.ts";
 import { BUDGETS, SIZES } from "../options.ts";
 import { photoUrl } from "../photo.ts";
@@ -19,6 +19,9 @@ import { isDrawn, useStart } from "../start.ts";
 import { Button, DrawnCheck, Field, Glide, Loading, Notice, Stars, useReveal } from "../ui.tsx";
 import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
+import DarkHome from "../themes/Theme01_DarkLuxury/Theme01.tsx";
+import Theme02 from "../themes/Theme02_AwwadsWing/Theme02.tsx";
+import { TATTOO_THEMES, findTattooTheme } from "../../../server/tattooThemes.ts";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -56,6 +59,8 @@ export interface Artist extends PortfolioDetails {
   address: string;
   photos: Photo[];
   profilePhotoId: string | null;
+  slots?: ArtistSlots;
+  styleImages?: Record<string, string>;
   reviews: { total: number; stars: number | null; newest: Review[] };
 }
 
@@ -72,6 +77,7 @@ export default function Booking({ example }: { example?: Artist }) {
   const show = (name: string | string[]) => (Array.isArray(name) ? name : [name]).includes(current);
   const [missing, setMissing] = useState("");
   const [style, setStyle] = useState("");
+  const [styleId, setStyleId] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState<number>();
   const [like, setLike] = useState<Photo>();
@@ -119,16 +125,16 @@ export default function Booking({ example }: { example?: Artist }) {
 
   // Awwads Wing: a link from another page lands on its section.
   useEffect(() => {
-    if (!artist || artist?.theme !== "awwads-wing" || current !== "home") return;
+    if (!artist) return;
     const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [artist, current, artist?.theme]);
+  }, [artist, current]);
 
   // Awwads Wing: the hero text fades in, and sections, features and photos
   // rise as you scroll. Off for people who ask their device for less motion.
   useEffect(() => {
     const root = scope.current;
-    if (!artist || !root || artist?.theme !== "awwads-wing" || current !== "home") return undefined;
+    if (!artist || !root) return undefined;
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
       gsap.from(root.querySelectorAll(".hero-eyebrow, .hero-name, .hero-meta, .hero-actions"), {
@@ -260,7 +266,7 @@ export default function Booking({ example }: { example?: Artist }) {
   // Each page of the artist's site has its own address, such as /book/slug/work.
   function goPage(name: string) {
     const base = `/book/${encodeURIComponent(slug ?? "")}`;
-    if (artist?.theme === "awwads-wing") {
+    if (artist) {
       // The first look is one long page: its links scroll to a section.
       const id = name === "booking" ? "booking" : name === "home" ? "" : `sec-${name}`;
       if (current === "home") {
@@ -354,6 +360,33 @@ export default function Booking({ example }: { example?: Artist }) {
   const headline = artist.styles.length
     ? `${list.format(artist.styles.slice(0, 3))} tattoo artist`
     : "Tattoo artist";
+  const darkHome = look.id === "dark-luxury";
+  const customHome = darkHome || look.id === "awwads-wing";
+  const styleImages = artist.styleImages ?? {};
+  const homeProps = {
+    slug: artist.slug,
+    name,
+    city,
+    bio: bio || `${name} is a tattoo artist in ${city}. Ask for a consultation to talk about your idea.`,
+    photos,
+    reviews: artist.reviews.total,
+    years: startedYear ? new Date().getFullYear() - startedYear : 0,
+    heroTitle: artist.heroTitle ?? "",
+    heroText: artist.heroText ?? "",
+    aboutPhotoId: artist.profilePhotoId,
+    heroImageId: artist.slots?.hero ?? null,
+    logoId: artist.slots?.logo ?? null,
+    contactImageId: artist.slots?.contact ?? null,
+    styles: artist.styles,
+    awards: artist.awards ?? [],
+    contactPhone: artist.contactPhone ?? "",
+    contactEmail: artist.contactEmail ?? "",
+    address: artist.address,
+    instagram: artist.instagram,
+    hours: artist.hours,
+    onPage: goPage,
+    onBook: goToForm,
+  };
   const years = startedYear ? new Date().getFullYear() - startedYear : 0;
   const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}, ${city}`)}`;
   const facts = [
@@ -372,7 +405,8 @@ export default function Booking({ example }: { example?: Artist }) {
   );
 
   return (
-    <div className="artist" data-look={look.id} data-page={current} ref={scope} style={themeStyle(look)}>
+    <div className="artist" data-look={look.id} data-nav={look.nav} data-gallery={look.gallery} data-page={current} ref={scope} style={themeStyle(look)}>
+      {!customHome && (
       <nav className="site-nav" aria-label="Page">
         <a className="site-brand" href={`/book/${artist.slug}`} onClick={(event) => { event.preventDefault(); goPage("home"); }}>
           {artist.profilePhotoId ? (
@@ -401,6 +435,11 @@ export default function Booking({ example }: { example?: Artist }) {
           Request a Tattoo <ArrowUpRight size={18} aria-hidden="true" />
         </button>
       </nav>
+      )}
+      {customHome ? (
+        darkHome ? <DarkHome {...homeProps} /> : <Theme02 {...homeProps} />
+      ) : (
+        <>
       <section className="hero" ref={hero} data-layout={look.layout} hidden={!show("home")}>
         {photos[0] && <img className="hero-img" src={photoUrl(artist.slug, photos[0].id, "large")} alt="" />}
         {artist.instagram && (
@@ -418,7 +457,7 @@ export default function Booking({ example }: { example?: Artist }) {
         <div className="hero-copy">
           {headline && <p className="hero-eyebrow">{headline}</p>}
           {artist.styles[0] && <p className="hero-script">{artist.styles[0]}</p>}
-          <h1 className="hero-name">{look.id === "awwads-wing" && name.includes(" ") ? (<>{name.split(" ")[0]}<span>{name.split(" ").slice(1).join(" ")}</span></>) : name}</h1>
+          <h1 className="hero-name">{name.includes(" ") ? (<>{name.split(" ")[0]}<span>{name.split(" ").slice(1).join(" ")}</span></>) : name}</h1>
           <div className="hero-actions">
             <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
             {photos.length > 0 && (
@@ -430,7 +469,7 @@ export default function Booking({ example }: { example?: Artist }) {
         </div>
         <p className="hero-meta">{city}</p>
       </section>
-      {look.id === "awwads-wing" && (
+      {(
         <div className="look1-band" hidden={!show("home")}>
           <dl className="look1-stats">
             {years > 0 && <div><dt>{years}+</dt><dd>Years experience</dd></div>}
@@ -455,7 +494,7 @@ export default function Booking({ example }: { example?: Artist }) {
           </div>
         </div>
       )}
-      {look.id === "awwads-wing" && (
+      {(
           <div className="look1-home" hidden={!show("home")}>
             <ul className="look1-features">
               <li><strong>Custom tattoos</strong><span>Unique to you</span></li>
@@ -504,9 +543,11 @@ export default function Booking({ example }: { example?: Artist }) {
             </section>
           </div>
         )}
+        </>
+      )}
         <div className={`profile ${facts.length ? "" : "profile--single"}`}>
         <div className="profile-main">
-          <header className="card profile-top" hidden={!show("home") || look.id === "awwads-wing"}>
+          <header className="card profile-top" hidden>
             <div className={`banner ${photos.length < 3 ? "banner--soft" : ""}`} aria-hidden="true">
               {banner.map((photo) => (
                 <img key={photo.id} src={photoUrl(artist.slug, photo.id)} alt="" />
@@ -595,7 +636,7 @@ export default function Booking({ example }: { example?: Artist }) {
             </section>
           )}
 
-          {look.id === "awwads-wing" && (
+          {(
             <section className="look1-about" hidden={!show("about")}>
               <dl className="look1-stats">
                 {years > 0 && <div><dt>{years}+</dt><dd>Years experience</dd></div>}
@@ -667,12 +708,35 @@ export default function Booking({ example }: { example?: Artist }) {
             </section>
           )}
 
-          <section className="booking" id="booking" hidden={!show(look.id === "awwads-wing" ? ["home", "booking", "contact"] : ["booking", "contact"])}>
+          <section className="tt-pick" id="sec-styles" hidden={!show("home")}>
+            <p className="look1-label">Choose a style</p>
+            <h2>Pick your tattoo style</h2>
+            <div className="tt-grid">
+              {TATTOO_THEMES.map((item) => {
+                const picture = styleImages[item.id];
+                return (
+                  <button key={item.id} type="button" className={`tt-card${styleId === item.id ? " is-active" : ""}`} aria-pressed={styleId === item.id} onClick={() => setStyleId(item.id)}>
+                    <span className="tt-img">
+                      {picture && <img src={photoUrl(artist.slug, picture, "large")} alt="" loading="lazy" />}
+                    </span>
+                    <strong>{item.title}</strong>
+                    <small>{item.description}</small>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="tt-actions">
+              <span>{findTattooTheme(styleId) ? `Selected: ${findTattooTheme(styleId)!.title}` : "No style selected yet"}</span>
+              <button type="button" className="look1-link" onClick={goToForm}>Book now</button>
+            </div>
+          </section>
+
+          <section className="booking" id="booking" hidden={!show(["home", "booking", "contact"])}>
             <aside className="booking-intro">
               <p className="eyebrow">Booking</p>
               <h2>Book your tattoo</h2>
               <p>Share your idea, placement and details. I'll get back to you shortly.</p>
-              {photos[0] && <img src={photoUrl(artist.slug, photos[0].id, "large")} alt="" />}
+              {artist.slots?.contact && <img src={photoUrl(artist.slug, artist.slots.contact, "large")} alt="" />}
             </aside>
             <main className="card request" ref={request}>
             {sent ? (
@@ -711,6 +775,8 @@ export default function Booking({ example }: { example?: Artist }) {
                       <input type="hidden" name="photoId" value={like.id} />
                     </div>
                   )}
+                  {findTattooTheme(styleId) && <p className="tt-chosen">Style: {findTattooTheme(styleId)!.title}</p>}
+                  <input type="hidden" name="themeId" value={styleId} />
                   <Field label="Your tattoo idea">
                     {(props) => (
                       <textarea {...props} name="idea" rows={4} maxLength={1500} placeholder="e.g. Black and grey fern" required />

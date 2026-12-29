@@ -1,17 +1,25 @@
 export class PhotoError extends Error {}
 
 /* Draws the photo again at a smaller size. This also removes hidden details
-   that phones save in photos, such as the place where they were taken. */
-async function shrink(photo: ImageBitmap, longest: number, maxBytes: number) {
+   that phones save in photos, such as the place where they were taken.
+   Transparent pictures (logos, hero) stay PNG so their see-through parts survive. */
+async function shrink(photo: ImageBitmap, longest: number, maxBytes: number, transparent: boolean) {
   const scale = Math.min(1, longest / Math.max(photo.width, photo.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(photo.width * scale));
   canvas.height = Math.max(1, Math.round(photo.height * scale));
   const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fff"; // Behind see-through pictures
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  if (!transparent) {
+    context.fillStyle = "#fff"; // Behind see-through pictures
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
   context.imageSmoothingQuality = "high";
   context.drawImage(photo, 0, 0, canvas.width, canvas.height);
+  if (transparent) {
+    const text = canvas.toDataURL("image/png").split(",")[1] ?? "";
+    if (text && text.length * 0.75 <= maxBytes) return { text, width: canvas.width, height: canvas.height };
+    throw new PhotoError("is too detailed. Try a smaller version.");
+  }
   for (const quality of [0.84, 0.74, 0.62, 0.5, 0.35]) {
     const text = canvas.toDataURL("image/jpeg", quality).split(",")[1] ?? "";
     if (text && text.length * 0.75 <= maxBytes) {
@@ -21,13 +29,31 @@ async function shrink(photo: ImageBitmap, longest: number, maxBytes: number) {
   throw new PhotoError("is too detailed. Try a smaller version.");
 }
 
-export async function preparePhoto(file: File) {
-  const photo = await createImageBitmap(file).catch(() => {
-    throw new PhotoError("can’t be opened here. Save it as a JPG and try again.");
-  });
+/* Opens the file with the browser's own decoder. If that fails, a plain image element is tried. */
+async function decode(file: File): Promise<ImageBitmap> {
   try {
-    const small = await shrink(photo, 700, 180_000);
-    const large = await shrink(photo, 1600, 550_000);
+    return await createImageBitmap(file);
+  } catch {
+    // Fall through to the image element below.
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return await createImageBitmap(image);
+  } catch {
+    throw new PhotoError("can’t be opened here. Save it as a JPG or PNG and try again.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function preparePhoto(file: File, transparent = false) {
+  const photo = await decode(file);
+  try {
+    const small = await shrink(photo, 700, transparent ? 380_000 : 180_000, transparent);
+    const large = await shrink(photo, 1600, transparent ? 1_400_000 : 550_000, transparent);
     return { small: small.text, large: large.text, width: large.width, height: large.height };
   } finally {
     photo.close();
@@ -87,7 +113,7 @@ export async function prepareRoomPhoto(file: File, isDesign: boolean) {
       context.putImageData(pixels, 0, 0);
       source = await createImageBitmap(canvas);
     }
-    const { text, width, height } = await shrink(source ?? photo, 1400, 450_000);
+    const { text, width, height } = await shrink(source ?? photo, 1400, 450_000, false);
     return { data: text, width, height, onPaper };
   } finally {
     photo.close();

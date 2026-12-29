@@ -98,6 +98,7 @@ export interface Enquiry extends EnquiryRow {
   preferredDate: string | null;
   clientPhone: string;
   photoId: string | null; // "I want something like this"
+  themeId: string | null; // The tattoo style the client picked
   photoTitle: string | null;
   followUpOn: string | null;
   startsAt: string | null; // The booking
@@ -124,6 +125,14 @@ export interface Photo {
   height: number;
 }
 
+/* The single pictures of the Dark Luxury page. Each holds a photo id, or null. */
+export interface ArtistSlots {
+  hero: string | null;
+  profile: string | null;
+  contact: string | null;
+  logo: string | null;
+}
+
 export interface PortfolioDetails {
   bio: string;
   startedYear: number | null;
@@ -132,6 +141,11 @@ export interface PortfolioDetails {
   instagram: string;
   hours: string;
   questions: { question: string; answer: string }[];
+  heroTitle?: string;
+  heroText?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  awards?: { title: string; year: string }[];
 }
 
 export interface Appointment {

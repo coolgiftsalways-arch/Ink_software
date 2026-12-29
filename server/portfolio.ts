@@ -34,6 +34,11 @@ const EMPTY = {
   hours: "",
   showAddress: false,
   questions: [] as { question: string; answer: string }[],
+  heroTitle: "",
+  heroText: "",
+  contactPhone: "",
+  contactEmail: "",
+  awards: [] as { title: string; year: string }[],
 };
 
 export async function findStudio(db: Database, slug: unknown) {
@@ -79,6 +84,13 @@ export async function readPortfolio(tx: Database, studioId: string) {
     details,
     photos: work.map(({ kind, ...photo }) => photo),
     profilePhotoId: all.find((photo) => photo.kind === "profile")?.id ?? null,
+    styleImages: Object.fromEntries(all.filter((photo) => photo.kind === "style").map((photo) => [photo.style, photo.id])) as Record<string, string>,
+    slots: {
+      hero: all.find((photo) => photo.kind === "hero")?.id ?? null,
+      profile: all.find((photo) => photo.kind === "profile")?.id ?? null,
+      contact: all.find((photo) => photo.kind === "contact")?.id ?? null,
+      logo: all.find((photo) => photo.kind === "logo")?.id ?? null,
+    },
   };
 }
 
@@ -117,6 +129,8 @@ export async function publicPage(db: Database, slug: unknown) {
     ...details,
     photos: portfolio.photos,
     profilePhotoId: portfolio.profilePhotoId,
+    slots: portfolio.slots,
+    styleImages: portfolio.styleImages,
     reviews: rating,
   };
 }

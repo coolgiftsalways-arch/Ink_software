@@ -1,0 +1,53 @@
+/* THEME 02 · AWWADS WING · page styles (cream and maroon). */
+.artist .aw { background: #f6f1e7; color: #2a2320; font-family: Georgia, "Times New Roman", serif; min-height: 100vh; }
+.artist .aw h1, .artist .aw h2 { font-family: inherit; font-weight: 500; color: #2a2320; margin: 0; line-height: 1.05; }
+.artist .aw p { margin: 0; line-height: 1.7; color: #5b4f47; }
+.artist .aw-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px 4vw; background: rgba(246, 241, 231, .88); backdrop-filter: blur(8px); transition: box-shadow .4s ease; }
+.artist .aw-nav.is-scrolled { box-shadow: 0 1px 0 rgba(107, 29, 29, .15); }
+.artist .aw-brand { background: none; border: 0; padding: 0; font: inherit; font-size: 22px; letter-spacing: .14em; text-transform: uppercase; color: #6b1d1d; cursor: pointer; }
+.artist .aw-brand img { display: block; height: 44px; width: auto; max-width: 180px; object-fit: contain; }
+.artist .aw-links { display: flex; gap: 26px; }
+.artist .aw-links button { background: none; border: 0; border-bottom: 1px solid transparent; padding: 6px 0; font: inherit; font-size: 15px; letter-spacing: .08em; color: #2a2320; cursor: pointer; }
+.artist .aw-links button:hover { border-bottom-color: #6b1d1d; color: #6b1d1d; }
+.artist .aw-btn, .artist .aw-cta { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; background: #6b1d1d; color: #f6f1e7; border: 1px solid #6b1d1d; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.artist .aw-cta { background: transparent; color: #6b1d1d; }
+.artist .aw-kicker { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: #6b1d1d; margin-bottom: 16px; }
+.artist .aw-hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; min-height: 100vh; padding: 130px 4vw 80px; overflow: hidden; }
+.artist .aw-hero h1 { font-size: clamp(56px, 7.5vw, 120px); }
+.artist .aw-styles { margin-top: 18px; font-style: italic; color: #6b1d1d; font-size: 20px; }
+.artist .aw-lead { margin-top: 18px; max-width: 520px; font-size: 19px; }
+.artist .aw-actions { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-top: 34px; }
+.artist .aw-link { background: none; border: 0; border-bottom: 1px solid #6b1d1d; padding: 4px 0; color: #6b1d1d; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.artist .aw-hero-art { height: min(78vh, 720px); }
+.artist .aw-hero-img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 220px 220px 4px 4px; }
+.artist .aw-block { padding: 110px 4vw; }
+.artist .aw-head { margin-bottom: 48px; }
+.artist .aw-block h2 { font-size: clamp(40px, 4.8vw, 72px); }
+.artist .aw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.artist .aw-tile { margin: 0; overflow: hidden; background: #ece4d4; aspect-ratio: 4 / 5; }
+.artist .aw-tile img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s ease; }
+.artist .aw-tile:hover img { transform: scale(1.05); }
+.artist .aw-about { display: grid; grid-template-columns: .9fr 1.1fr; gap: 64px; align-items: center; background: #efe7d7; }
+.artist .aw-portrait { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; }
+.artist .aw-bio { margin-top: 22px; max-width: 560px; font-size: 19px; }
+.artist .aw-years { margin-top: 18px; color: #6b1d1d; font-style: italic; font-size: 20px; }
+.artist .aw-awards ul { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 40px; list-style: none; padding: 0; }
+.artist .aw-awards li { display: grid; gap: 8px; padding: 28px 18px; border-top: 1px solid rgba(107, 29, 29, .25); }
+.artist .aw-awards li strong { font-size: 22px; font-weight: 500; }
+.artist .aw-awards li span { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 13px; letter-spacing: .2em; color: #6b1d1d; }
+.artist .aw-contact { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; background: #6b1d1d; }
+.artist .aw-contact .aw-kicker, .artist .aw-contact h2 { color: #f6f1e7; }
+.artist .aw-contact p { color: #e9dccb; }
+.artist .aw-contact-img { display: block; width: 100%; max-height: 560px; object-fit: cover; border-radius: 4px; }
+.artist .aw-details { list-style: none; padding: 0; margin: 26px 0 32px; display: grid; gap: 14px; }
+.artist .aw-details li { display: flex; align-items: center; gap: 12px; font-size: 18px; color: #f6f1e7; }
+.artist .aw-details a { color: inherit; text-decoration: none; }
+.artist .aw-contact .aw-btn { background: #f6f1e7; color: #6b1d1d; border-color: #f6f1e7; }
+@media (max-width: 900px) {
+  .artist .aw-links { display: none; }
+  .artist .aw-hero, .artist .aw-about, .artist .aw-contact { grid-template-columns: 1fr; }
+  .artist .aw-hero { padding-top: 110px; }
+  .artist .aw-grid { grid-template-columns: repeat(2, 1fr); }
+  .artist .aw-awards ul { grid-template-columns: 1fr; }
+  .artist .aw-block { padding: 80px 20px; }
+}
