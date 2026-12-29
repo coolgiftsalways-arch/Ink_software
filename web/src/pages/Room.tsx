@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 
 import { api, rupees, type Enquiry } from "../api.ts";
@@ -86,11 +86,18 @@ export function useRoom(path: string) {
 }
 
 function RoomView({ room, path, act, addPhoto, enquiryId }: { room: RoomData; path: string; act: Act; addPhoto: AddPhoto; enquiryId?: string }) {
-  const [isComposing, setComposing] = useState(false);
+  // In the address, so that the back button of a phone closes the editor.
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const isOpenedHere = useRef(false);
+  const isComposing = room.side === "artist" && params.has("design");
   const top = useRef<HTMLDivElement>(null);
   const url = (id: string) => `/api${path}/photos/${id}`;
   const compose = (on: boolean) => {
-    setComposing(on);
+    if (on) setParams({ design: "1" });
+    else if (isOpenedHere.current) navigate(-1);
+    else setParams({}, { replace: true });
+    isOpenedHere.current = on;
     top.current?.scrollIntoView({ block: "start" });
   };
   return (

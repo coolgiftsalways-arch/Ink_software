@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { BringToFront, Copy, FlipVertical2, ImagePlus, Redo2, SendToBack, Trash2, Type, Undo2 } from "lucide-react";
+import { BringToFront, Copy, Droplet, FlipVertical2, ImagePlus, Move, Redo2, Send, SendToBack, Trash2, Type, Undo2, X } from "lucide-react";
 
 import { Button, Field, Notice } from "../ui.tsx";
 import { LookOptions, PlacementSliders } from "./Looks.tsx";
@@ -71,9 +71,13 @@ function useLayers(start: Layer[]) {
   return { layers: now, change, newStep, undo, redo, canUndo: past.length > 0, canRedo: future.length > 0 };
 }
 
-function Tool({ label, disabled = false, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}>{children}</button>;
+function Tool({ label, word, disabled = false, onClick, children }: { label: string; word?: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}>{children}{word && <span>{word}</span>}</button>;
 }
+
+/* A phone shows one part of the tools at a time, under the photo. */
+type Tab = "add" | "place" | "ink" | "send";
+const TABS: [Tab, string, typeof Move][] = [["add", "Add", ImagePlus], ["place", "Move", Move], ["ink", "Ink", Droplet], ["send", "Send", Send]];
 
 /* The artist puts a design on the client's photo and sends it. */
 export function Compose({
@@ -111,6 +115,9 @@ export function Compose({
   const [error, setError] = useState("");
   const [tip, setTip] = useState("");
   const body = places.find((photo) => photo.id === bodyId);
+  const [wanted, setTab] = useState<Tab>("place");
+  const canOpen = (tab: Tab) => tab === "add" || Boolean(at && (tab === "send" || body));
+  const tab = canOpen(wanted) ? wanted : "add";
 
   async function run(name: string, work: () => Promise<unknown>) {
     setBusy(name);
@@ -130,6 +137,7 @@ export function Compose({
     // A little lower than the last one, so that both can be seen.
     change((now) => (now.length < MAX_LAYERS ? [...now, { ...layer, y: Math.min(0.9, layer.y + (now.length % 3) * 0.08) }] : now));
     setPicked(MAX_LAYERS);
+    setTab("place");
   };
   const copy = () => at && put({ ...at, x: Math.min(0.95, at.x + 0.05) });
   const remove = () => change((now) => now.filter((_, index) => index !== chosen));
@@ -151,12 +159,17 @@ export function Compose({
     action();
   }
 
-  const addBody = (file: File) => void run("body", async () => setBodyId((await addPhoto(file, "body")).id));
+  const addBody = (file: File) =>
+    void run("body", async () => {
+      setBodyId((await addPhoto(file, "body")).id);
+      setTab("place");
+    });
   const add = (name: "design" | "text" | "swap") => (file: File) =>
     void run(name, async () => {
       const { id, onPaper } = await addPhoto(file, "design");
       if (name === "swap") change((now) => now.map((one, index) => (index === chosen ? { ...one, photoId: id } : one)));
       else put({ photoId: id, ...MIDDLE });
+      setTab("place");
       setWriting(false);
       setTip(onPaper ? "" : "This design has a dark background, which will cover the skin. A drawing on white paper works best.");
     });
@@ -176,96 +189,119 @@ export function Compose({
       onDone();
     });
 
+  const history = (
+    <>
+      <Tool label="Undo" disabled={!canUndo} onClick={undo}><Undo2 size={20} aria-hidden="true" /></Tool>
+      <Tool label="Redo" disabled={!canRedo} onClick={redo}><Redo2 size={20} aria-hidden="true" /></Tool>
+    </>
+  );
+  const close = () => (!canUndo || window.confirm("Close without sending? Your changes are lost.")) && onDone();
+
   return (
-    <form className="compose" onPointerDownCapture={newStep} onSubmit={(event) => { event.preventDefault(); void send(); }}>
+    <form className="compose" data-tab={tab} onPointerDownCapture={newStep} onSubmit={(event) => { event.preventDefault(); void send(); }}>
+      <header className="compose-top">
+        <Tool label="Close" onClick={close}><X size={22} aria-hidden="true" /></Tool>
+        <strong>{room.client?.name ?? "Design Room"}</strong>
+        {history}
+      </header>
       <h2>{last ? "New version" : "Show the design on their skin"}</h2>
-      {wish && <p className="tip">This is where the client moved it to.</p>}
+      {wish && <p className="tip compose-wish">This is where the client moved it to.</p>}
       {(at || canUndo || canRedo) && (
         <div className="canvas-tools" role="toolbar" aria-label="Edit">
-          <Tool label="Undo" disabled={!canUndo} onClick={undo}><Undo2 size={20} aria-hidden="true" /></Tool>
-          <Tool label="Redo" disabled={!canRedo} onClick={redo}><Redo2 size={20} aria-hidden="true" /></Tool>
-          <i />
-          <Tool label="Copy it" disabled={!at || isFull} onClick={copy}><Copy size={20} aria-hidden="true" /></Tool>
-          <Tool label="Mirror it" disabled={!at} onClick={() => change((now) => now.map((one, index) => (index === chosen ? { ...one, isFlipped: !one.isFlipped } : one)))}><FlipVertical2 size={20} aria-hidden="true" /></Tool>
-          <Tool label="Bring to the front" disabled={chosen >= layers.length - 1} onClick={() => reorder(layers.length - 1)}><BringToFront size={20} aria-hidden="true" /></Tool>
-          <Tool label="Send to the back" disabled={chosen === 0} onClick={() => reorder(0)}><SendToBack size={20} aria-hidden="true" /></Tool>
-          <Tool label="Remove it" disabled={!at} onClick={remove}><Trash2 size={20} aria-hidden="true" /></Tool>
+          <span className="canvas-history">{history}<i /></span>
+          <Tool label="Copy it" word="Copy" disabled={!at || isFull} onClick={copy}><Copy size={20} aria-hidden="true" /></Tool>
+          <Tool label="Mirror it" word="Mirror" disabled={!at} onClick={() => change((now) => now.map((one, index) => (index === chosen ? { ...one, isFlipped: !one.isFlipped } : one)))}><FlipVertical2 size={20} aria-hidden="true" /></Tool>
+          <Tool label="Bring to the front" word="Front" disabled={chosen >= layers.length - 1} onClick={() => reorder(layers.length - 1)}><BringToFront size={20} aria-hidden="true" /></Tool>
+          <Tool label="Send to the back" word="Back" disabled={chosen === 0} onClick={() => reorder(0)}><SendToBack size={20} aria-hidden="true" /></Tool>
+          <Tool label="Remove it" word="Remove" disabled={!at} onClick={remove}><Trash2 size={20} aria-hidden="true" /></Tool>
         </div>
       )}
-      {at ? (
-        <>
-          <div onKeyDown={shortcut}>
-            <OnSkin url={url} photos={room.photos} body={body} layers={layers} canZoom chosen={chosen} onChoose={setPicked} onMove={setAt} />
+      <div className="compose-photo" onKeyDown={at && shortcut}>
+        {at
+          ? <OnSkin url={url} photos={room.photos} body={body} layers={layers} canZoom chosen={chosen} onChoose={setPicked} onMove={setAt} />
+          : <p className="hint">Add your design: a drawing on white paper, or a picture with a white or see-through background. The white disappears on the skin.</p>}
+      </div>
+      <div className="compose-panel">
+        {tab !== "send" && <div className="compose-news"><Notice>{error}</Notice></div>}
+        {tip && <p className="tip">{tip}</p>}
+        {layers.length > 1 && (
+          <div className="thumbs thumbs--layers part part--place part--ink" role="group" aria-label="Choose what to edit">
+            {layers.map((layer, index) => (
+              <button key={index} type="button" aria-pressed={index === chosen} aria-label={`Part ${index + 1} of the design`} onClick={() => setPicked(index)}>
+                <img src={url(layer.photoId)} alt="" draggable={false} />
+              </button>
+            ))}
           </div>
-          {layers.length > 1 && (
-            <div className="thumbs thumbs--layers" role="group" aria-label="Choose what to edit">
-              {layers.map((layer, index) => (
-                <button key={index} type="button" aria-pressed={index === chosen} aria-label={`Part ${index + 1} of the design`} onClick={() => setPicked(index)}>
-                  <img src={url(layer.photoId)} alt="" draggable={false} />
+        )}
+        {body && at && (
+          <div className="part part--place">
+            <PlacementSliders at={at} onMove={(next) => setAt(chosen, next)} />
+            <small>Drag a design to move it. Pull a corner to make it bigger, or the round arrow to turn it. On a phone, two fingers do both.</small>
+          </div>
+        )}
+        <div className="part part--add">
+          <div className="actions">
+            {!isFull && <PickPhoto label={at ? "Add another design" : "Add your design"} kind={at ? "light" : "coral"} busy={busy === "design"} onPick={add("design")} />}
+            {!isFull && <Button kind="light" aria-expanded={isWriting} onClick={() => setWriting(!isWriting)}><Type size={18} aria-hidden="true" /> Add text</Button>}
+            {at && <PickPhoto label={layers.length > 1 ? "Replace the chosen one" : "Replace the design"} busy={busy === "swap"} onPick={add("swap")} />}
+            <PickPhoto label={body ? "Another body photo" : "Add a body photo"} busy={busy === "body"} onPick={addBody} />
+          </div>
+          {isFull && <small>That’s the most for one photo: {MAX_LAYERS} designs and texts.</small>}
+          {isWriting && !isFull && (
+            <Suspense fallback={null}>
+              <Lettering busy={busy === "text"} onAdd={add("text")} onClose={() => setWriting(false)} />
+            </Suspense>
+          )}
+          {places.length > 1 && (
+            <div className="thumbs" role="group" aria-label="Choose the body photo">
+              {places.map((photo, index) => (
+                <button key={photo.id} type="button" aria-pressed={photo.id === bodyId} aria-label={`Photo ${index + 1}`} onClick={() => setBodyId(photo.id)}>
+                  <img src={url(photo.id)} alt="" draggable={false} />
                 </button>
               ))}
             </div>
           )}
-          {body && <PlacementSliders at={at} onMove={(next) => setAt(chosen, next)} />}
-          {body && <small>Drag a design to move it. Pull a corner to make it bigger, or the round arrow to turn it. On a phone, two fingers do both.</small>}
-        </>
-      ) : (
-        <p className="hint">Add your design: a drawing on white paper, or a picture with a white or see-through background. The white disappears on the skin.</p>
-      )}
-      {tip && <p className="tip">{tip}</p>}
-      <div className="actions">
-        {!isFull && <PickPhoto label={at ? "Add another design" : "Add your design"} kind={at ? "light" : "coral"} busy={busy === "design"} onPick={add("design")} />}
-        {!isFull && <Button kind="light" aria-expanded={isWriting} onClick={() => setWriting(!isWriting)}><Type size={18} aria-hidden="true" /> Add text</Button>}
-        {at && <PickPhoto label={layers.length > 1 ? "Replace the chosen one" : "Replace the design"} busy={busy === "swap"} onPick={add("swap")} />}
-        <PickPhoto label={body ? "Another body photo" : "Add a body photo"} busy={busy === "body"} onPick={addBody} />
-      </div>
-      {isFull && <small>That’s the most for one photo: {MAX_LAYERS} designs and texts.</small>}
-      {isWriting && !isFull && (
-        <Suspense fallback={null}>
-          <Lettering busy={busy === "text"} onAdd={add("text")} onClose={() => setWriting(false)} />
-        </Suspense>
-      )}
-      {places.length > 1 && (
-        <div className="thumbs" role="group" aria-label="Choose the body photo">
-          {places.map((photo, index) => (
-            <button key={photo.id} type="button" aria-pressed={photo.id === bodyId} aria-label={`Photo ${index + 1}`} onClick={() => setBodyId(photo.id)}>
-              <img src={url(photo.id)} alt="" draggable={false} />
-            </button>
-          ))}
+          {!body && at && <small>Without a body photo, the client only sees the design.</small>}
         </div>
-      )}
-      {body && at && <LookOptions at={at} onMove={(next) => setAt(chosen, next)} />}
-      {!body && at && <small>Without a body photo, the client only sees the design.</small>}
-      <div className="pair">
-        <Field label="Real size" placeholder="e.g. 8 cm wide" maxLength={40} value={size} onChange={(event) => setSize(event.target.value)} />
-        <Field label="Price in ₹" type="number" inputMode="numeric" min={1} max={1_000_000} step={1} value={price} onChange={(event) => setPrice(event.target.value)} />
-      </div>
-      <details className="work-details" open={Boolean(work.style || work.needles || work.sessions || work.hours)}>
-        <summary>Tattoo details (optional)</summary>
-        <div className="pair">
-          <Field label="Style">
-            {(props) => (
-              <select {...props} value={work.style ?? ""} onChange={(event) => setWork({ ...work, style: event.target.value })}>
-                <option value="">Not chosen</option>
-                {STYLES.map((style) => <option key={style}>{style}</option>)}
-              </select>
-            )}
+        {body && at && <div className="part part--ink"><LookOptions at={at} onMove={(next) => setAt(chosen, next)} /></div>}
+        <div className="part part--send">
+          <div className="pair">
+            <Field label="Real size" placeholder="e.g. 8 cm wide" maxLength={40} value={size} onChange={(event) => setSize(event.target.value)} />
+            <Field label="Price in ₹" type="number" inputMode="numeric" min={1} max={1_000_000} step={1} value={price} onChange={(event) => setPrice(event.target.value)} />
+          </div>
+          <details className="work-details" open={Boolean(work.style || work.needles || work.sessions || work.hours)}>
+            <summary>Tattoo details (optional)</summary>
+            <div className="pair">
+              <Field label="Style">
+                {(props) => (
+                  <select {...props} value={work.style ?? ""} onChange={(event) => setWork({ ...work, style: event.target.value })}>
+                    <option value="">Not chosen</option>
+                    {STYLES.map((style) => <option key={style}>{style}</option>)}
+                  </select>
+                )}
+              </Field>
+              <Field label="Needles" placeholder="e.g. 3RL lines, 7M shading" maxLength={80} value={work.needles ?? ""} onChange={(event) => setWork({ ...work, needles: event.target.value })} />
+            </div>
+            <div className="pair">
+              <Field label="Sessions" type="number" inputMode="numeric" min={1} max={50} step={1} value={work.sessions ?? ""} onChange={(event) => setWork({ ...work, sessions: event.target.value ? Number(event.target.value) : null })} />
+              <Field label="Hours in total" type="number" inputMode="decimal" min={0.5} max={200} step={0.5} value={work.hours ?? ""} onChange={(event) => setWork({ ...work, hours: event.target.value ? Number(event.target.value) : null })} />
+            </div>
+            <small>The client sees these with the design.</small>
+          </details>
+          <Field label="Message (optional)">
+            {(props) => <textarea {...props} rows={2} maxLength={1500} value={text} onChange={(event) => setText(event.target.value)} />}
           </Field>
-          <Field label="Needles" placeholder="e.g. 3RL lines, 7M shading" maxLength={80} value={work.needles ?? ""} onChange={(event) => setWork({ ...work, needles: event.target.value })} />
+          <Notice>{error}</Notice>
+          <div className="actions">
+            <Button type="submit" kind="coral" busy={busy === "send"} disabled={!at || Boolean(busy)}>Send to the client</Button>
+            <Button kind="light" onClick={onDone}>Cancel</Button>
+          </div>
         </div>
-        <div className="pair">
-          <Field label="Sessions" type="number" inputMode="numeric" min={1} max={50} step={1} value={work.sessions ?? ""} onChange={(event) => setWork({ ...work, sessions: event.target.value ? Number(event.target.value) : null })} />
-          <Field label="Hours in total" type="number" inputMode="decimal" min={0.5} max={200} step={0.5} value={work.hours ?? ""} onChange={(event) => setWork({ ...work, hours: event.target.value ? Number(event.target.value) : null })} />
-        </div>
-        <small>The client sees these with the design.</small>
-      </details>
-      <Field label="Message (optional)">
-        {(props) => <textarea {...props} rows={2} maxLength={1500} value={text} onChange={(event) => setText(event.target.value)} />}
-      </Field>
-      <Notice>{error}</Notice>
-      <div className="actions">
-        <Button type="submit" kind="coral" busy={busy === "send"} disabled={!at || Boolean(busy)}>Send to the client</Button>
-        <Button kind="light" onClick={onDone}>Cancel</Button>
+      </div>
+      <div className="compose-tabs" role="group" aria-label="Tools">
+        {TABS.map(([name, label, Icon]) => (
+          <button key={name} type="button" aria-pressed={tab === name} disabled={!canOpen(name)} onClick={() => setTab(name)}><Icon size={21} aria-hidden="true" />{label}</button>
+        ))}
       </div>
     </form>
   );
