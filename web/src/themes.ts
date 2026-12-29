@@ -5,7 +5,7 @@ import type { ThemeId } from "../../server/themes.ts";
 // The website looks shown on My page. The ids are in server/themes.ts.
 export const FILTERS = ["All", "Minimal", "Dark", "Editorial", "Modern", "Creative"] as const;
 
-export type Layout = "split-left" | "split-right" | "center" | "editorial";
+export type Layout = "split-left" | "split-right" | "center" | "editorial" | "cover";
 
 export interface Look {
   id: ThemeId;
@@ -29,16 +29,16 @@ export const THEMES: Look[] = [
   { id: "ink-journal", no: 8, name: "Ink Journal", categories: ["Creative"], bg: "#efe6d6", ink: "#111111", accent: "#d9322b", layout: "split-right" },
   { id: "artistic-collage", no: 9, name: "Artistic Collage", categories: ["Creative"], bg: "#f0e9dd", ink: "#111111", accent: "#e0262b", layout: "split-right" },
   { id: "cinematic-photo", no: 10, name: "Cinematic Photo", categories: ["Dark", "Modern"], bg: "#14223a", ink: "#efe6d6", accent: "#d52b2b", layout: "split-right" },
-  { id: "minimal-dark", no: 11, name: "Minimal Dark", categories: ["Minimal", "Dark"], bg: "#111111", ink: "#f2f2f2", accent: "#888888", layout: "split-right" },
-  { id: "clean-white", no: 12, name: "Clean White", categories: ["Minimal"], bg: "#f2efe9", ink: "#2b2b2b", accent: "#b8a98f", layout: "center" },
-  { id: "split-grid", no: 13, name: "Split Grid", categories: ["Modern"], bg: "#f1ece2", ink: "#111111", accent: "#d9322b", layout: "split-right" },
-  { id: "bold-type", no: 14, name: "Bold Type", categories: ["Modern", "Dark"], bg: "#111111", ink: "#ffffff", accent: "#c8202a", layout: "split-right" },
-  { id: "modern-neon", no: 15, name: "Modern Neon", categories: ["Modern", "Dark"], bg: "#0d1b2a", ink: "#ffffff", accent: "#c2168a", layout: "split-right" },
-  { id: "oriental-ink", no: 16, name: "Oriental Ink", categories: ["Creative"], bg: "#efe6d3", ink: "#111111", accent: "#c6262e", layout: "split-left" },
-  { id: "nature-ink", no: 17, name: "Nature Ink", categories: ["Creative", "Editorial"], bg: "#1f3b2a", ink: "#e6dfc5", accent: "#8fa35a", layout: "center" },
-  { id: "futuristic", no: 18, name: "Futuristic", categories: ["Modern", "Dark"], bg: "#151b3a", ink: "#ffffff", accent: "#22d3ee", layout: "split-right" },
-  { id: "art-gallery", no: 19, name: "Art Gallery", categories: ["Editorial"], bg: "#3f2a1a", ink: "#e8dcc6", accent: "#8a5a2b", layout: "center" },
-  { id: "raw-studio", no: 20, name: "Raw Studio", categories: ["Modern"], bg: "#111111", ink: "#f5f5f5", accent: "#d7262e", layout: "split-left" },
+  { id: "minimal-dark", no: 11, name: "Minimal Dark", categories: ["Minimal", "Dark"], bg: "#0b0b0b", ink: "#f2f2f2", accent: "#f2f2f2", layout: "cover" },
+  { id: "clean-white", no: 12, name: "Clean White", categories: ["Minimal"], bg: "#f3f3f1", ink: "#161616", accent: "#161616", layout: "cover" },
+  { id: "split-grid", no: 13, name: "Split Grid", categories: ["Modern"], bg: "#f4efe5", ink: "#111111", accent: "#d9322b", layout: "cover" },
+  { id: "bold-type", no: 14, name: "Bold Type", categories: ["Modern", "Dark"], bg: "#0b0b0b", ink: "#ffffff", accent: "#d9262c", layout: "cover" },
+  { id: "modern-neon", no: 15, name: "Modern Neon", categories: ["Modern", "Dark"], bg: "#070b1c", ink: "#ffffff", accent: "#f07ad6", layout: "cover" },
+  { id: "oriental-ink", no: 16, name: "Oriental Ink", categories: ["Creative"], bg: "#efe6d3", ink: "#16161a", accent: "#c6262e", layout: "cover" },
+  { id: "nature-ink", no: 17, name: "Nature Ink", categories: ["Creative", "Editorial"], bg: "#0f1d16", ink: "#f1e9d4", accent: "#efdfc0", layout: "cover" },
+  { id: "futuristic", no: 18, name: "Futuristic", categories: ["Modern", "Dark"], bg: "#080b1a", ink: "#f4f7ff", accent: "#2fd8c8", layout: "cover" },
+  { id: "art-gallery", no: 19, name: "Art Gallery", categories: ["Editorial"], bg: "#120d0a", ink: "#f0e3cb", accent: "#ecdcbf", layout: "cover" },
+  { id: "raw-studio", no: 20, name: "Raw Studio", categories: ["Modern"], bg: "#161616", ink: "#f5f5f5", accent: "#d7262e", layout: "cover" },
 ];
 
 export const DEFAULT_THEME = THEMES[0]!;

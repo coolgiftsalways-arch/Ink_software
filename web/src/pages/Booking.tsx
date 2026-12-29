@@ -18,6 +18,7 @@ import { isDrawn, useStart } from "../start.ts";
 import { Button, DrawnCheck, Field, Glide, Loading, Notice, Stars, useReveal } from "../ui.tsx";
 import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
+import { CoverName, LookCover } from "./LookCover.tsx";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -200,7 +201,7 @@ export default function Booking({ example }: { example?: Artist }) {
           ease: "power3.out",
         });
       };
-      heroEl?.addEventListener("pointermove", heroMove);
+      if (heroEl?.querySelector(".hero-img")) heroEl.addEventListener("pointermove", heroMove);
       if (current === "work") {
         gsap.from(".gallery li", {
           y: 70,
@@ -384,7 +385,9 @@ export default function Booking({ example }: { example?: Artist }) {
         </button>
       </nav>
       <section className="hero" ref={hero} data-layout={look.layout} hidden={!show("home")}>
-        {photos[0] && <img className="hero-img" src={photoUrl(artist.slug, photos[0].id, "large")} alt="" />}
+        {look.layout === "cover"
+          ? <LookCover look={look.id} photos={photos.slice(0, 3).map((photo) => photoUrl(artist.slug, photo.id, "large"))} />
+          : photos[0] && <img className="hero-img" src={photoUrl(artist.slug, photos[0].id, "large")} alt="" />}
         {artist.instagram && (
           <div className="hero-social">
             <a href={`https://www.instagram.com/${artist.instagram}/`} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
@@ -395,7 +398,7 @@ export default function Booking({ example }: { example?: Artist }) {
         <div className="hero-copy">
           {headline && <p className="hero-eyebrow">{headline}</p>}
           {artist.styles[0] && <p className="hero-script">{artist.styles[0]}</p>}
-          <h1 className="hero-name">{look.id === "awwads-wing" && name.includes(" ") ? (<>{name.split(" ")[0]}<span>{name.split(" ").slice(1).join(" ")}</span></>) : name}</h1>
+          {look.layout === "cover" ? <CoverName name={name} /> : <h1 className="hero-name">{look.id === "awwads-wing" && name.includes(" ") ? (<>{name.split(" ")[0]}<span>{name.split(" ").slice(1).join(" ")}</span></>) : name}</h1>}
           {artist.reviews.stars && (
             <p className="rated">
               <Stars value={artist.reviews.stars} />
