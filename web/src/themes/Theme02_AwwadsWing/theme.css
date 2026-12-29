@@ -1,0 +1,16 @@
+/* 02 Awwads Wing: cream and maroon, one long page. Its home page is in Theme02.tsx and Theme02.css; this is the rest. */
+
+.artist[data-look="awwads-wing"] {
+  --t-font: Georgia, "Times New Roman", serif;
+  --t-weight: 500;
+  --t-caps: none;
+  --t-track: 0;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: var(--t-bg);
+  --t-nav-border: 1px solid rgba(107,29,29,.15);
+  --t-nav-caps: none;
+  --t-nav-track: 0.04em;
+  --t-radius: 0;
+}
+.artist[data-look="awwads-wing"][data-page="home"] .booking { padding-top: 40px; border-top: 1px solid var(--line); }

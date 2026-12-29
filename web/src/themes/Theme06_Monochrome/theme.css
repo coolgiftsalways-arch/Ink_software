@@ -1,0 +1,17 @@
+/* 06 Monochrome: black and white. */
+
+.artist[data-look="monochrome"] {
+  --t-font: "Manrope Variable", system-ui, sans-serif;
+  --t-weight: 800;
+  --t-caps: uppercase;
+  --t-track: -0.045em;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: rgba(0,0,0,.88);
+  --t-nav-border: 1px solid var(--t-accent);
+  --t-nav-caps: uppercase;
+  --t-nav-track: 0.15em;
+  --t-radius: 0;
+}
+.artist[data-look="monochrome"] .web :is(.web-photo, .web-portrait, .web-styles, .web-ask) img { filter: grayscale(1) contrast(1.06); }
+.artist[data-look="monochrome"] .web-photos button:hover img { filter: none; }

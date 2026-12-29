@@ -1,0 +1,29 @@
+/* 11 Minimal Dark: thin map lines and one framed photo. */
+@import "@fontsource/marcellus/400.css";
+
+.artist[data-look="minimal-dark"] {
+  --t-font: "Marcellus", Georgia, serif;
+  --t-weight: 400;
+  --t-caps: uppercase;
+  --t-track: 0.02em;
+  --t-frame: 1px solid rgba(255,255,255,.25);
+  --t-glow: none;
+  --t-nav-bg: transparent;
+  --t-nav-border: none;
+  --t-nav-caps: none;
+  --t-nav-track: 0.01em;
+  --t-radius: 8px;
+  --wide: 0.78;
+}
+.artist[data-look="minimal-dark"] .web :is(.web-photo, .web-portrait, .web-styles, .web-ask) img { filter: grayscale(1) contrast(1.06); }
+.artist[data-look="minimal-dark"] .web-photos button:hover img { filter: none; }
+.artist[data-look="minimal-dark"] .web-part:is([data-part="steps"], [data-part="questions"]) { background: #111; }
+.artist[data-look="minimal-dark"] :is(.web-photo, .web-portrait) { border: 1px solid rgb(255 255 255 / 0.3); }
+.artist[data-look="minimal-dark"] .look-cover-back { background: url("/looks/art/lines.svg") center / cover; opacity: 0.13; }
+.artist[data-look="minimal-dark"] .look-cover-photo { right: var(--side); top: 12%; width: min(74%, 480px); height: 76%; border: 1px solid rgb(255 255 255 / 0.3); }
+.artist[data-look="minimal-dark"] .look-cover-photo img { filter: grayscale(1) contrast(1.08); }
+
+@media (max-width: 900px) {
+  .artist[data-look="minimal-dark"] .look-cover[data-photos="0"] { height: 32px; }
+  .artist[data-look="minimal-dark"] .look-cover-photo { left: 50%; right: auto; top: 28px; width: min(78%, 420px); height: calc(100% - 28px); translate: -50% 0; }
+}

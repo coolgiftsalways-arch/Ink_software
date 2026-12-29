@@ -1,0 +1,37 @@
+/* 20 Raw Studio: torn paper and a red brush stroke. */
+@import "@fontsource/cinzel/800.css";
+
+.artist[data-look="raw-studio"] {
+  --t-font: "Cinzel", Georgia, serif;
+  --t-weight: 800;
+  --t-caps: uppercase;
+  --t-track: 0;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: var(--t-bg);
+  --t-nav-border: 4px solid #111;
+  --t-nav-caps: uppercase;
+  --t-nav-track: 0.02em;
+  --t-radius: 6px;
+  --wide: 0.88;
+}
+.artist[data-look="raw-studio"] .web :is(.web-photo, .web-portrait, .web-styles, .web-ask) img { filter: grayscale(1) contrast(1.06); }
+.artist[data-look="raw-studio"] .web-photos button:hover img { filter: none; }
+.artist[data-look="raw-studio"] .web-head h2 { position: relative; isolation: isolate; }
+.artist[data-look="raw-studio"] .web-head h2::after { content: ""; position: absolute; z-index: -1; left: -3%; right: -14%; bottom: -0.14em; height: 0.5em; background: url("/looks/art/brush.webp") center / 100% 100%; }
+.artist[data-look="raw-studio"] .web-portrait { padding: 14px 14px 46px; background: #faf8f3; rotate: -2.5deg; box-shadow: 0 20px 44px rgb(0 0 0 / 0.5); }
+.artist[data-look="raw-studio"] .web-part[data-part="steps"] { background: #0f0f0f; }
+.artist[data-look="raw-studio"] .look-cover-back { background: radial-gradient(circle at 20% 80%, #242424, transparent 60%); }
+.artist[data-look="raw-studio"] .look-cover-photos { width: 60%; background: url("/looks/art/paper.webp") left center / 100% 100%; -webkit-mask: url("/looks/art/paper.webp") left center / 100% 100%; mask: url("/looks/art/paper.webp") left center / 100% 100%; }
+.artist[data-look="raw-studio"] .look-cover-photo { inset: 0 0 0 24%; mix-blend-mode: multiply; -webkit-mask-image: linear-gradient(to right, transparent, #000 34%); mask-image: linear-gradient(to right, transparent, #000 34%); }
+.artist[data-look="raw-studio"] .look-cover-photo img { filter: grayscale(1) contrast(1.35) brightness(1.35); }
+.artist[data-look="raw-studio"] .look-cover-front { inset: auto -8% -9% 46%; height: 42%; background: url("/looks/art/brush.webp") center / 100% 100%; rotate: -24deg; opacity: 0.94; }
+@media (min-width: 901px) {
+  .artist[data-look="raw-studio"][data-page] .hero[data-layout="cover"] .hero-name { font-size: min(clamp(44px, 5.2vw, 88px), var(--fit)); }
+}
+
+@media (max-width: 900px) {
+  .artist[data-look="raw-studio"] .look-cover { overflow: hidden; }
+  .artist[data-look="raw-studio"] .look-cover-photos { width: 104%; right: -2%; }
+  .artist[data-look="raw-studio"] .look-cover-front { inset: auto -20% -4% 30%; height: 30%; }
+}

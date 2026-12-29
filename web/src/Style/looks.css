@@ -1,46 +1,7 @@
-/* Per-look styling. Each look sets its own fonts, frame and glow; colours come from themes.ts. */
+/* What all looks share. Each look sets its own letters, frame and glow in its
+   folder in web/src/themes; the colours come from meta.ts there. */
 .artist[data-look] .hero-name, .artist[data-look] .hero-eyebrow { font-family: var(--t-font); font-weight: var(--t-weight); text-transform: var(--t-caps); letter-spacing: var(--t-track); }
 .artist[data-look] .hero-img { border: var(--t-frame); box-shadow: var(--t-glow); }
-.artist[data-look="awwads-wing"] { --t-font: Georgia, "Times New Roman", serif; --t-weight: 500; --t-caps: none; --t-track: 0; --t-frame: none; --t-glow: none; }
-.artist[data-look="dark-luxury"] { --t-font: "Bebas Neue", Impact, sans-serif; --t-weight: 400; --t-caps: uppercase; --t-track: 0.01em; --t-frame: none; --t-glow: none; }
-.artist[data-look="minimal-editorial"] { --t-font: Georgia, "Times New Roman", serif; --t-weight: 300; --t-caps: none; --t-track: 0; --t-frame: none; --t-glow: none; }
-.artist[data-look="neo-brutalist"] { --t-font: "Bebas Neue", Impact, sans-serif; --t-weight: 400; --t-caps: uppercase; --t-track: 0.01em; --t-frame: 4px solid #111; --t-glow: none; }
-.artist[data-look="modern-studio"] { --t-font: "Manrope Variable", system-ui, sans-serif; --t-weight: 700; --t-caps: none; --t-track: -0.03em; --t-frame: none; --t-glow: none; }
-.artist[data-look="monochrome"] { --t-font: "Manrope Variable", system-ui, sans-serif; --t-weight: 800; --t-caps: uppercase; --t-track: -0.045em; --t-frame: none; --t-glow: none; }
-.artist[data-look="vintage-craft"] { --t-font: Georgia, "Times New Roman", serif; --t-weight: 400; --t-caps: none; --t-track: -0.02em; --t-frame: 2px double #8a5a2b; --t-glow: none; }
-.artist[data-look="ink-journal"] { --t-font: Georgia, "Times New Roman", serif; --t-weight: 400; --t-caps: none; --t-track: -0.02em; --t-frame: none; --t-glow: none; }
-.artist[data-look="artistic-collage"] { --t-font: "Manrope Variable", system-ui, sans-serif; --t-weight: 700; --t-caps: none; --t-track: -0.03em; --t-frame: 6px solid #fff; --t-glow: 0 8px 24px rgba(0,0,0,.18); }
-.artist[data-look="cinematic-photo"] { --t-font: "Manrope Variable", system-ui, sans-serif; --t-weight: 700; --t-caps: none; --t-track: -0.03em; --t-frame: none; --t-glow: none; }
-.artist[data-look="minimal-dark"] { --t-font: Georgia, "Times New Roman", serif; --t-weight: 300; --t-caps: none; --t-track: 0; --t-frame: 1px solid rgba(255,255,255,.25); --t-glow: none; }
-.artist[data-look="clean-white"] { --t-font: "Manrope Variable", system-ui, sans-serif; --t-weight: 300; --t-caps: none; --t-track: 0; --t-frame: none; --t-glow: none; }
-.artist[data-look="split-grid"] { --t-font: "Manrope Variable", system-ui, sans-serif; --t-weight: 800; --t-caps: uppercase; --t-track: -0.045em; --t-frame: 1px solid rgba(0,0,0,.2); --t-glow: none; }
-.artist[data-look="bold-type"] { --t-font: "Bebas Neue", Impact, sans-serif; --t-weight: 400; --t-caps: uppercase; --t-track: 0.01em; --t-frame: none; --t-glow: none; }
-.artist[data-look="modern-neon"] { --t-font: "Manrope Variable", system-ui, sans-serif; --t-weight: 800; --t-caps: uppercase; --t-track: -0.045em; --t-frame: none; --t-glow: 0 0 40px rgba(194,22,138,.55); }
-.artist[data-look="oriental-ink"] { --t-font: Georgia, "Times New Roman", serif; --t-weight: 400; --t-caps: none; --t-track: -0.02em; --t-frame: none; --t-glow: none; }
-.artist[data-look="nature-ink"] { --t-font: Georgia, "Times New Roman", serif; --t-weight: 400; --t-caps: none; --t-track: -0.02em; --t-frame: none; --t-glow: none; }
-.artist[data-look="futuristic"] { --t-font: "Manrope Variable", system-ui, sans-serif; --t-weight: 600; --t-caps: uppercase; --t-track: 0.2em; --t-frame: none; --t-glow: 0 0 40px rgba(34,211,238,.45); }
-.artist[data-look="art-gallery"] { --t-font: Georgia, "Times New Roman", serif; --t-weight: 400; --t-caps: none; --t-track: -0.02em; --t-frame: 10px solid #2a1c10; --t-glow: none; }
-.artist[data-look="raw-studio"] { --t-font: "Bebas Neue", Impact, sans-serif; --t-weight: 400; --t-caps: uppercase; --t-track: 0.01em; --t-frame: none; --t-glow: none; }
-.artist[data-look="awwads-wing"] { --t-nav-bg: var(--t-bg); --t-nav-border: 1px solid rgba(107,29,29,.15); --t-nav-caps: none; --t-nav-track: 0.04em; --t-radius: 0; }
-.artist[data-look="dark-luxury"] { --t-nav-bg: rgba(5,5,5,.95); --t-nav-border: 1px solid rgba(255,255,255,.08); --t-nav-caps: uppercase; --t-nav-track: 0.12em; --t-radius: 0; }
-.artist[data-look="minimal-editorial"] { --t-nav-bg: var(--t-bg); --t-nav-border: 1px solid rgba(0,0,0,.15); --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 0; }
-.artist[data-look="neo-brutalist"] { --t-nav-bg: var(--t-bg); --t-nav-border: 4px solid #111; --t-nav-caps: uppercase; --t-nav-track: 0.02em; --t-radius: 0; }
-.artist[data-look="modern-studio"] { --t-nav-bg: transparent; --t-nav-border: none; --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 12px; }
-.artist[data-look="monochrome"] { --t-nav-bg: rgba(0,0,0,.88); --t-nav-border: 1px solid var(--t-accent); --t-nav-caps: uppercase; --t-nav-track: 0.15em; --t-radius: 0; }
-.artist[data-look="vintage-craft"] { --t-nav-bg: var(--t-bg); --t-nav-border: 1px solid rgba(0,0,0,.15); --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 0; }
-.artist[data-look="ink-journal"] { --t-nav-bg: var(--t-bg); --t-nav-border: 1px solid rgba(0,0,0,.15); --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 0; }
-.artist[data-look="artistic-collage"] { --t-nav-bg: #ffffff; --t-nav-border: 1px solid #dddddd; --t-nav-caps: uppercase; --t-nav-track: 0.12em; --t-radius: 2px; }
-.artist[data-look="cinematic-photo"] { --t-nav-bg: transparent; --t-nav-border: none; --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 999px; }
-.artist[data-look="minimal-dark"] { --t-nav-bg: transparent; --t-nav-border: none; --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 999px; }
-.artist[data-look="clean-white"] { --t-nav-bg: #ffffff; --t-nav-border: 1px solid #dddddd; --t-nav-caps: uppercase; --t-nav-track: 0.12em; --t-radius: 2px; }
-.artist[data-look="split-grid"] { --t-nav-bg: transparent; --t-nav-border: none; --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 12px; }
-.artist[data-look="bold-type"] { --t-nav-bg: rgba(0,0,0,.88); --t-nav-border: 1px solid var(--t-accent); --t-nav-caps: uppercase; --t-nav-track: 0.15em; --t-radius: 0; }
-.artist[data-look="modern-neon"] { --t-nav-bg: transparent; --t-nav-border: none; --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 999px; }
-.artist[data-look="oriental-ink"] { --t-nav-bg: var(--t-bg); --t-nav-border: 1px solid rgba(0,0,0,.15); --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 0; }
-.artist[data-look="nature-ink"] { --t-nav-bg: transparent; --t-nav-border: none; --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 12px; }
-.artist[data-look="futuristic"] { --t-nav-bg: rgba(0,0,0,.88); --t-nav-border: 1px solid var(--t-accent); --t-nav-caps: uppercase; --t-nav-track: 0.15em; --t-radius: 0; }
-.artist[data-look="art-gallery"] { --t-nav-bg: var(--t-bg); --t-nav-border: 1px solid rgba(0,0,0,.15); --t-nav-caps: none; --t-nav-track: 0.01em; --t-radius: 0; }
-.artist[data-look="raw-studio"] { --t-nav-bg: var(--t-bg); --t-nav-border: 4px solid #111; --t-nav-caps: uppercase; --t-nav-track: 0.02em; --t-radius: 0; }
 .artist[data-look] .site-nav { background: var(--t-nav-bg); border-bottom: var(--t-nav-border); }
 .artist[data-look] .site-nav a { font-family: var(--t-font); text-transform: var(--t-nav-caps); letter-spacing: var(--t-nav-track); color: var(--t-ink); }
 .artist[data-look] h2, .artist[data-look] .about-bio{ font-family: var(--t-font); }
@@ -52,23 +13,3 @@
 
 /* Hidden sections of the artist site: each page shows only its own part. */
 .artist [hidden] { display: none !important; }
-
-/* Dark Luxury, as in its thumbnail: black, gold, serif title-case headings, photo on the left. */
-
-/* Awwads Wing: the INK STUDIO design. Black, cream and red, serif capitals, photo on the right. */
-
-/* Awwads Wing details: section labels, dark contact form, red submit button. */
-
-/* Awwads Wing sections: features, styles, recent work, stats and specialties. */
-
-/* Awwads Wing hero: fade the photo's edges into the dark background so its white corners disappear and the red circle shows. */
-
-/* Awwads Wing hero, closer to the mockup: larger name, red dash before the eyebrow, bigger red circle. */
-
-/* Awwads Wing home, following the mockup order: features, portfolio, about, contact. */
-
-/* Awwads Wing as a website: a blurred sticky navbar, photo hover zoom and a footer that matches. */
-
-/* Awwads Wing: cream and maroon, as in the new design. */
-
-/* Dark Luxury, as in its thumbnail: dark, gold, centred uppercase serif title, gold buttons, photo on the left. */

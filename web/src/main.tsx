@@ -17,7 +17,8 @@ import "./Style/artist-page.css"; // After style.css, which it changes
 import "./Style/artist-colors.css";
 import "./Style/site-sections.css";
 import "./Style/style-pick.css";
-import "./Style/looks-11-20.css"; // After it, for the same reason
+import "./Style/look-covers.css";
+import "./themes/themes.css"; // The folder of each look, after what they share
 import "./Style/my-page.css";
 
 const root = document.getElementById("root")!;

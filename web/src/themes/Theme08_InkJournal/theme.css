@@ -1,0 +1,16 @@
+/* 08 Ink Journal: a drawing book. */
+
+.artist[data-look="ink-journal"] {
+  --t-font: Georgia, "Times New Roman", serif;
+  --t-weight: 400;
+  --t-caps: none;
+  --t-track: -0.02em;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: var(--t-bg);
+  --t-nav-border: 1px solid rgba(0,0,0,.15);
+  --t-nav-caps: none;
+  --t-nav-track: 0.01em;
+  --t-radius: 0;
+}
+.artist[data-look="ink-journal"] .web { background: repeating-linear-gradient(transparent 0 39px, rgb(60 80 140 / 0.1) 39px 40px); }

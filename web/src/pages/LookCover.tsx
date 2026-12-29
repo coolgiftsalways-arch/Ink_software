@@ -1,23 +1,10 @@
 import type { CSSProperties } from "react";
-import type { ThemeId } from "../../../server/themes.ts";
+import type { Look } from "../themes/look.ts";
 
-/* The covers of looks 11 to 20. The drawings belong to the look; the photos
-   are always the artist's own. How many photos each cover can show: */
-const PHOTOS: Partial<Record<ThemeId, number>> = {
-  "minimal-dark": 1,
-  "clean-white": 1,
-  "split-grid": 3,
-  "bold-type": 1,
-  "modern-neon": 1,
-  "oriental-ink": 1,
-  "nature-ink": 1,
-  "futuristic": 1,
-  "art-gallery": 3,
-  "raw-studio": 1,
-};
-
-export function LookCover({ look, photos }: { look: ThemeId; photos: string[] }) {
-  const shown = photos.slice(0, PHOTOS[look] ?? 1);
+/* The covers of looks 11 to 20. The drawings belong to the look (theme.css in
+   its folder); the photos are always the artist's own. */
+export function LookCover({ look, photos }: { look: Look; photos: string[] }) {
+  const shown = photos.slice(0, look.coverPhotos ?? 1);
   return (
     <div className="look-cover" data-photos={shown.length} aria-hidden="true">
       <i className="look-cover-back" />

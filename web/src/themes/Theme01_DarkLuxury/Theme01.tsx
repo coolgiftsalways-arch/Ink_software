@@ -5,9 +5,9 @@ import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import Lenis from "lenis";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Brush, Camera, ChevronDown, Clock, Infinity as InfinityIcon, Mail, Menu, MapPin, Phone, Play, Trophy, X } from "lucide-react";
 
-import "./dark-luxury.css";
-import type { Photo } from "../api.ts";
-import { photoUrl } from "../photo.ts";
+import "./Theme01.css";
+import type { Photo } from "../../api.ts";
+import { photoUrl } from "../../photo.ts";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 

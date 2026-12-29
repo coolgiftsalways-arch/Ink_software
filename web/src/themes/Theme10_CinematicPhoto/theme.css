@@ -1,0 +1,16 @@
+/* 10 Cinematic Photo: a strip of film. */
+
+.artist[data-look="cinematic-photo"] {
+  --t-font: "Manrope Variable", system-ui, sans-serif;
+  --t-weight: 700;
+  --t-caps: none;
+  --t-track: -0.03em;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: transparent;
+  --t-nav-border: none;
+  --t-nav-caps: none;
+  --t-nav-track: 0.01em;
+  --t-radius: 999px;
+}
+.artist[data-look="cinematic-photo"] .web-photos { border-block: 10px dashed rgb(255 255 255 / 0.16); }

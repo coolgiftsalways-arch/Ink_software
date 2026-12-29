@@ -2,8 +2,8 @@ import { sql } from "drizzle-orm";
 
 import { hasTheme, type Database } from "./db.ts";
 
-/* The looks an artist can choose for their page. web/src/themes.ts has the
-   name, colours and layout of each one. */
+/* The looks an artist can choose for their page. Each one has its own folder in
+   web/src/themes, with its name, colours and design. */
 export const THEME_IDS = [
   "dark-luxury", "awwads-wing", "minimal-editorial", "neo-brutalist", "modern-studio",
   "monochrome", "vintage-craft", "ink-journal", "artistic-collage", "cinematic-photo",

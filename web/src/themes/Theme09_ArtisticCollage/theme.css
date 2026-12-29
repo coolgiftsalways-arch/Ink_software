@@ -1,0 +1,15 @@
+/* 09 Artistic Collage: taped photos. */
+
+.artist[data-look="artistic-collage"] {
+  --t-font: "Manrope Variable", system-ui, sans-serif;
+  --t-weight: 700;
+  --t-caps: none;
+  --t-track: -0.03em;
+  --t-frame: 6px solid #fff;
+  --t-glow: 0 8px 24px rgba(0,0,0,.18);
+  --t-nav-bg: #ffffff;
+  --t-nav-border: 1px solid #dddddd;
+  --t-nav-caps: uppercase;
+  --t-nav-track: 0.12em;
+  --t-radius: 2px;
+}

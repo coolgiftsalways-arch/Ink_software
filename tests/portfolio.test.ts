@@ -185,6 +185,7 @@ test("the artist chooses the look of the page", async () => {
 
 test("every look has its own name and readable text", () => {
   assert.deepEqual(THEMES.map((look) => look.id), [...THEME_IDS]);
+  assert.deepEqual(THEMES.map((look) => look.no), THEMES.map((_, index) => index + 1));
   for (const look of THEMES) {
     assert.ok(contrast(look.bg, look.ink) >= 4.5, look.id);
     const onAccent = (themeStyle(look) as Record<string, string>)["--t-on-accent"]!;

@@ -117,7 +117,6 @@
 
 /* The request form */
 .artist[data-look][data-page] .booking { gap: 32px; }
-.artist:is([data-look="awwads-wing"], [data-look="dark-luxury"])[data-page="home"] .booking { padding-top: 40px; border-top: 1px solid var(--line); }
 .artist[data-look][data-page] .request { color: var(--t-ink); }
 .artist[data-look][data-page] :is(.field label, .request label, .check, .request small, .request small a) { color: var(--t-ink); }
 .artist[data-look][data-page] .request :is(input:not([type="checkbox"]), select, textarea) { background: var(--field); border: 1px solid var(--edge); color: var(--t-ink); }

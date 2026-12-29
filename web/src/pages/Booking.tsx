@@ -4,9 +4,10 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowUpRight, Camera, Clock, IndianRupee, Mail, MapPin, Phone, Sparkles, X } from "lucide-react";
 
-import { isOnePage, lookOf, themeStyle } from "../themes.ts";
-import AwwadsWing from "../themes/AwwadsWing.tsx";
-import DarkLuxury from "../themes/DarkLuxury.tsx";
+import type { Part } from "../themes/look.ts";
+import { lookOf, themeStyle } from "../themes.ts";
+import AwwadsWing from "../themes/Theme02_AwwadsWing/Theme02.tsx";
+import DarkLuxury from "../themes/Theme01_DarkLuxury/Theme01.tsx";
 
 import { ARTIST_PAGES } from "../../../server/artist-pages.ts";
 import { clientPhone } from "../../../server/phone.ts";
@@ -22,7 +23,7 @@ import { Button, DrawnCheck, Field, Glide, Loading, Notice, Stars, useReveal } f
 import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
 import { CoverName, LookCover } from "./LookCover.tsx";
-import { SiteSections, type Part } from "./SiteSections.tsx";
+import { SiteSections } from "./SiteSections.tsx";
 import { StylePick } from "./StylePick.tsx";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -130,7 +131,7 @@ export default function Booking({ example }: { example?: Artist }) {
 
   // One long page: a link from another page lands on its section.
   useEffect(() => {
-    if (!artist || !isOnePage(lookOf(artist.theme)) || current !== "home") return;
+    if (!artist || !lookOf(artist.theme).isOnePage || current !== "home") return;
     const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: motion(), block: "start" });
   }, [artist, current]);
@@ -243,7 +244,7 @@ export default function Booking({ example }: { example?: Artist }) {
     window.scrollTo({ top: 0 });
   }
   function goPage(name: string) {
-    if (!isOnePage(lookOf(artist?.theme))) return openPage(name);
+    if (!lookOf(artist?.theme).isOnePage) return openPage(name);
     // These looks are one long page: its links scroll to a section.
     const id = name === "booking" ? name : `sec-${name}`;
     if (current === "home" && name === "home") return window.scrollTo({ top: 0, behavior: motion() });
@@ -357,7 +358,7 @@ export default function Booking({ example }: { example?: Artist }) {
   );
 
   // Some parts of the home page are on the other pages too.
-  const onePage = isOnePage(look);
+  const onePage = look.isOnePage === true;
   const onlyParts: Record<string, Part[] | undefined> = {
     home: onePage ? ["styles", "steps", "reviews", "questions"] : undefined,
     about: ["numbers", "steps", "ask"], services: ["styles", "steps", "questions", "ask"],
@@ -365,7 +366,7 @@ export default function Booking({ example }: { example?: Artist }) {
   const sections = show("home", "about", "services") && (
     <SiteSections
       artist={artist}
-      look={look.id}
+      look={look}
       only={onlyParts[current]}
       years={years}
       map={map}
@@ -448,7 +449,7 @@ export default function Booking({ example }: { example?: Artist }) {
       </nav>}
       {!onePage && <section className="hero" ref={hero} data-layout={look.layout} hidden={!show("home")}>
         {look.layout === "cover"
-          ? <LookCover look={look.id} photos={[...new Set([heroPhoto, ...photos.map((photo) => photo.id)])].slice(0, 3).flatMap((id) => (id ? photoUrl(artist.slug, id, "large") : []))} />
+          ? <LookCover look={look} photos={[...new Set([heroPhoto, ...photos.map((photo) => photo.id)])].slice(0, 3).flatMap((id) => (id ? photoUrl(artist.slug, id, "large") : []))} />
           : heroPhoto && <img className="hero-img" src={photoUrl(artist.slug, heroPhoto, "large")} alt="" />}
         {artist.instagram && (
           <div className="hero-social">

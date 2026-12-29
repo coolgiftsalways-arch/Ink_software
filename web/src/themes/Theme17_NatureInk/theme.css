@@ -1,0 +1,29 @@
+/* 17 Nature Ink: a forest in the mist. */
+
+.artist[data-look="nature-ink"] {
+  --t-font: "Cormorant Garamond Variable", Georgia, serif;
+  --t-weight: 600;
+  --t-caps: none;
+  --t-track: -0.01em;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: transparent;
+  --t-nav-border: none;
+  --t-nav-caps: none;
+  --t-nav-track: 0.01em;
+  --t-radius: 10px;
+  --shape: 14px;
+  --wide: 0.54;
+}
+.artist[data-look="nature-ink"] .web-portrait img { border: 6px solid #efe6d0; border-radius: 999px 999px 10px 10px; }
+.artist[data-look="nature-ink"] .web-part[data-part="steps"] { background: linear-gradient(rgb(15 29 22 / 0.93), rgb(15 29 22 / 0.86)), url("/looks/art/forest.webp") center / cover; }
+.artist[data-look="nature-ink"] .look-cover-back { background: linear-gradient(to right, rgb(9 18 13 / 0.94) 0 22%, rgb(9 18 13 / 0.62) 45%, transparent 72%), url("/looks/art/forest.webp") center bottom / cover; }
+.artist[data-look="nature-ink"] .look-cover-photo { right: calc(var(--side) + 1%); top: 11%; width: min(66%, 440px); height: 78%; border: 8px solid #efe6d0; border-radius: 999px 999px 10px 10px; box-shadow: 0 30px 70px rgb(0 0 0 / 0.5); }
+.artist[data-look="nature-ink"] .look-cover-photo img { filter: saturate(0.8); }
+.artist[data-look="nature-ink"] .look-cover-front { inset: auto 0 0; height: 90px; background: linear-gradient(transparent, var(--t-bg)); }
+
+@media (max-width: 900px) {
+  .artist[data-look="nature-ink"] .look-cover-back { bottom: -500px; background: linear-gradient(transparent 180px, rgb(9 18 13 / 0.82) 420px, var(--t-bg) 600px), url("/looks/art/forest.webp") center top / auto 620px no-repeat; }
+  .artist[data-look="nature-ink"] .look-cover-front { display: none; }
+  .artist[data-look="nature-ink"] .look-cover-photo { left: 50%; right: auto; top: 28px; width: min(70%, 400px); height: calc(100% - 28px); translate: -50% 0; }
+}

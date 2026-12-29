@@ -650,7 +650,7 @@ export default function MyPage() {
         <h2 id="step-design">Website design</h2>
         <p className="mp-note">Tap a design to use it at once. Your photos and text stay the same.</p>
         <div className="mp-design-preview">
-          <img src={`/looks/look-${String(selected.no).padStart(2, "0")}.jpg`} alt="" />
+          <img src={selected.preview} alt="" />
           <div>
             <strong>{String(selected.no).padStart(2, "0")} {selected.name}</strong>
             <span className="mp-badge">Your design</span>
@@ -666,7 +666,7 @@ export default function MyPage() {
         <div className="theme-grid">
           {THEMES.filter((look) => filter === "All" || look.categories.includes(filter)).map((look) => (
             <button key={look.id} type="button" className="look" aria-pressed={themeId === look.id} onClick={() => void chooseTheme(look.id)}>
-              <img className="look-img" src={`/looks/look-${String(look.no).padStart(2, "0")}.jpg`} alt="" loading="lazy" />
+              <img className="look-img" src={look.preview} alt="" loading="lazy" />
               <span className="look-meta">{String(look.no).padStart(2, "0")} {look.name}</span>
               {themeId === look.id && <span className="look-check" aria-hidden="true"><Check size={15} /></span>}
             </button>

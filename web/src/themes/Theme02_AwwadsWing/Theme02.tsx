@@ -4,9 +4,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { ArrowUpRight, Camera, Clock, Mail, MapPin, Menu, Phone, X } from "lucide-react";
 
-import type { Photo } from "../api.ts";
-import { photoUrl } from "../photo.ts";
-import "./awwads-wing.css";
+import type { Photo } from "../../api.ts";
+import { photoUrl } from "../../photo.ts";
+import "./Theme02.css";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 

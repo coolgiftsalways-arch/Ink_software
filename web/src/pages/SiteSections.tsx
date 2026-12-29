@@ -1,53 +1,17 @@
 import type { ReactNode } from "react";
 import { ArrowUpRight, Camera } from "lucide-react";
 
-import type { ThemeId } from "../../../server/themes.ts";
 import type { Photo } from "../api.ts";
 import { photoUrl } from "../photo.ts";
+import type { Look, Part } from "../themes/look.ts";
 import { Stars } from "../ui.tsx";
 import type { Artist } from "./Booking.tsx";
 
 /* The parts of an artist's website below the top of the home page. A part is
    only there if the artist has something to show in it, and nothing in it is
    made up. */
-export type Part = "numbers" | "work" | "about" | "styles" | "steps" | "reviews" | "questions" | "visit" | "ask";
-
-interface Design {
-  photos: "columns" | "even" | "dense" | "blocks" | "frames" | "tape" | "strip" | "slant" | "scrolls" | "arches" | "cut";
-  styles: "cards" | "lines" | "big";
-  order: Part[];
-}
-
 // The number of photos that fills whole rows
-const COUNT: Partial<Record<Design["photos"], number>> = { dense: 5, slant: 4, scrolls: 4, arches: 4, strip: 8 };
-
-const WORK_FIRST: Part[] = ["numbers", "work", "styles", "about", "steps", "reviews", "questions", "visit", "ask"];
-const ARTIST_FIRST: Part[] = ["about", "numbers", "work", "styles", "reviews", "steps", "questions", "visit", "ask"];
-const STYLES_FIRST: Part[] = ["numbers", "styles", "work", "steps", "about", "reviews", "questions", "visit", "ask"];
-
-/* Looks 1 and 2 have a home page of their own (web/src/themes), with only some of these parts below it. */
-const DESIGNS: Record<ThemeId, Design> = {
-  "awwads-wing": { photos: "even", styles: "lines", order: ARTIST_FIRST },
-  "dark-luxury": { photos: "even", styles: "cards", order: ARTIST_FIRST },
-  "minimal-editorial": { photos: "columns", styles: "lines", order: ARTIST_FIRST },
-  "neo-brutalist": { photos: "blocks", styles: "big", order: WORK_FIRST },
-  "modern-studio": { photos: "even", styles: "cards", order: STYLES_FIRST },
-  "monochrome": { photos: "dense", styles: "lines", order: WORK_FIRST },
-  "vintage-craft": { photos: "frames", styles: "cards", order: ARTIST_FIRST },
-  "ink-journal": { photos: "tape", styles: "lines", order: ARTIST_FIRST },
-  "artistic-collage": { photos: "tape", styles: "big", order: WORK_FIRST },
-  "cinematic-photo": { photos: "strip", styles: "cards", order: WORK_FIRST },
-  "minimal-dark": { photos: "columns", styles: "lines", order: WORK_FIRST },
-  "clean-white": { photos: "columns", styles: "lines", order: ARTIST_FIRST },
-  "split-grid": { photos: "dense", styles: "cards", order: WORK_FIRST },
-  "bold-type": { photos: "slant", styles: "big", order: WORK_FIRST },
-  "modern-neon": { photos: "even", styles: "cards", order: STYLES_FIRST },
-  "oriental-ink": { photos: "scrolls", styles: "lines", order: ARTIST_FIRST },
-  "nature-ink": { photos: "arches", styles: "cards", order: ARTIST_FIRST },
-  "futuristic": { photos: "cut", styles: "cards", order: STYLES_FIRST },
-  "art-gallery": { photos: "frames", styles: "lines", order: WORK_FIRST },
-  "raw-studio": { photos: "tape", styles: "big", order: WORK_FIRST },
-};
+const COUNT: Partial<Record<Look["photos"], number>> = { dense: 5, slant: 4, scrolls: 4, arches: 4, strip: 8 };
 
 const STEPS = [
   ["Tell me your idea", "Fill in the short form, or let the chat ask you the questions."],
@@ -58,7 +22,7 @@ const STEPS = [
 
 export function SiteSections({ artist, look, only, years, map, onForm, onPage, onStyle, onPhoto }: {
   artist: Artist;
-  look: ThemeId;
+  look: Look;
   only?: Part[]; // Leave it out for the whole home page
   years: number;
   map: string;
@@ -67,10 +31,9 @@ export function SiteSections({ artist, look, only, years, map, onForm, onPage, o
   onStyle: (style: string) => void;
   onPhoto: (photo: Photo) => void;
 }) {
-  const design = DESIGNS[look];
   const { name, city, photos, styles, reviews, slug, bio, hours, address, questions, instagram, startingPricePaise, heroText, awards, contactPhone, contactEmail } = artist;
   const price = startingPricePaise ? `₹${(startingPricePaise / 100).toLocaleString("en-IN")}` : "";
-  const some = photos.slice(0, COUNT[design.photos] ?? 6);
+  const some = photos.slice(0, COUNT[look.photos] ?? 6);
   const portrait = artist.slots.profile ?? photos[1]?.id ?? photos[0]?.id;
   const last = photos[2] ?? photos[0];
   const count = (style: string) => photos.filter((photo) => photo.style === style).length;
@@ -97,7 +60,7 @@ export function SiteSections({ artist, look, only, years, map, onForm, onPage, o
             See all {photos.length > 1 && photos.length} <ArrowUpRight size={18} aria-hidden="true" />
           </button>
         </header>
-        <ul className="web-photos" data-photos={design.photos} data-count={some.length}>
+        <ul className="web-photos" data-photos={look.photos} data-count={some.length}>
           {some.map((photo) => (
             <li key={photo.id}>
               <button type="button" onClick={() => onPhoto(photo)}>
@@ -132,7 +95,7 @@ export function SiteSections({ artist, look, only, years, map, onForm, onPage, o
     styles: styles.length > 0 && (
       <>
         <header className="web-head"><h2>What I tattoo</h2></header>
-        <ul className="web-styles" data-styles={design.styles}>
+        <ul className="web-styles" data-styles={look.styles}>
           {styles.map((style, index) => {
             const photo = photos.find((item) => item.style === style) ?? photos[index % (photos.length || 1)];
             const total = count(style);
@@ -220,7 +183,7 @@ export function SiteSections({ artist, look, only, years, map, onForm, onPage, o
 
   return (
     <div className="web">
-      {design.order.filter((part) => (!only || only.includes(part)) && parts[part]).map((part) => (
+      {look.order.filter((part) => (!only || only.includes(part)) && parts[part]).map((part) => (
         <section key={part} className="web-part" data-part={part}>{parts[part]}</section>
       ))}
     </div>

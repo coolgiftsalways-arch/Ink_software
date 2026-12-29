@@ -1,0 +1,16 @@
+/* 03 Minimal Editorial: quiet, serif letters. */
+
+.artist[data-look="minimal-editorial"] {
+  --t-font: Georgia, "Times New Roman", serif;
+  --t-weight: 300;
+  --t-caps: none;
+  --t-track: 0;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: var(--t-bg);
+  --t-nav-border: 1px solid rgba(0,0,0,.15);
+  --t-nav-caps: none;
+  --t-nav-track: 0.01em;
+  --t-radius: 0;
+}
+.artist[data-look="minimal-editorial"] .web-part:not([data-part="ask"], [data-part="numbers"]) { border-bottom: 1px solid var(--line); }

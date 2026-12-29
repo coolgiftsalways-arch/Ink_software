@@ -1,0 +1,32 @@
+/* 19 Art Gallery: the photos hang on a dark wall. */
+
+.artist[data-look="art-gallery"] {
+  --t-font: "Cormorant Garamond Variable", Georgia, serif;
+  --t-weight: 600;
+  --t-caps: none;
+  --t-track: -0.01em;
+  --t-frame: 10px solid #2a1c10;
+  --t-glow: none;
+  --t-nav-bg: var(--t-bg);
+  --t-nav-border: 1px solid rgba(0,0,0,.15);
+  --t-nav-caps: none;
+  --t-nav-track: 0.01em;
+  --t-radius: 6px;
+  --wide: 0.54;
+}
+.artist[data-look="art-gallery"] .web-part[data-part="work"] { background: radial-gradient(ellipse 60% 62% at 50% 34%, rgb(255 205 140 / 0.2), transparent 75%), linear-gradient(#1a120d, #2a1e15 60%, #17100b); }
+.artist[data-look="art-gallery"] .web-portrait { padding: 9%; background: #ecdfc4; border: 14px solid #3a2415; box-shadow: 0 26px 50px rgb(0 0 0 / 0.6); }
+.artist[data-look="art-gallery"] .look-cover-back { background: radial-gradient(ellipse 46% 80% at 74% 30%, rgb(255 205 140 / 0.24), transparent 70%), linear-gradient(to bottom, transparent 84%, #0a0705 84.2%, #1d140d 100%), linear-gradient(to right, #120d0a 40%, #2a1e15 70%, #1b130d); }
+.artist[data-look="art-gallery"] .look-cover-photos { right: 3%; top: 0; bottom: 16%; width: 52%; display: flex; align-items: center; gap: 5%; perspective: 1500px; }
+.artist[data-look="art-gallery"] .look-cover-photo { position: relative; flex: 1; aspect-ratio: 3 / 4.1; overflow: visible; padding: 5%; background: #ecdfc4; border: 9px solid #3a2415; outline: 1px solid #b98a4a; outline-offset: -8px; box-shadow: 0 26px 50px rgb(0 0 0 / 0.65), 0 -40px 90px rgb(255 205 140 / 0.12); transform: rotateY(-16deg); }
+.artist[data-look="art-gallery"] .look-cover-photo:nth-child(1) { flex: 0.72; }
+.artist[data-look="art-gallery"] .look-cover-photo:nth-child(2) { flex: 0.86; }
+.artist[data-look="art-gallery"] [data-photos="1"] .look-cover-photo { flex: 0 0 56%; margin-left: auto; margin-right: 14%; }
+.artist[data-look="art-gallery"] [data-photos="2"] .look-cover-photo { flex: 0 0 40%; }
+.artist[data-look="art-gallery"] .look-cover-photo img { filter: sepia(0.22) contrast(1.05); }
+
+@media (max-width: 900px) {
+  .artist[data-look="art-gallery"] .look-cover-back { background: radial-gradient(ellipse 70% 80% at 50% 30%, rgb(255 205 140 / 0.24), transparent 70%), linear-gradient(to bottom, transparent 88%, #0a0705 88.2%, #120d0a 100%), #241910; }
+  .artist[data-look="art-gallery"] .look-cover-photos { width: 100%; right: 0; bottom: 12%; padding: 0 5%; gap: 4%; }
+  .artist[data-look="art-gallery"] .look-cover-photo { padding: 4%; border-width: 6px; outline-offset: -6px; }
+}

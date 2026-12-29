@@ -1,0 +1,16 @@
+/* 07 Vintage Craft: old paper, framed photos. */
+
+.artist[data-look="vintage-craft"] {
+  --t-font: Georgia, "Times New Roman", serif;
+  --t-weight: 400;
+  --t-caps: none;
+  --t-track: -0.02em;
+  --t-frame: 2px double #8a5a2b;
+  --t-glow: none;
+  --t-nav-bg: var(--t-bg);
+  --t-nav-border: 1px solid rgba(0,0,0,.15);
+  --t-nav-caps: none;
+  --t-nav-track: 0.01em;
+  --t-radius: 0;
+}
+.artist[data-look="vintage-craft"] .web-portrait { padding: 14px; border: 2px solid var(--t-ink); outline: 1px solid var(--t-ink); outline-offset: 5px; }

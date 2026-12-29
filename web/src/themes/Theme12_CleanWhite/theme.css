@@ -1,0 +1,32 @@
+/* 12 Clean White: a grey photo that melts into the page. */
+@import "@fontsource-variable/oswald/index.css";
+
+.artist[data-look="clean-white"] {
+  --t-font: "Oswald Variable", Impact, sans-serif;
+  --t-weight: 600;
+  --t-caps: uppercase;
+  --t-track: -0.005em;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: #ffffff;
+  --t-nav-border: 1px solid #dddddd;
+  --t-nav-caps: uppercase;
+  --t-nav-track: 0.12em;
+  --t-radius: 6px;
+  --shape: 4px;
+  --wide: 0.56;
+}
+.artist[data-look="clean-white"] .web :is(.web-photo, .web-portrait, .web-styles, .web-ask) img { filter: grayscale(1) contrast(1.06); }
+.artist[data-look="clean-white"] .web-photos button:hover img { filter: none; }
+.artist[data-look="clean-white"] .web-part:is([data-part="work"], [data-part="steps"]) { background: #fff; }
+.artist[data-look="clean-white"] .web-steps li { border-top-width: 1px; }
+.artist[data-look="clean-white"] .look-cover-photo { inset: 0; mix-blend-mode: multiply; -webkit-mask-image: linear-gradient(to right, transparent, #000 45%); mask-image: linear-gradient(to right, transparent, #000 45%); }
+.artist[data-look="clean-white"] .look-cover-photo img { filter: grayscale(1) contrast(1.05) brightness(1.25); }
+.artist[data-look="clean-white"][data-page] .hero-name span { font-weight: 300; }
+.artist[data-look="clean-white"][data-page] .hero[data-layout="cover"] .hero-actions .button--coral { background: transparent; border: 2px solid var(--t-ink); color: var(--t-ink); }
+.artist[data-look="clean-white"][data-page] .hero-actions .button--light { border-color: transparent; text-decoration: underline; text-underline-offset: 6px; }
+
+@media (max-width: 900px) {
+  .artist[data-look="clean-white"] .look-cover[data-photos="0"] { height: 32px; }
+  .artist[data-look="clean-white"] .look-cover-photo { -webkit-mask-image: linear-gradient(to top, transparent, #000 30%); mask-image: linear-gradient(to top, transparent, #000 30%); }
+}

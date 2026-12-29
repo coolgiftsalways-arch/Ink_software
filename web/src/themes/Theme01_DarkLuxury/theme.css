@@ -1,0 +1,16 @@
+/* 01 Dark Luxury: black and red, one long page. Its home page is in Theme01.tsx and Theme01.css; this is the rest. */
+
+.artist[data-look="dark-luxury"] {
+  --t-font: "Bebas Neue", Impact, sans-serif;
+  --t-weight: 400;
+  --t-caps: uppercase;
+  --t-track: 0.01em;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: rgba(5,5,5,.95);
+  --t-nav-border: 1px solid rgba(255,255,255,.08);
+  --t-nav-caps: uppercase;
+  --t-nav-track: 0.12em;
+  --t-radius: 0;
+}
+.artist[data-look="dark-luxury"][data-page="home"] .booking { padding-top: 40px; border-top: 1px solid var(--line); }

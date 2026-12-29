@@ -1,0 +1,36 @@
+/* The cover of looks 11 to 20 fills the top of the home page; the text lies on
+   the left. What differs is in the folder of each look. */
+
+/* --fit is the biggest size at which the longest word of the name still has
+   room: --longest counts its letters, --wide is how wide one letter is. */
+.artist .hero[data-layout="cover"] .hero-name { --fit: calc(min(41vw, 500px) / var(--longest) / var(--wide)); }
+.artist[data-look][data-page] .hero[data-layout="cover"] { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; min-height: min(calc(100vh - 72px), 780px); padding: 56px var(--side); isolation: isolate; }
+.artist[data-look][data-page] .hero[data-layout="cover"] .hero-copy { grid-column: 1; grid-template-columns: minmax(0, 1fr); padding: 0; justify-items: start; }
+.artist[data-look][data-page] .hero[data-layout="cover"] .hero-name { order: 1; margin: 0; font-family: var(--t-font); font-weight: var(--t-weight); letter-spacing: var(--t-track); text-transform: var(--t-caps); font-size: min(clamp(48px, 6.2vw, 104px), var(--fit)); line-height: 1.02; }
+.artist[data-look][data-page] .hero[data-layout="cover"] .hero-name span { display: block; font-size: 0.72em; }
+.artist[data-look][data-page] .hero[data-layout="cover"] .hero-script { display: none; }
+.artist[data-look][data-page] .hero[data-layout="cover"] .hero-eyebrow { order: 3; margin-top: 20px; font-family: "Manrope Variable", system-ui, sans-serif; font-size: 16px; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--muted); }
+.artist[data-look][data-page] .hero[data-layout="cover"] .rated { order: 4; }
+.artist[data-look][data-page] .hero[data-layout="cover"] .hero-actions { order: 5; margin-top: 34px; }
+.artist[data-look][data-page] .hero[data-layout="cover"] .hero-actions .button { border-radius: var(--t-radius); letter-spacing: 0.06em; }
+.artist .look-cover { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.artist .look-cover :is(.look-cover-back, .look-cover-front) { position: absolute; inset: 0; display: block; }
+.artist .look-cover-photos { position: absolute; inset: 0 0 0 auto; width: 52%; }
+.artist .look-cover-photo { position: absolute; display: block; overflow: hidden; }
+.artist .look-cover-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.artist:has(.hero[data-layout="cover"]) .marquee em { font-family: var(--t-font); font-weight: var(--t-weight); font-style: normal; }
+
+.artist:has(.hero[data-layout="cover"]) .marquee em::after { color: inherit; }
+
+/* ---------- Small screens: the picture on top, the text below ---------- */
+@media (max-width: 900px) {
+  .artist[data-look][data-page] .hero[data-layout="cover"] { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 0; padding: 0 max(18px, var(--side)) 40px; }
+  .artist[data-look][data-page] .hero[data-layout="cover"] .hero-copy { padding-top: 28px; }
+  .artist[data-look][data-page] .hero[data-layout="cover"] .hero-name { --fit: calc((100vw - 40px) / var(--longest) / var(--wide)); font-size: min(clamp(42px, 13vw, 88px), var(--fit)); }
+  .artist[data-look][data-page] .hero[data-layout="cover"] .hero-actions { margin-top: 26px; }
+  .artist .look-cover { position: relative; inset: auto; flex: none; height: min(96vw, 620px); margin: 0 calc(-1 * max(18px, var(--side))); }
+  .artist .look-cover[data-photos="0"] { height: 220px; }
+  .artist .look-cover .look-cover-photos { width: 100%; }
+  .artist:has(.hero[data-layout="cover"]) .site-brand small { overflow: hidden; letter-spacing: 0.12em; text-overflow: ellipsis; }
+}

@@ -1,0 +1,17 @@
+/* 05 Modern Studio: dark grey, round corners. */
+
+.artist[data-look="modern-studio"] {
+  --t-font: "Manrope Variable", system-ui, sans-serif;
+  --t-weight: 700;
+  --t-caps: none;
+  --t-track: -0.03em;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: transparent;
+  --t-nav-border: none;
+  --t-nav-caps: none;
+  --t-nav-track: 0.01em;
+  --t-radius: 12px;
+  --shape: 18px;
+}
+.artist[data-look="modern-studio"] :is(.web-steps li, .web-visit > div) { padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
