@@ -24,6 +24,7 @@ import { Button, DrawnCheck, Field, Glide, Loading, Notice, Stars, useReveal } f
 import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
 import { CoverName, LookCover } from "./LookCover.tsx";
+import { References, type Reference } from "./References.tsx";
 import { SiteSections } from "./SiteSections.tsx";
 import { StylePick } from "./StylePick.tsx";
 
@@ -90,6 +91,9 @@ export default function Booking({ example }: { example?: Artist }) {
   const [open, setOpen] = useState<number>();
   const [like, setLike] = useState<Photo>();
   const [buttonNeeded, setButtonNeeded] = useState(false);
+  const [atForm, setAtForm] = useState(false);
+  const [references, setReferences] = useState<Reference[]>([]);
+  const [unsent, setUnsent] = useState(0); // Photos that didn’t arrive
   const [sent, setSent] = useState(false);
   const [room, setRoom] = useState(""); // The end of the private link
   const [rooms, setRooms] = useState(0); // Known after the page is there: only this browser knows them
@@ -124,6 +128,7 @@ export default function Booking({ example }: { example?: Artist }) {
         else visible.delete(target);
       }
       setButtonNeeded(visible.size === 0);
+      setAtForm(visible.has(request.current!));
     });
     observer.observe(hero.current);
     observer.observe(request.current);
@@ -301,6 +306,13 @@ export default function Booking({ example }: { example?: Artist }) {
       });
       setRoom(room ?? "");
       if (room && artist) saveRoom(artist.slug, room);
+      // The request is there already, so a photo that fails can't undo it.
+      let failed = 0;
+      for (const photo of room ? references : []) {
+        await api(`/room/${room}/photos`, { method: "POST", body: { ...photo, kind: "other" } }).catch(() => { failed += 1; });
+      }
+      setUnsent(failed);
+      setReferences([]);
       setSent(true);
       request.current?.scrollIntoView();
       return "";
@@ -603,6 +615,9 @@ export default function Booking({ example }: { example?: Artist }) {
                 <DrawnCheck size={58} />
                 <h2>Request sent</h2>
                 <p>{name} will reply to you on WhatsApp with a price and a date.</p>
+                {unsent > 0 && (
+                  <Notice>{unsent === 1 ? "One photo" : `${unsent} photos`} didn’t arrive. Please add {unsent === 1 ? "it" : "them"} again in your Design Room.</Notice>
+                )}
                 {room && (
                   <>
                     <p><strong>Want to see it on you first?</strong> Add a photo of the spot, and chat with {name} about the design.</p>
@@ -641,6 +656,7 @@ export default function Booking({ example }: { example?: Artist }) {
                       <textarea {...props} name="idea" rows={4} maxLength={1500} placeholder="e.g. Black and grey fern" required />
                     )}
                   </Field>
+                  <References photos={references} onChange={setReferences} />
                   <Field label="Where on your body" name="placement" maxLength={60} placeholder="e.g. Inner forearm" required />
                   <div className="pair">
                     <Select label="Size" name="size" options={SIZES} />
@@ -690,7 +706,7 @@ export default function Booking({ example }: { example?: Artist }) {
 
       {!(onePage && show("home")) && sections}
 
-      <Chat ref={chat} artist={artist} canRequest={!sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} room={room} />
+      <Chat ref={chat} artist={artist} canRequest={!sent} isQuiet={atForm || sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} room={room} />
 
       {buttonNeeded && !sent && (
         <div className="sticky-cta">

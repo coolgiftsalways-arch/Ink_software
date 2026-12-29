@@ -266,8 +266,10 @@
 .find-go { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid #ebe8e0; font-weight: 700; }
 .find-go svg { transition: translate 0.2s; }
 .find-card:hover .find-go svg { translate: 4px; }
+.find-none p { max-width: 44ch; margin-inline: auto; }
+.find-none a { display: inline-flex; align-items: center; text-decoration: none; }
 .find-none { padding: 48px 20px; background: #fffefb; border: 1px dashed #cfccc3; text-align: center; }
-.find-none button, .find-more { min-height: 48px; margin-top: 18px; padding: 0 22px; background: var(--black); border: 0; border-radius: 4px; color: #fff; font-weight: 700; }
+.find-none button, .find-none a, .find-more { min-height: 48px; margin-top: 18px; padding: 0 22px; background: var(--black); border: 0; border-radius: 4px; color: #fff; font-weight: 700; }
 .find-more { justify-self: center; }
 .find-join a { font-weight: 700; }
 @media (min-width: 560px) {

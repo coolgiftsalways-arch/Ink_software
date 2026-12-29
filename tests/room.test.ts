@@ -535,3 +535,15 @@ test("zoom keeps the point under the finger, and the photo in its frame", () => 
   assert.equal(zoomAt(near, point, 100).scale, 6);
   assert.deepEqual(pan(near, 9, -9), { scale: 3, x: 0, y: -2 });
 });
+
+test("photos sent with a request go to that artist only", async () => {
+  const { client, id, link } = await newRoom({ phone: "9000000031" });
+  assert.deepEqual((await asha.send("GET", `/enquiries/${id}`)).data.enquiry.clientPhotos, []);
+  const sent = await client("POST", `${link}/photos`, photo("other"));
+  assert.equal(sent.status, 200, sent.data.message);
+  const { enquiry } = (await asha.send("GET", `/enquiries/${id}`)).data;
+  assert.deepEqual(enquiry.clientPhotos, [sent.data.added]);
+  assert.equal(enquiry.unread, 1);
+  assert.equal((await kabir.send("GET", `/rooms/${id}/photos/${sent.data.added}`)).status, 404);
+  assert.equal((await app.browser()("POST", `${link}/photos`, photo("other"))).status, 403, "a link alone is not enough");
+});

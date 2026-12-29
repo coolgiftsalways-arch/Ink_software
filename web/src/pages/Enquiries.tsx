@@ -730,6 +730,18 @@ export function EnquiryPanel() {
             <p><strong>Wants something like this</strong>{enquiry.photoTitle}</p>
           </div>
         )}
+        {enquiry.clientPhotos?.length > 0 && (
+          <section>
+            <strong>Photos from the client</strong>
+            <div className="request-photos">
+              {enquiry.clientPhotos.map((photo, index) => (
+                <a key={photo} href={`/api/rooms/${enquiry.id}/photos/${photo}`} target="_blank" rel="noopener noreferrer">
+                  <img src={`/api/rooms/${enquiry.id}/photos/${photo}`} alt={`Photo ${index + 1} from the client`} />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
         <dl>
           {details.map(([label, value]) => (
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

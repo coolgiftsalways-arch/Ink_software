@@ -98,6 +98,7 @@ export interface Enquiry extends EnquiryRow {
   preferredDate: string | null;
   clientPhone: string;
   photoId: string | null; // "I want something like this"
+  clientPhotos: string[]; // In the Design Room
   themeId: string | null; // The tattoo style the client picked
   photoTitle: string | null;
   followUpOn: string | null;

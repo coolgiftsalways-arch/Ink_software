@@ -24,6 +24,7 @@ export function Chat({
   ref,
   artist,
   canRequest,
+  isQuiet,
   raised,
   readForm,
   onPlan,
@@ -34,6 +35,7 @@ export function Chat({
   ref: Ref<ChatHandle>;
   artist: AssistantArtist & { slug: string; ai: boolean };
   canRequest: boolean;
+  isQuiet: boolean; // Next to the form, where the invitation would cover it
   raised: boolean; // Makes room for the bar at the bottom of a phone
   readForm: () => Partial<Plan>; // What the client already filled in
   onPlan: (plan: Partial<Plan>, changed: (keyof Plan)[]) => void;
@@ -204,7 +206,7 @@ export function Chat({
       >
         <Sparkles size={26} aria-hidden="true" />
       </button>
-      {invite && !open && (
+      {invite && !open && !isQuiet && (
         <div className={`chat-invite ${raised ? "chat-invite--raised" : ""}`}>
           <button type="button" onClick={() => show(true)}>
             <strong>Any questions?</strong> Ask me about prices, pain or booking.

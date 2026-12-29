@@ -641,6 +641,16 @@ textarea.input { resize: vertical; }
 .questions > div { display: grid; gap: 12px; padding: 14px 0 4px; border-top: 1px solid var(--line); }
 .questions > .button { flex: none; }
 
+/* The menu stays at the top, so a missing answer must stop below it. */
+.request .form :is(input, select, textarea) { scroll-margin: 190px 0 110px; }
+.refs ul { display: flex; flex-wrap: wrap; gap: 10px; }
+.refs li { position: relative; }
+.refs img { display: block; width: 88px; height: 88px; border-radius: 12px; object-fit: cover; }
+.refs li > button:not(.refs-add) { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: var(--black); border: 2px solid #fff; border-radius: 50%; color: #fff; }
+.refs li > button:not(.refs-add)::after { content: ""; position: absolute; inset: -6px; } /* Easier to tap */
+.refs-add { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 88px; padding: 0 22px; background: none; border: 1.5px dashed currentColor; border-radius: 12px; color: inherit; font-weight: 700; }
+.request-photos { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 0; }
+.request-photos img { display: block; width: 88px; height: 88px; border-radius: 12px; object-fit: cover; }
 .like { display: flex; align-items: center; gap: 14px; padding: 10px; background: var(--soft); border-radius: 14px; }
 .like img { display: block; width: 72px; height: 72px; border-radius: 9px; object-fit: cover; }
 .like p { flex: 1; min-width: 0; overflow-wrap: anywhere; }

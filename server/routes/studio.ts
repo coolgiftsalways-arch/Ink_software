@@ -17,6 +17,7 @@ import {
   photos,
   quotes,
   reviews,
+  roomPhotos,
   roomPosts,
   rooms,
   studios,
@@ -459,6 +460,11 @@ export function studioRoutes(
         ),
       )
       .orderBy(asc(messages.createdAt), asc(messages.kind));
+    const clientPhotos = await tx
+      .select({ id: roomPhotos.id })
+      .from(roomPhotos)
+      .where(and(eq(roomPhotos.studioId, studioId), eq(roomPhotos.enquiryId, id), eq(roomPhotos.author, "client")))
+      .orderBy(asc(roomPhotos.createdAt));
     const ready = wasReady(db);
     const [consent] = ready
       ? await tx
@@ -474,6 +480,7 @@ export function studioRoutes(
       : [];
     return {
       ...enquiry,
+      clientPhotos: clientPhotos.map((photo) => photo.id),
       consentId: consent?.id ?? null,
       review: review ?? null,
       room: roomToken(studioId, id, config.appSecret),

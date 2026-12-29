@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowRight, MapPin, Search, Star } from "lucide-react";
 
+import { COMPANY } from "../../../server/company.ts";
 import { api, rupees } from "../api.ts";
 import { photoUrl } from "../photo.ts";
 import { useStart } from "../start.ts";
@@ -113,8 +114,9 @@ export default function FindArtist() {
   const cities = found?.cities ?? [];
   // A link can name a city that nobody is in, or write it another way.
   const known = cities.find(({ value }) => value.toLowerCase() === city.toLowerCase())?.value ?? city;
+  const hasStyles = Boolean(found?.styles?.length);
   return (
-    <SitePage title="Find an artist" intro="Choose your city and a style, look at real work, and ask the artist directly. No login needed.">
+    <SitePage title="Find an artist" intro={`Choose your city${hasStyles ? " and a style" : ""}, look at real work, and ask the artist directly. No login needed.`}>
       <section className="find" aria-busy={!found}>
         {found?.cities && (
           <>
@@ -135,7 +137,7 @@ export default function FindArtist() {
                 <button type="submit" aria-label="Search"><Search size={20} aria-hidden="true" /></button>
               </form>
             </div>
-            {(found.styles?.length ?? 0) > 0 && (
+            {hasStyles && (
               <div className="find-chips" role="group" aria-label="Style">
                 <button type="button" aria-pressed={!style} onClick={() => change("style", "")}>All styles</button>
                 {found.styles!.map(({ value }) => (
@@ -154,7 +156,8 @@ export default function FindArtist() {
             {!found.artists.length && (
               <div className="find-none">
                 <h2>{isSearching ? "Nobody found yet" : "The first artists are coming"}</h2>
-                <p>{isSearching ? "Try another city or style." : "Please come back soon."}</p>
+                <p>{isSearching ? "Try another city or style." : "Tell us your idea and your city on WhatsApp, and we’ll help you look for an artist."}</p>
+                {!isSearching && COMPANY.whatsapp && <a href={COMPANY.whatsapp} target="_blank" rel="noreferrer">Message us on WhatsApp</a>}
                 {isSearching && <button type="button" onClick={() => setParams({}, { replace: true })}>Show everybody</button>}
               </div>
             )}
