@@ -119,7 +119,7 @@ const detailsForm = z.object({
         answer: z.string().trim().min(1, "Write an answer to each question.").max(400, "Keep the answer shorter."),
       }),
     )
-    .max(6, "Add up to 6 questions.")
+    .max(10, "Add up to 10 questions.")
     .refine(
       (all) => new Set(all.map(({ question }) => question)).size === all.length,
       "You added the same question twice.",

@@ -34,7 +34,7 @@ import { planFor } from "../plan.ts";
 import { readPortfolio } from "../portfolio.ts";
 import { indiaDay, indiaTime } from "../time.ts";
 import { roomToken } from "../secrets.ts";
-import { pickedStyle } from "../extras.ts";
+import { pickedStyle, requestAnswers } from "../extras.ts";
 import { THEME_IDS, themeField } from "../themes.ts";
 import { isAdmin } from "./admin.ts";
 import { studioDetails } from "./auth.ts";
@@ -399,6 +399,7 @@ export function studioRoutes(
         photoId: photos.id,
         photoTitle: photos.title,
         themeId: pickedStyle,
+        answers: requestAnswers,
         startsAt: appointments.startsAt,
         endsAt: appointments.endsAt,
         followUpOn: enquiries.followUpOn,

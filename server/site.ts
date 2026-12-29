@@ -3,7 +3,7 @@
 export const DEFAULT_SITE = {
   prices: { month: 499_00, year: 4_990_00, trialDays: 15 }, // In paise. A year has two months free
   contact: {
-    email: "ink.convention.expo@gmail.com",
+    email: "info@inkconvention.com",
     phone: "+91 70392 35169",
     whatsapp: "https://wa.me/message/U536VCYKIRWMA1",
     street: "Plot C-66, G Block, Bandra Kurla Complex (BKC), Bandra East",
@@ -15,6 +15,7 @@ export const DEFAULT_SITE = {
   },
   notice: { text: "", link: "", where: "both" as "site" | "artists" | "both" },
   home: {
+    headline: "Your Instagram gets the likes. This link gets the bookings.",
     words: "Tattoo / Art / Culture / Music",
     about: "One link for your Instagram bio. Clients send their idea, size and budget, see the design on their own skin, and book.",
   },
@@ -30,7 +31,7 @@ export let site: Site = DEFAULT_SITE;
 
 export function applySite(next: SavedSite) {
   saved = next;
-  site = { ...DEFAULT_SITE, ...next };
+  site = { ...DEFAULT_SITE, ...next, home: { ...DEFAULT_SITE.home, ...next.home } }; // An older one has no headline
 }
 
 export const HOME_PHOTOS = 4;

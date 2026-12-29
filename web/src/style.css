@@ -649,6 +649,13 @@ textarea.input { resize: vertical; }
 .refs li > button:not(.refs-add) { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: var(--black); border: 2px solid #fff; border-radius: 50%; color: #fff; }
 .refs li > button:not(.refs-add)::after { content: ""; position: absolute; inset: -6px; } /* Easier to tap */
 .refs-add { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 88px; padding: 0 22px; background: none; border: 1.5px dashed currentColor; border-radius: 12px; color: inherit; font-weight: 700; }
+.choices-more { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 16px 0; border: solid var(--line); border-width: 1px 0; }
+.choices-more legend { float: left; font-size: 14px; opacity: 0.8; }
+.choices-more legend + * { clear: both; }
+.choice > span { font-weight: 700; }
+.choice > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice button { min-height: 44px; padding: 0 18px; background: none; border: 1px solid currentColor; border-radius: 99px; color: inherit; }
+.choice button[aria-pressed="true"] { background: var(--t-accent, var(--black)); border-color: transparent; color: var(--t-on-accent, #fff); font-weight: 700; }
 .request-photos { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 0; }
 .request-photos img { display: block; width: 88px; height: 88px; border-radius: 12px; object-fit: cover; }
 .like { display: flex; align-items: center; gap: 14px; padding: 10px; background: var(--soft); border-radius: 14px; }
@@ -1782,3 +1789,7 @@ textarea.input { resize: vertical; }
 .site-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; padding: 11px 18px; background: #fbc9a9; color: #14161c; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
 .site-notice a { color: inherit; font-weight: 700; text-decoration: underline; }
 .shell .site-notice { margin-bottom: 18px; border-radius: 12px; }
+
+.ask-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-ideas button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; background: none; border: 1px dashed var(--edge); border-radius: 12px; color: inherit; font-weight: 600; text-align: left; }
+.ask-ideas button:disabled { opacity: 0.5; }

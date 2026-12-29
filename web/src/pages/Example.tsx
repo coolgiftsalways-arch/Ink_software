@@ -27,7 +27,7 @@ const EXAMPLE: Artist = {
   awards: [],
   slots: { hero: null, profile: null, contact: null, logo: null },
   styleImages: {},
-  // As many as an artist can add. They show what clients want to know.
+  // They show what clients want to know.
   questions: [
     { question: "Do I pay a deposit?", answer: "Yes, a small one by UPI to hold your date. It comes off the price of your tattoo." },
     { question: "Does it hurt?", answer: "A little. Most people say it feels like scratching. Ribs, feet, hands and spine are more sensitive, and we can take breaks whenever you want." },

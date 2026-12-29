@@ -47,7 +47,7 @@ export const PUBLIC_FORMS = {
     link: z.string().trim().max(300).refine((text) => !text || /^\/(?![/\\])\S*$/.test(text) || https("").safeParse(text).success, "The link starts with https:// or with /").default(""),
     where: z.enum(["site", "artists", "both"]),
   }),
-  home: z.object({ words: words("the line of words", 60), about: words("the text", 300) }),
+  home: z.object({ headline: words("the headline", 80), words: words("the line of words", 60), about: words("the text", 300) }),
   signUp: z.object({ isOpen: z.boolean(), text: optional(200) }),
   looks: z.object({
     hidden: z.array(z.enum(THEME_IDS)).refine((hidden) => new Set(hidden).size < THEME_IDS.length, "Leave at least one theme on."),

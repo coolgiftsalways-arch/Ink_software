@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Bell, Brush, MessagesSquare, MousePointerClick, Phone, Trash2 } from "lucide-react";
 
+import { REQUEST_QUESTIONS } from "../../../server/request-answers.ts";
 import { findTattooStyle } from "../../../server/tattoo-styles.ts";
 
 import {
@@ -572,6 +573,7 @@ export function EnquiryPanel() {
     ["Placement", enquiry.placement],
     ["Size", enquiry.size],
     ["Budget", enquiry.budget],
+    ...REQUEST_QUESTIONS.flatMap(({ name, label }) => (enquiry.answers?.[name] ? [[label, enquiry.answers[name]]] : [])),
     ["Preferred date", enquiry.preferredDate ? longDay(enquiry.preferredDate) : "Any day"],
     ["Phone", `+${enquiry.clientPhone}`],
   ];

@@ -6,6 +6,7 @@ import type { Config } from "./config.ts";
 import { isReady, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
 import { hashToken, newToken } from "./secrets.ts";
+import { site } from "./site.ts";
 
 const DAYS = 30;
 const DAY_MS = 86_400_000;
@@ -83,7 +84,7 @@ export function createSessions(db: Database, config: Config) {
             .where(and(eq(studioPlans.studioId, member.studioId), isNotNull(studioPlans.blockedAt)))
         : [];
       if (blocked) {
-        throw new HttpError(403, "This account is blocked. If you think that’s a mistake, write to ink.convention.expo@gmail.com.");
+        throw new HttpError(403, `This account is blocked. If you think that’s a mistake, write to ${site.contact.email}.`);
       }
       const token = newToken();
       const app = appSystem(req);

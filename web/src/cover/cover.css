@@ -188,6 +188,10 @@
   .front-join { padding: 0 12px; }
   .front-join .icon { display: none; }
 }
+/* The photo's slanted edge comes close to the text here. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .front-about { max-width: 36ch; }
+}
 /* A low laptop window: everything still fits without scrolling. */
 @media (min-width: 900px) and (max-height: 740px) {
   .front-words { margin-top: 8px; }
@@ -195,6 +199,9 @@
   .front-about { margin-top: 6px; }
   .front-actions { gap: 8px; margin-top: 14px; }
   .front-actions a { min-height: 46px; }
+}
+@media (min-width: 1200px) and (max-height: 740px) {
+  .front-actions { grid-template-columns: 1fr 1fr; max-width: 470px; }
 }
 
 /* ---------- About and the legal pages ---------- */

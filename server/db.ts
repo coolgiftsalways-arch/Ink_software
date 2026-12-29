@@ -62,6 +62,10 @@ export const hasTheme = remember(sql`SELECT EXISTS (
 ) AS ready`, new WeakSet());
 
 // The last step of migrations 27 to 30: own pictures, awards and contact details.
+export const hasAnswers = remember(sql`SELECT EXISTS (
+  SELECT 1 FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name = 'enquiries' AND column_name = 'answers'
+) AS ready`, new WeakSet());
 export const hasExtras = remember(sql`SELECT EXISTS (
   SELECT 1 FROM pg_enum WHERE enumtypid = 'public.photo_kind'::regtype AND enumlabel = 'style'
 ) AS ready`, new WeakSet());

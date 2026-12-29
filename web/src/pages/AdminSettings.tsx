@@ -212,12 +212,13 @@ export function Website({ page, send }: Props) {
       <SettingsCard
         icon={House}
         title="Homepage text"
-        about="The words under the big name."
+        about="The headline and the words under the big name."
         path="settings/home"
         send={send}
         reset="Go back to the first text?"
-        read={(form) => ({ words: text(form, "words"), about: text(form, "about") })}
+        read={(form) => ({ headline: text(form, "headline"), words: text(form, "words"), about: text(form, "about") })}
       >
+        <Field label="Headline" name="headline" maxLength={80} required defaultValue={home.headline} />
         <Field label="Line of words" name="words" hint="Put / between the words" maxLength={60} required defaultValue={home.words} />
         <Area label="Text" name="about" maxLength={300} rows={4} defaultValue={home.about} />
       </SettingsCard>

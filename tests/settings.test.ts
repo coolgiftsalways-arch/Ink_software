@@ -222,7 +222,7 @@ test("before db:setup the site works, and the panel says what to do", async () =
     const { status, data } = await boss("GET", "/admin");
     assert.equal(status, 200);
     assert.equal(data.canChange, false);
-    assert.match((await boss("PUT", "/admin/settings/home", { words: "a", about: "b" })).data.message, /db:setup/);
+    assert.match((await boss("PUT", "/admin/settings/home", { headline: "h", words: "a", about: "b" })).data.message, /db:setup/);
     await old.signUp("9800000001", "Old Ink");
   } finally {
     await old.stop();

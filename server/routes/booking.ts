@@ -11,11 +11,12 @@ import type { Ai } from "../ai.ts";
 import type { Alerts } from "../alerts.ts";
 import type { Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
-import { hasExtras, withStudio, type Database } from "../db.ts";
+import { hasAnswers, hasExtras, withStudio, type Database } from "../db.ts";
 import { HttpError, limiter, parse } from "../http.ts";
-import { savePickedStyle } from "../extras.ts";
+import { saveAnswers, savePickedStyle } from "../extras.ts";
 import { clientPhone } from "../phone.ts";
 import { findStudio, findWork, publicPage } from "../portfolio.ts";
+import { REQUEST_QUESTIONS, type RequestAnswers } from "../request-answers.ts";
 import { roomToken } from "../secrets.ts";
 import { indiaDay } from "../time.ts";
 import { findTattooStyle } from "../tattoo-styles.ts";
@@ -27,7 +28,13 @@ const MAX_PER_DAY = 5;
 const answer = (message: string, max = 60) =>
   z.string(message).trim().min(1, message).max(max, "That answer is too long.");
 
+const choice = (wanted: keyof RequestAnswers) =>
+  z.enum(["", ...REQUEST_QUESTIONS.find(({ name }) => name === wanted)!.options], "Choose one of the answers.").default("");
+
 const request = z.object({
+  firstTattoo: choice("firstTattoo"),
+  coverUp: choice("coverUp"),
+  colour: choice("colour"),
   idea: answer("Describe your tattoo idea.", 1500),
   placement: answer("Tell us where on your body."),
   size: answer("Choose a size."),
@@ -89,11 +96,18 @@ export function bookingRoutes(db: Database, config: Config, automations: Automat
       res.status(201).json({ ok: true });
       return;
     }
-    const { name, phone, preferredDate, adult, photoId, themeId, ...details } = parse(
+    const { name, phone, preferredDate, adult, photoId, themeId, firstTattoo, coverUp, colour, ...details } = parse(
       request,
       req.body,
     );
 
+    const answers: RequestAnswers = Object.fromEntries(Object.entries({ firstTattoo, coverUp, colour }).filter(([, value]) => value));
+    const hasAny = Object.keys(answers).length > 0;
+    const canAnswer = hasAny && (await hasAnswers(db));
+    // Until "npm run db:setup" ran, the answers go with the idea, so none is lost.
+    if (hasAny && !canAnswer) {
+      details.idea += `\n${REQUEST_QUESTIONS.flatMap(({ name, label }) => (answers[name] ? `${label}: ${answers[name]}` : [])).join(". ")}`;
+    }
     const canPickStyle = themeId !== "" && (await hasExtras(db));
     const enquiryId = await withStudio(db, studio.id, async (tx) => {
       // A known number keeps its saved name: strangers can't rename clients.
@@ -137,6 +151,7 @@ export function bookingRoutes(db: Database, config: Config, automations: Automat
           adultConfirmed: adult,
         })
         .returning({ id: enquiries.id });
+      if (canAnswer) await saveAnswers(tx, enquiry!.id, answers);
       if (canPickStyle) await savePickedStyle(tx, enquiry!.id, themeId);
       await tx.insert(enquiryEvents).values({
         studioId: studio.id,

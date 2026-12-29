@@ -73,7 +73,7 @@ test("the artist's own chat questions appear on the page", async () => {
   assert.deepEqual((await page(kabir.slug)).questions, []);
   for (const wrong of [
     [{ question: "Deposit?", answer: " " }], [questions[0], questions[0]], [{ question: "x".repeat(81), answer: "Yes" }],
-    Array.from({ length: 7 }, (_, index) => ({ question: `Question ${index}`, answer: "Yes" })),
+    Array.from({ length: 11 }, (_, index) => ({ question: `Question ${index}`, answer: "Yes" })),
   ]) {
     assert.equal((await asha.send("PUT", "/portfolio", { ...details, questions: wrong })).status, 400);
   }
@@ -250,6 +250,19 @@ test("the artist sees which tattoo style the client picked", async () => {
   assert.equal((await kabir.send("GET", `/enquiries/${enquiries[0].id}`)).data.enquiry.themeId, "japanese");
 });
 
+test("the artist sees the answers to the extra questions", async () => {
+  const ask = (more: object) => app.browser()("POST", `/book/${kabir.slug}`, { ...tattooRequest, ...more });
+  const newest = async () => {
+    const { enquiries } = (await kabir.send("GET", "/enquiries")).data;
+    return (await kabir.send("GET", `/enquiries/${enquiries[0].id}`)).data.enquiry;
+  };
+  assert.equal((await ask({ firstTattoo: "Yes", coverUp: "", colour: "Colour" })).status, 201);
+  assert.deepEqual((await newest()).answers, { firstTattoo: "Yes", colour: "Colour" });
+  assert.equal((await ask({ colour: "Purple" })).status, 400);
+  assert.equal((await ask({})).status, 201);
+  assert.equal((await newest()).answers, null);
+});
+
 test("everything older works before the newest database steps", async () => {
   const old = await startApp({}, {}, 27);
   try {
@@ -259,10 +272,10 @@ test("everything older works before the newest database steps", async () => {
     assert.equal((await artist.send("POST", "/portfolio/photos", photo({ kind: "hero", style: "" }))).status, 503);
     const shown = (await old.browser()("GET", `/book/${artist.slug}`)).data;
     assert.deepEqual([shown.bio, shown.heroTitle, shown.awards, shown.photos.length], [details.bio, "", [], 1]);
-    assert.equal((await old.browser()("POST", `/book/${artist.slug}`, { ...tattooRequest, themeId: "japanese" })).status, 201);
+    assert.equal((await old.browser()("POST", `/book/${artist.slug}`, { ...tattooRequest, themeId: "japanese", coverUp: "Yes" })).status, 201);
     const { enquiries } = (await artist.send("GET", "/enquiries")).data;
     const seen = await artist.send("GET", `/enquiries/${enquiries[0].id}`);
-    assert.deepEqual([seen.status, seen.data.enquiry.themeId], [200, null]);
+    assert.deepEqual([seen.status, seen.data.enquiry.themeId, seen.data.enquiry.idea], [200, null, `${tattooRequest.idea}\nCover-up: Yes`]);
   } finally {
     await old.stop();
   }

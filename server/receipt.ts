@@ -9,13 +9,13 @@ import { payments, studioMembers, studios, users } from "../database/schema.ts";
 import type { Database } from "./db.ts";
 import { HttpError } from "./http.ts";
 import { PLANS } from "./prices.ts";
+import { site } from "./site.ts";
 
 /* Who takes the money. The same as on the legal pages. */
 const SELLER = [
   "Ink Convention",
   "Plot C-66, G Block, Bandra Kurla Complex (BKC)",
   "Bandra East, Mumbai, Maharashtra 400051, India",
-  "ink.convention.expo@gmail.com",
 ];
 
 // The .woff files: pdfkit draws the .woff2 ones wrong.
@@ -88,7 +88,7 @@ export function sendReceipt(res: Response, receipt: Receipt) {
   write(number, right, 80, { size: 11, color: "#fbc7a6", align: "right" });
 
   write("From", left, 164, muted);
-  SELLER.forEach((text, index) => write(text, left, 184 + index * 17, { size: index ? 10 : 12, bold: !index }));
+  [...SELLER, site.contact.email].forEach((text, index) => write(text, left, 184 + index * 17, { size: index ? 10 : 12, bold: !index }));
   write("To", 370, 164, muted);
   const name = receipt.name.length > 34 ? `${receipt.name.slice(0, 33)}…` : receipt.name;
   write(name, 370, 184, { size: 12, bold: true });
@@ -113,7 +113,7 @@ export function sendReceipt(res: Response, receipt: Receipt) {
   write(amount, right - 14, 448, { size: 14, bold: true, align: "right" });
 
   write("Thank you! This is a receipt for your payment, not a GST tax invoice.", left, 500, muted);
-  write("Questions or a refund: ink.convention.expo@gmail.com", left, 517, muted);
+  write(`Questions or a refund: ${site.contact.email}`, left, 517, muted);
 
   res.set({ "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Ink-Convention-${number}.pdf"` });
   doc.pipe(res);

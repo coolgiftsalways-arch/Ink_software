@@ -12,6 +12,7 @@ import DarkLuxury from "../themes/Theme01_DarkLuxury/Theme01.tsx";
 
 import { ARTIST_PAGES } from "../../../server/artist-pages.ts";
 import { clientPhone } from "../../../server/phone.ts";
+import { REQUEST_QUESTIONS } from "../../../server/request-answers.ts";
 import { findTattooStyle } from "../../../server/tattoo-styles.ts";
 import { indiaDay } from "../../../server/time.ts";
 import { api, ApiError, dateOf, rupees, type ArtistExtras, type ArtistSlots, type Review, type Photo, type PortfolioDetails } from "../api.ts";
@@ -52,6 +53,22 @@ function Select({ label, name, options }: { label: string; name: string; options
         </select>
       )}
     </Field>
+  );
+}
+
+/* A second tap takes the answer away again. */
+function Choice({ name, ask, options }: (typeof REQUEST_QUESTIONS)[number]) {
+  const [chosen, setChosen] = useState("");
+  return (
+    <div className="field choice" role="group" aria-label={ask}>
+      <span>{ask}</span>
+      <div>
+        {options.map((option) => (
+          <button key={option} type="button" aria-pressed={option === chosen} onClick={() => setChosen(option === chosen ? "" : option)}>{option}</button>
+        ))}
+      </div>
+      <input type="hidden" name={name} value={chosen} />
+    </div>
   );
 }
 
@@ -666,6 +683,10 @@ export default function Booking({ example }: { example?: Artist }) {
                     <Select label="Size" name="size" options={SIZES} />
                     <Select label="Budget" name="budget" options={BUDGETS} />
                   </div>
+                  <fieldset className="choices-more">
+                    <legend>Helps with the price (optional)</legend>
+                    {REQUEST_QUESTIONS.map((question) => <Choice key={question.name} {...question} />)}
+                  </fieldset>
                   <Field label="Preferred date (optional)" name="preferredDate" type="date" min={indiaDay()} />
                   <div className="pair">
                     <Field label="Your name" name="name" autoComplete="name" maxLength={80} required />

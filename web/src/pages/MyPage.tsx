@@ -14,6 +14,16 @@ import { FILTERS, lookOf, THEMES } from "../themes.ts";
 type Award = { title: string; year: string };
 type Question = { question: string; answer: string };
 
+const MAX_QUESTIONS = 10;
+/* Every artist answers these themselves: we can't promise how they work. */
+const QUESTION_IDEAS = [
+  "How do you keep it clean and safe?",
+  "Are the needles new for every client?",
+  "How do I take care of it while it heals?",
+  "Is a touch-up included?",
+  "What should I know for my first tattoo?",
+];
+
 interface Portfolio {
   details: PortfolioDetails & ArtistExtras & { showAddress: boolean };
   photos: Photo[];
@@ -594,8 +604,15 @@ export default function MyPage() {
           )}
         </fieldset>
         <fieldset className="choices questions">
-          <legend>Your own questions for the chat</legend>
-          <small>Your page has a chat with quick answers about prices, booking, pain and healing. Add what else clients often ask you.</small>
+          <legend>Questions and answers</legend>
+          <small>They are on your page under “Good questions”, and the chat uses them too. New clients worry most about safety, so answer these first, in your own words:</small>
+          <div className="ask-ideas">
+            {QUESTION_IDEAS.filter((idea) => !d.questions.some(({ question }) => question === idea)).map((idea) => (
+              <button key={idea} type="button" disabled={d.questions.length >= MAX_QUESTIONS} onClick={() => change({ questions: [...d.questions, { question: idea, answer: "" }] })}>
+                <Plus size={16} aria-hidden="true" /> {idea}
+              </button>
+            ))}
+          </div>
           {d.questions.map((item, index) => {
             const edit = (values: Partial<Question>) => change({ questions: d.questions.map((old, at) => (at === index ? { ...old, ...values } : old)) });
             return (
@@ -612,9 +629,9 @@ export default function MyPage() {
               </div>
             );
           })}
-          {d.questions.length < 6 && (
+          {d.questions.length < MAX_QUESTIONS && (
             <Button kind="light" onClick={() => change({ questions: [...d.questions, { question: "", answer: "" }] })}>
-              Add a question
+              Add your own question
             </Button>
           )}
         </fieldset>

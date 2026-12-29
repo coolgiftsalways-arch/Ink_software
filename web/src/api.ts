@@ -1,3 +1,5 @@
+import type { RequestAnswers } from "../../server/request-answers.ts";
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -100,6 +102,7 @@ export interface Enquiry extends EnquiryRow {
   photoId: string | null; // "I want something like this"
   clientPhotos: string[]; // In the Design Room
   themeId: string | null; // The tattoo style the client picked
+  answers: RequestAnswers | null;
   photoTitle: string | null;
   followUpOn: string | null;
   startsAt: string | null; // The booking

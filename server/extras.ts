@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { enquiries, portfolios } from "../database/schema.ts";
 import { hasExtras, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
+import type { RequestAnswers } from "./request-answers.ts";
 
 /* What the artist can add to their page since looks 1 and 2. These columns are
    not in database/schema.ts, because then every new request and every saved page
@@ -47,6 +48,11 @@ export const writeExtras = (tx: Database, studioId: string, extras: Extras) =>
 export const pickedStyle = sql<string | null>`to_jsonb(${enquiries}) ->> 'theme_id'`;
 export const savePickedStyle = (tx: Database, enquiryId: string, themeId: string) =>
   tx.execute(sql`UPDATE enquiries SET theme_id = ${themeId} WHERE id = ${enquiryId}`);
+
+/* Answers to the extra questions (request-answers.ts). */
+export const requestAnswers = sql<RequestAnswers | null>`to_jsonb(${enquiries}) -> 'answers'`;
+export const saveAnswers = (tx: Database, enquiryId: string, answers: RequestAnswers) =>
+  tx.execute(sql`UPDATE enquiries SET answers = ${JSON.stringify(answers)}::jsonb WHERE id = ${enquiryId}`);
 
 export async function needExtras(db: Database) {
   if (!(await hasExtras(db))) throw new HttpError(503, "This part of your page is almost ready. Please try again later.");
