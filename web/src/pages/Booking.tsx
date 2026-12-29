@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowUpRight, Camera, Clock, IndianRupee, MapPin, Sparkles, X } from "lucide-react";
 
 import "../Style/Bookings.css"
@@ -21,6 +21,10 @@ import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
 import DarkHome from "../themes/Theme01_DarkLuxury/Theme01.tsx";
 import Theme02 from "../themes/Theme02_AwwadsWing/Theme02.tsx";
+import Theme03 from "../themes/Theme03_MinimalEditorial/Theme03.tsx";
+import Theme04 from "../themes/Theme04_NeoBrutalist/Theme04.tsx";
+import Theme05 from "../themes/Theme05_ModernStudio/Theme05.tsx";
+import Theme06 from "../themes/Theme06_Monochrome/Theme06.tsx";
 import { TATTOO_THEMES, findTattooTheme } from "../../../server/tattooThemes.ts";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -68,6 +72,9 @@ export interface Artist extends PortfolioDetails {
    Clients open it from the link in the artist's bio. */
 export default function Booking({ example }: { example?: Artist }) {
   const { slug, page } = useParams();
+  // ?look=<id> previews another look for this visit only. Nothing is saved.
+  const [search] = useSearchParams();
+  const previewLook = search.get("look");
   const navigate = useNavigate();
   const path = `/book/${encodeURIComponent(slug ?? "")}`;
   const drawn = useStart<Artist>(path); // The server already looked it up
@@ -356,12 +363,12 @@ export default function Booking({ example }: { example?: Artist }) {
   const visible = showAll ? shown : shown.slice(0, FIRST_PHOTOS);
   // Three or more photos make a banner. Fewer become a soft, blurred background.
   const banner = photos.length < 3 ? photos.slice(0, 1) : photos.slice(0, 5);
-  const look = THEMES.find((theme) => theme.id === artist.theme) ?? DEFAULT_THEME;
+  const look = THEMES.find((theme) => theme.id === (previewLook ?? artist.theme)) ?? DEFAULT_THEME;
   const headline = artist.styles.length
     ? `${list.format(artist.styles.slice(0, 3))} tattoo artist`
     : "Tattoo artist";
   const darkHome = look.id === "dark-luxury";
-  const customHome = darkHome || look.id === "awwads-wing";
+  const customHome = darkHome || look.id === "awwads-wing" || look.id === "minimal-editorial" || look.id === "neo-brutalist" || look.id === "modern-studio" || look.id === "monochrome";
   const styleImages = artist.styleImages ?? {};
   const homeProps = {
     slug: artist.slug,
@@ -437,7 +444,7 @@ export default function Booking({ example }: { example?: Artist }) {
       </nav>
       )}
       {customHome ? (
-        darkHome ? <DarkHome {...homeProps} /> : <Theme02 {...homeProps} />
+        darkHome ? <DarkHome {...homeProps} /> : look.id === "minimal-editorial" ? <Theme03 {...homeProps} /> : look.id === "neo-brutalist" ? <Theme04 {...homeProps} /> : look.id === "modern-studio" ? <Theme05 {...homeProps} /> : look.id === "monochrome" ? <Theme06 {...homeProps} /> : <Theme02 {...homeProps} />
       ) : (
         <>
       <section className="hero" ref={hero} data-layout={look.layout} hidden={!show("home")}>

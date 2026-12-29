@@ -1,0 +1,1518 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Inter:wght@400;500;600&display=swap");
+
+/* Theme 05: Modern Studio. Deep teal-black, ivory type and a bright teal accent. Every rule sits under .aw5. */
+.aw5 {
+     --bg: #07100f;
+     --panel: #101d1b;
+     --teal: #36e4cf;
+     --ivory: #f3efe8;
+     --muted: #a6b0aa;
+     --cream: #efe6d8;
+     --line: rgba(255, 255, 255, 0.16);
+     position: relative;
+     min-height: 100vh;
+     overflow-x: hidden;
+     background: var(--bg);
+     color: var(--ivory);
+     font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+     -webkit-font-smoothing: antialiased;
+}
+
+.aw5 *,
+.aw5 *::before,
+.aw5 *::after {
+     box-sizing: border-box;
+}
+
+.aw5 img {
+     display: block;
+     max-width: 100%;
+}
+
+.aw5 button {
+     font: inherit;
+     color: inherit;
+     background: none;
+     border: 0;
+     padding: 0;
+     cursor: pointer;
+}
+
+.aw5 a {
+     color: inherit;
+}
+
+.aw5 h1,
+.aw5 h2 {
+     margin: 0;
+     font-family: "Playfair Display", Georgia, serif;
+     font-style: italic;
+     font-weight: 600;
+     line-height: 0.95;
+     letter-spacing: -0.01em;
+}
+
+.aw5-dot {
+     color: var(--teal);
+     font-style: normal;
+}
+
+.aw5-kicker {
+     margin: 0 0 14px;
+     font-size: 12px;
+     letter-spacing: 0.3em;
+     text-transform: uppercase;
+     color: var(--teal);
+}
+
+.aw5-bio {
+     max-width: 42ch;
+     margin: 0 0 26px;
+     font-size: 16px;
+     line-height: 1.65;
+     color: var(--muted);
+}
+
+/* ---------- Navigation ---------- */
+.aw5-nav {
+     position: fixed;
+     top: 0;
+     left: 0;
+     right: 0;
+     z-index: 50;
+     height: 88px;
+     display: grid;
+     grid-template-columns: auto 1fr auto;
+     align-items: center;
+     gap: 24px;
+     padding: 0 48px;
+     border-bottom: 1px solid transparent;
+     transition: background 0.4s, backdrop-filter 0.4s, border-color 0.4s;
+}
+
+.aw5-nav.is-scrolled {
+     background: rgba(7, 16, 15, 0.92);
+     backdrop-filter: blur(10px);
+     border-color: var(--line);
+}
+
+.aw5-brand {
+     justify-self: start;
+     text-align: left;
+}
+
+.aw5-brand span {
+     font-family: "Playfair Display", Georgia, serif;
+     font-size: 22px;
+     font-style: italic;
+     font-weight: 600;
+     letter-spacing: 0.04em;
+     text-transform: uppercase;
+}
+
+.aw5-brand sup {
+     font-size: 0.5em;
+}
+
+.aw5-brand small {
+     display: block;
+     margin-top: 2px;
+     font-size: 10px;
+     letter-spacing: 0.32em;
+     text-transform: uppercase;
+     color: var(--muted);
+}
+
+.aw5-brand img {
+     height: 44px;
+     width: auto;
+}
+
+.aw5-links {
+     display: flex;
+     justify-content: center;
+     gap: 38px;
+}
+
+.aw5-links button,
+.aw5-overlay nav button,
+.aw5-footer nav button {
+     position: relative;
+     padding: 8px 0;
+     font-size: 12px;
+     letter-spacing: 0.2em;
+     text-transform: uppercase;
+}
+
+.aw5-links button::after {
+     content: "";
+     position: absolute;
+     left: 0;
+     right: 0;
+     bottom: 0;
+     height: 2px;
+     background: var(--teal);
+     transform: scaleX(0);
+     transform-origin: left;
+     transition: transform 0.35s;
+}
+
+.aw5-links button:hover::after {
+     transform: scaleX(1);
+}
+
+.aw5-cta {
+     display: inline-flex;
+     align-items: center;
+     gap: 8px;
+     padding: 14px 22px;
+     border: 1px solid var(--ivory);
+     font-size: 12px;
+     letter-spacing: 0.16em;
+     text-transform: uppercase;
+     transition: background 0.3s, color 0.3s;
+}
+
+.aw5-cta:hover {
+     background: var(--ivory);
+     color: var(--bg);
+}
+
+.aw5-menu {
+     display: none;
+     place-items: center;
+     justify-self: end;
+}
+
+.aw5-overlay {
+     position: fixed;
+     inset: 0;
+     z-index: 49;
+     display: grid;
+     place-items: center;
+     background: var(--bg);
+     opacity: 0;
+     visibility: hidden;
+     transition: opacity 0.4s, visibility 0.4s;
+}
+
+.aw5-overlay.is-open {
+     opacity: 1;
+     visibility: visible;
+}
+
+.aw5-overlay nav {
+     display: grid;
+     gap: 22px;
+     text-align: center;
+}
+
+.aw5-overlay nav button {
+     font-family: "Playfair Display", Georgia, serif;
+     font-style: italic;
+     font-size: 40px;
+     letter-spacing: 0;
+     text-transform: none;
+}
+
+.aw5-overlay-book {
+     color: var(--teal) !important;
+}
+
+/* ---------- Hero ---------- */
+.aw5-hero {
+     position: relative;
+     display: flex;
+     align-items: center;
+     min-height: 100vh;
+     padding: 130px 48px 80px;
+     overflow: hidden;
+     background: radial-gradient(70% 80% at 75% 35%, rgba(54, 228, 207, 0.1), transparent 70%), var(--bg);
+}
+
+.aw5-hero-copy {
+     position: relative;
+     z-index: 3;
+     max-width: 46%;
+     padding-left: 96px;
+}
+
+.aw5-eyebrow {
+     margin: 0 0 26px;
+     font-size: 12px;
+     letter-spacing: 0.3em;
+     text-transform: uppercase;
+     color: var(--teal);
+}
+
+.aw5-title {
+     font-size: clamp(88px, 10.5vw, 180px);
+}
+
+.aw5-title span {
+     display: block;
+     overflow: hidden;
+}
+
+.aw5-l1 {
+     color: var(--ivory);
+}
+
+.aw5-l2 {
+     color: var(--teal);
+}
+
+.aw5-lead {
+     margin: 22px 0 34px;
+     font-family: "Playfair Display", Georgia, serif;
+     font-style: italic;
+     font-size: clamp(20px, 2vw, 28px);
+     color: var(--ivory);
+}
+
+.aw5-actions {
+     display: flex;
+     flex-wrap: wrap;
+     gap: 14px;
+}
+
+.aw5-btn {
+     display: inline-flex;
+     align-items: center;
+     gap: 10px;
+     padding: 18px 28px;
+     background: var(--teal);
+     color: #04100e;
+     border: 1px solid var(--teal);
+     font-size: 12px;
+     font-weight: 600;
+     letter-spacing: 0.18em;
+     text-transform: uppercase;
+     transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.aw5-btn:hover {
+     transform: translateY(-2px);
+     box-shadow: 0 12px 30px rgba(54, 228, 207, 0.3);
+}
+
+.aw5-btn-line {
+     background: transparent;
+     color: var(--ivory);
+     border-color: var(--line);
+}
+
+.aw5-btn-line:hover {
+     box-shadow: none;
+     border-color: var(--teal);
+}
+
+.aw5-btn-dark {
+     background: #0a0a0a;
+     color: var(--ivory);
+     border-color: #0a0a0a;
+}
+
+.aw5-btn-dark:hover {
+     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+.aw5-hero-art {
+     position: absolute;
+     top: 0;
+     right: 0;
+     bottom: 0;
+     width: 56%;
+     z-index: 1;
+}
+
+.aw5-hero-img {
+     position: absolute;
+     inset: 0;
+     width: 100%;
+     height: 100%;
+     object-fit: cover;
+     object-position: center top;
+     -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 30%);
+     mask-image: linear-gradient(to right, transparent 0%, #000 30%);
+     filter: saturate(0.9);
+}
+
+.aw5-social {
+     position: absolute;
+     left: 44px;
+     top: 50%;
+     transform: translateY(-50%);
+     z-index: 4;
+     display: grid;
+     gap: 16px;
+}
+
+.aw5-social a {
+     display: grid;
+     place-items: center;
+     width: 34px;
+     height: 34px;
+     color: var(--ivory);
+     opacity: 0.85;
+     transition: color 0.3s, opacity 0.3s;
+}
+
+.aw5-social a:hover {
+     color: var(--teal);
+     opacity: 1;
+}
+
+.aw5-rail {
+     position: absolute;
+     right: 48px;
+     top: 50%;
+     transform: translateY(-50%);
+     z-index: 4;
+     display: grid;
+     gap: 12px;
+     text-align: right;
+}
+
+.aw5-rail button {
+     font-size: 13px;
+     letter-spacing: 0.08em;
+     color: var(--muted);
+}
+
+.aw5-rail button.is-active {
+     color: var(--ivory);
+     font-weight: 600;
+     border-bottom: 2px solid var(--teal);
+}
+
+/* ---------- Stats bar ---------- */
+.aw5-stats {
+     display: grid;
+     grid-template-columns: repeat(4, minmax(0, 1fr));
+     border-top: 1px solid var(--line);
+     border-bottom: 1px solid var(--line);
+     background: var(--bg);
+}
+
+.aw5-stat {
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     gap: 18px;
+     padding: 36px 24px;
+     color: var(--ivory);
+}
+
+.aw5-stat+.aw5-stat {
+     border-left: 1px solid var(--line);
+}
+
+.aw5-stat svg {
+     color: var(--teal);
+     flex: none;
+}
+
+.aw5-stat strong {
+     display: block;
+     font-family: "Playfair Display", Georgia, serif;
+     font-size: 40px;
+     font-weight: 600;
+     line-height: 1;
+}
+
+.aw5-stat small {
+     font-size: 13px;
+     color: var(--muted);
+}
+
+.aw5-safe {
+     font-size: 40px !important;
+}
+
+/* ---------- Featured works ---------- */
+.aw5-work {
+     display: grid;
+     grid-template-columns: minmax(0, 0.7fr) minmax(0, 2.3fr);
+     gap: 40px;
+     align-items: center;
+     padding: 90px 0 90px 48px;
+}
+
+.aw5-work-head h2 {
+     font-size: clamp(56px, 5.4vw, 92px);
+     margin-bottom: 22px;
+}
+
+.aw5-work-head .aw5-bio {
+     margin-bottom: 20px;
+}
+
+.aw5-link {
+     display: inline-flex;
+     align-items: center;
+     gap: 8px;
+     font-size: 12px;
+     letter-spacing: 0.18em;
+     text-transform: uppercase;
+     color: var(--ivory);
+}
+
+.aw5-track-wrap {
+     position: relative;
+}
+
+.aw5-track {
+     display: grid;
+     grid-auto-flow: column;
+     grid-auto-columns: minmax(220px, 20vw);
+     gap: 16px;
+     overflow-x: auto;
+     scroll-snap-type: x mandatory;
+     scrollbar-width: none;
+     padding-right: 48px;
+     touch-action: pan-x pan-y;
+}
+
+.aw5-track::-webkit-scrollbar {
+     display: none;
+}
+
+.aw5-tile {
+     position: relative;
+     margin: 0;
+     height: min(52vh, 480px);
+     overflow: hidden;
+     scroll-snap-align: start;
+     border: 1px solid var(--line);
+     background: var(--panel);
+}
+
+.aw5-tile img {
+     width: 100%;
+     height: 100%;
+     object-fit: cover;
+     transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.aw5-tile:hover img {
+     transform: scale(1.06);
+}
+
+.aw5-arrows {
+     position: absolute;
+     right: 0;
+     top: 50%;
+     transform: translateY(-50%);
+     display: grid;
+     gap: 10px;
+}
+
+.aw5-arrows button {
+     width: 46px;
+     height: 46px;
+     display: grid;
+     place-items: center;
+     border: 1px solid var(--teal);
+     border-radius: 50%;
+     color: var(--teal);
+     background: rgba(7, 16, 15, 0.7);
+     transition: background 0.3s, color 0.3s;
+}
+
+.aw5-arrows button:hover {
+     background: var(--teal);
+     color: #04100e;
+}
+
+/* ---------- About (cream band) ---------- */
+.aw5-about {
+     position: relative;
+     display: grid;
+     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 0.7fr);
+     min-height: 600px;
+     background: var(--cream);
+     color: #111;
+     overflow: hidden;
+}
+
+.aw5-about .aw5-bio {
+     color: #4f4a44;
+}
+
+.aw5-about-art {
+     position: relative;
+     overflow: hidden;
+}
+
+.aw5-about-art img {
+     width: 100%;
+     height: 100%;
+     object-fit: cover;
+     clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%);
+}
+
+.aw5-about-copy {
+     align-self: center;
+     padding: 80px 48px;
+}
+
+.aw5-about h2 {
+     font-size: clamp(60px, 6vw, 100px);
+     color: #111;
+     margin-bottom: 26px;
+}
+
+.aw5-about .aw5-kicker {
+     color: #111;
+}
+
+.aw5-awards {
+     list-style: none;
+     margin: 26px 0 0;
+     padding: 16px 0 0;
+     display: grid;
+     gap: 10px;
+     border-top: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.aw5-awards li {
+     display: flex;
+     align-items: center;
+     gap: 10px;
+     font-size: 14px;
+     color: #111;
+}
+
+.aw5-awards span {
+     margin-left: auto;
+     color: #4f4a44;
+}
+
+.aw5-studio-art {
+     position: relative;
+     margin: 60px 48px 60px 0;
+     border: 1px solid rgba(0, 0, 0, 0.12);
+     overflow: hidden;
+}
+
+.aw5-studio-art img {
+     width: 100%;
+     height: 100%;
+     object-fit: cover;
+}
+
+/* ---------- Booking ---------- */
+.aw5-contact {
+     position: relative;
+     display: grid;
+     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+     gap: 48px;
+     align-items: center;
+     padding: 100px 48px;
+     background: var(--panel);
+     border-top: 1px solid var(--line);
+     overflow: hidden;
+}
+
+.aw5-contact h2 {
+     font-size: clamp(56px, 5.6vw, 92px);
+}
+
+.aw5-contact-copy {
+     border-right: 1px solid var(--line);
+     padding-right: 48px;
+}
+
+.aw5-details {
+     list-style: none;
+     margin: 0;
+     padding: 0;
+     display: grid;
+     gap: 22px;
+}
+
+.aw5-details li {
+     display: flex;
+     align-items: center;
+     gap: 14px;
+     font-size: 16px;
+     color: var(--ivory);
+}
+
+.aw5-details svg {
+     color: var(--teal);
+     flex: none;
+}
+
+.aw5-details a {
+     text-decoration: none;
+}
+
+.aw5-details a:hover {
+     color: var(--teal);
+}
+
+.aw5-contact-cta .aw5-btn {
+     padding: 26px 40px;
+}
+
+/* ---------- Footer ---------- */
+.aw5-footer {
+     display: grid;
+     grid-template-columns: auto 1fr;
+     align-items: center;
+     gap: 28px;
+     padding: 40px 48px;
+     border-top: 1px solid var(--line);
+     background: var(--bg);
+}
+
+.aw5-footer-brand span {
+     font-family: "Playfair Display", Georgia, serif;
+     font-size: 24px;
+     font-style: italic;
+     font-weight: 600;
+     letter-spacing: 0.04em;
+     text-transform: uppercase;
+}
+
+.aw5-footer-brand sup {
+     font-size: 0.5em;
+}
+
+.aw5-footer-brand small {
+     display: block;
+     font-size: 10px;
+     letter-spacing: 0.32em;
+     text-transform: uppercase;
+     color: var(--muted);
+}
+
+.aw5-footer nav {
+     display: flex;
+     flex-wrap: wrap;
+     justify-content: flex-end;
+     gap: 28px;
+}
+
+.aw5-copy {
+     grid-column: 1 / -1;
+     margin: 0;
+     padding-top: 18px;
+     border-top: 1px solid var(--line);
+     font-size: 12px;
+     color: var(--muted);
+}
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1100px) {
+     .aw5-nav {
+          padding: 0 28px;
+     }
+
+     .aw5-links {
+          gap: 22px;
+     }
+
+     .aw5-hero-copy {
+          padding-left: 64px;
+     }
+
+     .aw5-stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+     }
+
+     .aw5-stat:nth-child(3) {
+          border-left: 0;
+     }
+
+     .aw5-stat:nth-child(n + 3) {
+          border-top: 1px solid var(--line);
+     }
+
+     .aw5-work {
+          grid-template-columns: 1fr;
+          padding: 80px 28px;
+     }
+
+     .aw5-track {
+          padding-right: 0;
+     }
+
+     .aw5-arrows {
+          position: static;
+          transform: none;
+          flex-direction: row;
+          justify-content: flex-end;
+          margin-top: 16px;
+     }
+
+     .aw5-about {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+     }
+
+     .aw5-studio-art {
+          display: none;
+     }
+
+     .aw5-contact {
+          grid-template-columns: 1fr 1fr;
+     }
+
+     .aw5-contact-cta {
+          grid-column: 1 / -1;
+     }
+}
+
+/* ---------- Mobile and small tablet ---------- */
+@media (max-width: 900px) {
+
+     .aw5-links,
+     .aw5-cta {
+          display: none;
+     }
+
+     .aw5-nav {
+          grid-template-columns: 1fr auto;
+     }
+
+     .aw5-menu {
+          display: grid;
+     }
+
+     .aw5-hero {
+          flex-direction: column;
+          align-items: stretch;
+          min-height: auto;
+          padding: 0 0 40px;
+     }
+
+     .aw5-hero-art {
+          position: relative;
+          inset: auto;
+          order: -1;
+          width: 100%;
+          height: 76vh;
+          min-height: 460px;
+     }
+
+     .aw5-hero-img {
+          -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+          mask-image: linear-gradient(to bottom, #000 60%, transparent);
+     }
+
+     .aw5-hero-copy {
+          order: 1;
+          max-width: none;
+          margin-top: -40px;
+          padding: 0 24px;
+     }
+
+     .aw5-title {
+          font-size: clamp(76px, 22vw, 128px);
+     }
+
+     .aw5-actions .aw5-btn {
+          flex: 1 1 100%;
+          justify-content: center;
+     }
+
+     .aw5-social {
+          position: relative;
+          left: auto;
+          top: auto;
+          transform: none;
+          order: 2;
+          display: flex;
+          justify-content: center;
+          gap: 14px;
+          margin-top: 28px;
+     }
+
+     .aw5-rail {
+          display: none;
+     }
+
+     .aw5-stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+     }
+
+     .aw5-stat {
+          padding: 28px 16px;
+          flex-direction: column;
+          text-align: center;
+          gap: 10px;
+     }
+
+     .aw5-stat+.aw5-stat {
+          border-left: 0;
+     }
+
+     .aw5-stat:nth-child(even) {
+          border-left: 1px solid var(--line);
+     }
+
+     .aw5-stat:nth-child(n + 3) {
+          border-top: 1px solid var(--line);
+     }
+
+     .aw5-work {
+          padding: 72px 24px;
+          gap: 28px;
+     }
+
+     .aw5-track {
+          grid-auto-columns: 74vw;
+     }
+
+     .aw5-about {
+          grid-template-columns: 1fr;
+          min-height: 0;
+     }
+
+     .aw5-about-art {
+          height: 62vh;
+     }
+
+     .aw5-about-art img {
+          clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%);
+     }
+
+     .aw5-about-copy {
+          padding: 56px 24px 24px;
+     }
+
+     .aw5-contact {
+          grid-template-columns: 1fr;
+          gap: 36px;
+          padding: 80px 24px;
+     }
+
+     .aw5-contact-copy {
+          border-right: 0;
+          padding-right: 0;
+     }
+
+     .aw5-footer {
+          grid-template-columns: 1fr;
+          padding: 36px 24px;
+     }
+
+     .aw5-footer nav {
+          justify-content: flex-start;
+     }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 600px) {
+     .aw5-nav {
+          height: 74px;
+          padding: 0 20px;
+     }
+
+     .aw5-brand span {
+          font-size: 19px;
+     }
+
+     .aw5-overlay nav button {
+          font-size: 36px;
+     }
+
+     .aw5-stat strong {
+          font-size: 34px;
+     }
+
+     .aw5-safe {
+          font-size: 34px !important;
+     }
+
+     .aw5-tile {
+          height: 58vh;
+     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+     .aw5 *,
+     .aw5 *::before,
+     .aw5 *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+     }
+}
+
+
+/* ===== Theme05 art direction: match the teal editorial reference ===== */
+.aw5 {
+     width: 100%;
+     max-width: none;
+     margin: 0;
+     --bg: #07100f;
+     --panel: #101d1b;
+     --teal: #36e4cf;
+     --ivory: #f3efe8;
+     --muted: #a6b0aa;
+     --cream: #efe6d8;
+}
+
+.aw5-hero {
+     min-height: min(900px, 100svh);
+     padding-top: 120px;
+     background:
+          radial-gradient(ellipse at 76% 44%, rgba(54, 228, 207, .13), transparent 43%),
+          linear-gradient(110deg, #07100f 0%, #091715 54%, #07100f 100%);
+}
+
+.aw5-hero-copy {
+     max-width: 49%;
+     padding-left: clamp(72px, 8vw, 125px);
+}
+
+.aw5-title {
+     font-size: clamp(94px, 10.8vw, 178px);
+     letter-spacing: -.045em;
+}
+
+.aw5-l1 {
+     color: var(--ivory);
+}
+
+.aw5-l2 {
+     color: var(--teal);
+}
+
+.aw5-lead {
+     max-width: 470px;
+}
+
+.aw5-hero-art {
+     width: 58%;
+     overflow: hidden;
+}
+
+.aw5-hero-img {
+     z-index: 2;
+     object-position: center 12%;
+     -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .15) 15%, #000 38%);
+     mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .15) 15%, #000 38%);
+     filter: saturate(.88) contrast(1.05);
+}
+
+.aw5-sculpture {
+     position: absolute;
+     z-index: 1;
+     left: 2%;
+     top: 14%;
+     width: 42%;
+     height: 72%;
+     opacity: .58;
+     background:
+          radial-gradient(ellipse at 50% 24%, #b7c9c4 0 12%, transparent 12.5%),
+          radial-gradient(ellipse at 50% 37%, #78918b 0 23%, transparent 23.5%),
+          radial-gradient(ellipse at 50% 67%, #526c66 0 38%, transparent 38.5%);
+     filter: blur(1px);
+     mix-blend-mode: screen;
+     -webkit-mask-image: radial-gradient(ellipse at 50% 48%, #000 20%, transparent 73%);
+     mask-image: radial-gradient(ellipse at 50% 48%, #000 20%, transparent 73%);
+}
+
+.aw5-brush {
+     position: absolute;
+     z-index: 3;
+     left: 4%;
+     bottom: 15%;
+     width: 88%;
+     height: 24%;
+     background: linear-gradient(105deg, transparent, rgba(54, 228, 207, .05) 12%, rgba(54, 228, 207, .78) 58%, rgba(7, 92, 86, .48) 85%, transparent);
+     clip-path: polygon(0 55%, 100% 0, 94% 56%, 6% 100%);
+     transform: rotate(-10deg);
+     opacity: .76;
+     mix-blend-mode: screen;
+     pointer-events: none;
+}
+
+.aw5-hero-img {
+     z-index: 4;
+}
+
+.aw5-stats {
+     position: relative;
+     z-index: 5;
+     background: linear-gradient(90deg, #07100f, #0d201d 50%, #07100f);
+}
+
+.aw5-stat {
+     min-height: 104px;
+}
+
+.aw5-work {
+     grid-template-columns: minmax(220px, .68fr) minmax(0, 2.32fr);
+     gap: 32px;
+}
+
+.aw5-work-head h2 {
+     font-size: clamp(58px, 5.8vw, 94px);
+}
+
+.aw5-tile {
+     border-radius: 2px;
+}
+
+.aw5-about {
+     min-height: 560px;
+}
+
+.aw5-about-art img {
+     min-height: 560px;
+}
+
+.aw5-contact {
+     background:
+          radial-gradient(ellipse at 90% 100%, rgba(54, 228, 207, .13), transparent 45%),
+          linear-gradient(110deg, #101d1b, #07100f);
+}
+
+.aw5-contact::after {
+     content: "";
+     position: absolute;
+     right: -2%;
+     bottom: -42%;
+     width: 46%;
+     height: 95%;
+     opacity: .16;
+     background: linear-gradient(155deg, transparent 25%, #36e4cf 25.5% 26%, transparent 26.5%),
+          linear-gradient(145deg, transparent 36%, #6e9289 36.5% 37%, transparent 37.5%);
+     clip-path: polygon(0 100%, 34% 20%, 49% 57%, 68% 0, 100% 100%);
+     pointer-events: none;
+}
+
+.aw5-contact-copy,
+.aw5-details,
+.aw5-contact-cta {
+     position: relative;
+     z-index: 1;
+}
+
+@media (max-width: 1100px) {
+     .aw5-hero-copy {
+          padding-left: 68px;
+     }
+}
+
+@media (max-width: 900px) {
+     .aw5-hero {
+          padding-top: 74px;
+     }
+
+     .aw5-hero-art {
+          width: 100%;
+          height: 76vh;
+          min-height: 460px;
+     }
+
+     .aw5-hero-copy {
+          max-width: none;
+          padding-inline: 24px;
+     }
+
+     .aw5-sculpture {
+          left: 8%;
+          top: 8%;
+          width: 45%;
+          height: 74%;
+     }
+
+     .aw5-brush {
+          bottom: 13%;
+     }
+}
+
+@media (max-width: 600px) {
+     .aw5-hero-art {
+          height: 112vw;
+          min-height: 360px;
+          max-height: 520px;
+     }
+
+     .aw5-hero-copy {
+          margin-top: -38px;
+          padding-inline: 21px;
+     }
+
+     .aw5-title {
+          font-size: clamp(74px, 19vw, 116px);
+     }
+
+     .aw5-stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+     }
+
+     .aw5-stat {
+          min-height: 105px;
+     }
+
+     .aw5-stat:nth-child(3) {
+          border-top: 1px solid var(--line);
+          border-left: 0;
+     }
+
+     .aw5-stat:nth-child(4) {
+          border-top: 1px solid var(--line);
+     }
+
+     .aw5-work {
+          padding-inline: 21px;
+     }
+
+     .aw5-track {
+          grid-auto-columns: 78vw;
+     }
+}
+
+
+/* ===== Theme05 hero correction: clean editorial composition ===== */
+.aw5 .aw5-hero {
+     isolation: isolate;
+     min-height: min(900px, 100svh);
+     padding: 132px 48px 86px;
+     background:
+          radial-gradient(ellipse at 76% 48%, rgba(54, 228, 207, .105), transparent 38%),
+          #07100f;
+}
+
+.aw5 .aw5-hero-copy {
+     width: 52%;
+     max-width: 700px;
+     padding-left: clamp(54px, 7.2vw, 116px);
+}
+
+.aw5 .aw5-eyebrow {
+     margin-bottom: 30px;
+}
+
+.aw5 .aw5-title {
+     font-size: clamp(82px, 9.6vw, 156px);
+     line-height: .88;
+     letter-spacing: -.055em;
+}
+
+.aw5 .aw5-title span {
+     display: block;
+     width: max-content;
+     max-width: 100%;
+     overflow: visible;
+}
+
+.aw5 .aw5-l1 {
+     color: #f3efe8;
+}
+
+.aw5 .aw5-l2 {
+     color: #36e4cf;
+}
+
+.aw5 .aw5-dot {
+     display: inline;
+     color: #36e4cf;
+     font-size: .55em;
+     margin-left: .03em;
+}
+
+.aw5 .aw5-lead {
+     display: block;
+     margin: 28px 0 30px;
+     max-width: 430px;
+     font-size: clamp(19px, 1.7vw, 25px);
+     line-height: 1.35;
+     color: #d8ded9;
+}
+
+.aw5 .aw5-actions {
+     display: flex;
+     align-items: center;
+     gap: 14px;
+}
+
+.aw5 .aw5-btn {
+     display: inline-flex;
+     min-height: 54px;
+     align-items: center;
+     justify-content: center;
+     gap: 12px;
+     padding: 0 24px;
+     border: 1px solid #36e4cf;
+     border-radius: 0;
+     background: #36e4cf;
+     color: #06110f;
+     font-size: 11px;
+     font-weight: 600;
+     letter-spacing: .16em;
+     line-height: 1;
+     text-transform: uppercase;
+     text-decoration: none;
+     transition: transform .25s ease, background .25s ease, color .25s ease, border-color .25s ease;
+}
+
+.aw5 .aw5-btn:hover {
+     transform: translateY(-3px);
+     background: #f3efe8;
+     border-color: #f3efe8;
+     color: #07100f;
+     box-shadow: none;
+}
+
+.aw5 .aw5-btn-line {
+     background: transparent;
+     border-color: rgba(243, 239, 232, .45);
+     color: #f3efe8;
+}
+
+.aw5 .aw5-btn-line:hover {
+     background: #f3efe8;
+     border-color: #f3efe8;
+     color: #07100f;
+}
+
+.aw5 .aw5-hero-art {
+     width: 56%;
+     z-index: 1;
+     overflow: hidden;
+}
+
+.aw5 .aw5-hero-img {
+     z-index: 2;
+     object-fit: contain;
+     object-position: center bottom;
+     -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .35) 17%, #000 42%);
+     mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .35) 17%, #000 42%);
+     filter: saturate(.88) contrast(1.04);
+}
+
+.aw5 .aw5-halo {
+     position: absolute;
+     z-index: 0;
+     width: min(43vw, 620px);
+     height: min(43vw, 620px);
+     right: 11%;
+     top: 15%;
+     border: 1px solid rgba(54, 228, 207, .27);
+     border-radius: 50%;
+     box-shadow: 0 0 90px rgba(54, 228, 207, .06), inset 0 0 80px rgba(54, 228, 207, .035);
+     pointer-events: none;
+}
+
+.aw5 .aw5-social {
+     z-index: 5;
+}
+
+.aw5 .aw5-rail {
+     z-index: 5;
+}
+
+@media (max-width: 1100px) {
+     .aw5 .aw5-hero-copy {
+          padding-left: 50px;
+          width: 52%;
+     }
+
+     .aw5 .aw5-title {
+          font-size: clamp(76px, 9vw, 112px);
+     }
+}
+
+@media (max-width: 900px) {
+     .aw5 .aw5-hero {
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          min-height: auto;
+          padding: 74px 0 52px;
+     }
+
+     .aw5 .aw5-hero-art {
+          position: relative;
+          inset: auto;
+          order: 0;
+          width: 100%;
+          height: min(112vw, 560px);
+          min-height: 360px;
+          max-height: 560px;
+     }
+
+     .aw5 .aw5-hero-img {
+          object-fit: contain;
+          object-position: center bottom;
+          -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+     }
+
+     .aw5 .aw5-halo {
+          width: 78vw;
+          height: 78vw;
+          right: 8%;
+          top: 8%;
+     }
+
+     .aw5 .aw5-hero-copy {
+          order: 1;
+          width: 100%;
+          max-width: none;
+          margin-top: -18px;
+          padding: 0 26px;
+     }
+
+     .aw5 .aw5-title {
+          font-size: clamp(76px, 17vw, 128px);
+     }
+
+     .aw5 .aw5-eyebrow {
+          margin-bottom: 18px;
+     }
+
+     .aw5 .aw5-lead {
+          margin: 20px 0 24px;
+     }
+
+     .aw5 .aw5-actions {
+          flex-wrap: wrap;
+     }
+
+     .aw5 .aw5-social {
+          position: relative;
+          order: 2;
+          left: auto;
+          top: auto;
+          transform: none;
+          display: flex;
+          justify-content: flex-start;
+          margin: 24px 26px 0;
+     }
+
+     .aw5 .aw5-rail {
+          display: none;
+     }
+}
+
+@media (max-width: 600px) {
+     .aw5 .aw5-hero {
+          padding-top: 74px;
+     }
+
+     .aw5 .aw5-hero-art {
+          height: 108vw;
+          min-height: 350px;
+     }
+
+     .aw5 .aw5-hero-copy {
+          padding-inline: 21px;
+     }
+
+     .aw5 .aw5-title {
+          font-size: clamp(68px, 18vw, 106px);
+     }
+
+     .aw5 .aw5-actions {
+          display: grid;
+          grid-template-columns: 1fr;
+     }
+
+     .aw5 .aw5-actions .aw5-btn {
+          width: 100%;
+     }
+}
+
+/* ===== MOBILE WORK SECTION FIX ===== */
+@media (max-width: 900px) {
+     .aw5 .aw5-work {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: stretch !important;
+          gap: 24px !important;
+          width: 100% !important;
+          padding: 64px 24px 76px !important;
+     }
+
+     .aw5 .aw5-work-head {
+          width: 100% !important;
+          max-width: 100% !important;
+          padding: 0 !important;
+          text-align: left;
+     }
+
+     .aw5 .aw5-work-head h2 {
+          margin: 0 0 14px !important;
+          font-size: clamp(48px, 13vw, 68px) !important;
+          line-height: .92 !important;
+     }
+
+     .aw5 .aw5-work-head .aw5-bio {
+          max-width: 34ch;
+          margin: 0 0 15px !important;
+          font-size: 13px;
+          line-height: 1.65;
+     }
+
+     .aw5 .aw5-track-wrap {
+          width: 100% !important;
+          min-width: 0 !important;
+     }
+
+     .aw5 .aw5-track {
+          display: flex !important;
+          width: 100% !important;
+          gap: 12px !important;
+          padding: 0 0 8px !important;
+          overflow-x: auto !important;
+          scroll-snap-type: x mandatory;
+          -webkit-overflow-scrolling: touch;
+     }
+
+     .aw5 .aw5-tile {
+          flex: 0 0 82% !important;
+          width: 82% !important;
+          min-width: 0 !important;
+          height: min(105vw, 430px) !important;
+          min-height: 280px !important;
+          margin: 0 !important;
+          scroll-snap-align: start;
+     }
+
+     .aw5 .aw5-tile img {
+          width: 100% !important;
+          height: 100% !important;
+          object-fit: cover !important;
+     }
+
+     .aw5 .aw5-arrows {
+          position: static !important;
+          display: flex !important;
+          justify-content: flex-end !important;
+          gap: 10px !important;
+          margin-top: 12px !important;
+          transform: none !important;
+     }
+
+     .aw5 .aw5-arrows button {
+          width: 42px !important;
+          height: 42px !important;
+     }
+}
+
+@media (max-width: 600px) {
+     .aw5 .aw5-work {
+          padding: 56px 20px 68px !important;
+          gap: 20px !important;
+     }
+
+     .aw5 .aw5-work-head h2 {
+          font-size: clamp(46px, 14vw, 62px) !important;
+     }
+
+     .aw5 .aw5-tile {
+          flex-basis: 86% !important;
+          width: 86% !important;
+          height: 108vw !important;
+          max-height: 430px;
+     }
+}

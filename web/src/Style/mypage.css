@@ -30,16 +30,26 @@
 .mp-award { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; }
 .mp-design-preview { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .mp-design-preview img { width: 100%; border-radius: 14px; }
-.mp-theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
-.mp-theme { display: grid; gap: 8px; padding: 10px; border: 1px solid rgba(0,0,0,.1); border-radius: 14px; }
+.mp-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.mp-theme { position: relative; display: grid; gap: 10px; padding: 12px; background: #fff; border: 1px solid rgba(0,0,0,.08); border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+.mp-theme-name { font-weight: 600; font-size: 15px; padding: 0 2px; }
+.mp-theme .button { width: 100%; }
+.mp-theme-media { position: relative; }
+.mp-theme-media img { display: block; }
+.mp-preview-link { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(11, 11, 11, .78); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.mp-preview-link:hover { background: #c8161d; }
 .mp-theme.is-active { border-color: #c8161d; box-shadow: 0 0 0 1px #c8161d; }
 .mp-theme img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
 .mp-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #c8161d; color: #fff; font-size: 12px; }
 @media (max-width: 860px) {
+  .mp-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mp-layout { grid-template-columns: 1fr; }
   .mp-steps { position: static; grid-template-columns: 1fr 1fr; }
   .mp-save { margin-left: 0; }
   .mp-award { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .mp-theme-grid { grid-template-columns: 1fr; }
 }
 
 /* Photo cards in My Work: a clean grid with tidy controls. */
@@ -66,3 +76,6 @@
 /* Tattoo style pictures in My Page */
 .mp-style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-top: 12px; }
 .mp-subhead { margin: 28px 0 0; font-size: 18px; }
+
+/* Preview a theme's full website in a new tab */
+.mp-preview-link { display: block; margin-top: 8px; text-align: center; text-decoration: none; }

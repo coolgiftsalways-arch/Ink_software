@@ -674,11 +674,16 @@ export default function MyPage() {
           ))}
         </div>
         <div className="mp-theme-grid">
-          {THEMES.filter((look) => filter === "All" || look.categories.includes(filter)).map((look) => {
+          {THEMES.slice(0, 10).filter((look) => filter === "All" || look.categories.includes(filter)).map((look) => {
             const active = themeId === look.id;
             return (
               <div key={look.id} className={`mp-theme ${active ? "is-active" : ""}`}>
-                <img src={`/looks/look-${String(look.no).padStart(2, "0")}.jpg`} alt="" loading="lazy" />
+                <div className="mp-theme-media">
+                  <img src={`/looks/look-${String(look.no).padStart(2, "0")}.jpg`} alt="" loading="lazy" />
+                  <a className="mp-preview-link" href={`/book/${encodeURIComponent(studio.slug)}?look=${look.id}`} target="_blank" rel="noreferrer" aria-label="Preview full website" title="Preview full website">
+                    <Eye size={18} aria-hidden="true" />
+                  </a>
+                </div>
                 <span className="mp-theme-name">{String(look.no).padStart(2, "0")} {look.name}</span>
                 {active ? (
                   <span className="mp-badge">Active</span>
