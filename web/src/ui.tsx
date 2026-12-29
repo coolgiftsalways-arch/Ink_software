@@ -17,7 +17,7 @@ import { isDrawn } from "./start.ts";
 export function Logo() {
   return (
     <span className="logo">
-      <img src="/star.svg" alt="" width="34" height="34" /> Ink Studio
+      <img src="/star.svg" alt="" width="34" height="34" /> Ink Convention
     </span>
   );
 }

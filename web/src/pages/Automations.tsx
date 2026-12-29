@@ -16,7 +16,7 @@ export default function Automations() {
   const scope = useReveal<HTMLDivElement>(Boolean(automations));
 
   useEffect(() => {
-    document.title = "Automations | Ink Studio";
+    document.title = "Automations | Ink Convention";
     api<{ automations: Automation[] }>("/automations")
       .then((data) => setAutomations(data.automations))
       .catch((loadError: Error) => setError(loadError.message));
@@ -48,7 +48,7 @@ export default function Automations() {
     <div className="settings" ref={scope}>
       <h1>Automations</h1>
       <p className="intro">
-        WhatsApp messages Ink Studio sends for you, between 9 am and 8 pm. Clients can
+        WhatsApp messages Ink Convention sends for you, between 9 am and 8 pm. Clients can
         reply STOP at any time.
       </p>
       {problem && <p className="tip">{NOTES[problem]}</p>}

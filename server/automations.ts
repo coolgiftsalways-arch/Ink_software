@@ -42,7 +42,7 @@ export const AUTOMATIONS: Record<
     title: "New request alert",
     when: "Right after a client sends a request",
     to: "artist",
-    text: "New tattoo request from {{1}}: {{2}}. Budget: {{3}}. Open Ink Studio to reply.",
+    text: "New tattoo request from {{1}}: {{2}}. Budget: {{3}}. Open Ink Convention to reply.",
     sample: ["Riya", "Black and grey fern", "₹5,000 to ₹10,000"],
   },
   quote_follow_up: {

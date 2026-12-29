@@ -120,7 +120,7 @@ export default function Admin() {
     load();
   }, [load]);
   useEffect(() => {
-    document.title = `${part ? PARTS[part].name : "Admin"} | Ink Studio`;
+    document.title = `${part ? PARTS[part].name : "Admin"} | Ink Convention`;
     window.scrollTo(0, 0);
   }, [part]);
 
@@ -236,7 +236,7 @@ export default function Admin() {
                     <WhatsApp
                       kind="light"
                       phone={artist.phone}
-                      text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Studio plan" : "free trial of Ink Studio"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.prices.month)} a month under Billing: ${window.location.origin}/billing`}
+                      text={`Hi ${artist.name}, your ${artist.state === "paid" ? "Ink Convention plan" : "free trial of Ink Convention"} ends on ${dateOf(artist.until!)}. You can continue for ${rupees(page.prices.month)} a month under Billing: ${window.location.origin}/billing`}
                       label="Remind"
                     />
                   </li>

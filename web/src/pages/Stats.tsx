@@ -61,7 +61,7 @@ export default function StatsPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Stats | Ink Studio";
+    document.title = "Stats | Ink Convention";
   }, []);
 
   useEffect(() => {

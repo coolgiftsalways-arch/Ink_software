@@ -61,7 +61,7 @@ export default function Inbox() {
     };
   }, [load]);
   useEffect(() => {
-    document.title = "Inbox | Ink Studio";
+    document.title = "Inbox | Ink Convention";
   }, []);
 
   return (

@@ -1,4 +1,4 @@
-# Ink Studio
+# Ink Convention
 
 Booking and client software for tattoo artists.
 React, Express and PostgreSQL (Supabase), all in TypeScript.
@@ -139,7 +139,7 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
    | Setting in `.env` | Text |
    | --- | --- |
    | `TEMPLATE_REQUEST_RECEIVED` | Hi {{1}}, your tattoo request reached {{2}}. They will reply to you on WhatsApp with a price and a date. Reply STOP to stop these messages. |
-   | `TEMPLATE_ARTIST_ALERT` | New tattoo request from {{1}}: {{2}}. Budget: {{3}}. Open Ink Studio to reply. |
+   | `TEMPLATE_ARTIST_ALERT` | New tattoo request from {{1}}: {{2}}. Budget: {{3}}. Open Ink Convention to reply. |
    | `TEMPLATE_QUOTE_FOLLOW_UP` | Hi {{1}}, {{2}} sent you a quote of {{3}} for your tattoo. Would you like to go ahead? Please message them on WhatsApp: {{4}}. Reply STOP to stop these messages. |
    | `TEMPLATE_BOOKING_CONFIRMED` | Hi {{1}}, your tattoo at {{2}} is booked for {{3}} at {{4}}. Address: {{5}}. To change it, please message them on WhatsApp: {{6}}. Reply STOP to stop these messages. |
    | `TEMPLATE_BOOKING_REMINDER` | Hi {{1}}, a reminder of your tattoo at {{2}} on {{3}} at {{4}}. Address: {{5}}. If you can’t make it, please message them on WhatsApp: {{6}}. Reply STOP to stop these messages. |
@@ -172,7 +172,7 @@ schema `pgboss`), so nothing is lost when the server restarts. The code is in
   alerts on, and the first two on WhatsApp if `TEMPLATE_PLAN_REMINDER` is set
   (`server/billing.ts`). Submit this text in Interakt, like the others below "Connect
   WhatsApp":
-  `Hi {{1}}, a reminder: your Ink Studio plan ends on {{2}}. You can continue for {{3}} a month under Billing: {{4}} . If you already paid, you can ignore this.`
+  `Hi {{1}}, a reminder: your Ink Convention plan ends on {{2}}. You can continue for {{3}} a month under Billing: {{4}} . If you already paid, you can ignore this.`
 - Every payment has a PDF receipt (`server/receipt.ts`). It is not a GST tax invoice.
 - When a plan ends, the artist's page stays online. They can read everything, chat,
   answer deposits and delete, but not make quotes, designs or bookings until they pay.

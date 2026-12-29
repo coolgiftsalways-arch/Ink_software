@@ -227,7 +227,7 @@ export default function MyPage() {
   const scope = useReveal<HTMLDivElement>(Boolean(portfolio));
 
   useEffect(() => {
-    document.title = "My page | Ink Studio";
+    document.title = "My page | Ink Convention";
     api<Portfolio>("/portfolio")
       .then((loaded) => {
         const fresh = toDraft(loaded);

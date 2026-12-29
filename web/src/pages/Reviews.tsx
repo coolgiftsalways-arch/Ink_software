@@ -12,7 +12,7 @@ export default function Reviews() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Reviews | Ink Studio";
+    document.title = "Reviews | Ink Convention";
     api<{ reviews: Review[] }>("/reviews")
       .then((data) => setReviews(data.reviews))
       .catch((loadError: Error) => setError(loadError.message));

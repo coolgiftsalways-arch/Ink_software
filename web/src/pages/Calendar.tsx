@@ -109,7 +109,7 @@ export default function Calendar() {
   const scope = useReveal<HTMLUListElement>(`${ready}-${day}`);
 
   useEffect(() => {
-    document.title = "Calendar | Ink Studio";
+    document.title = "Calendar | Ink Convention";
   }, []);
 
   useEffect(() => {

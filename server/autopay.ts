@@ -51,7 +51,7 @@ async function razorpayPlan(db: Database, keys: Keys, plan: PlanName) {
   const made = await razorpay<{ id: string }>(keys, "/plans", {
     period: plan === "year" ? "yearly" : "monthly",
     interval: 1,
-    item: { name: `Ink Studio, ${name}`, amount: pricePaise, currency: "INR" },
+    item: { name: `Ink Convention, ${name}`, amount: pricePaise, currency: "INR" },
   });
   return made.id;
 }

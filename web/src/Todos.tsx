@@ -93,7 +93,7 @@ export function useTodos(studio: Studio | undefined, plan: Plan | undefined, set
       todos.push({ id: "upi", icon: IndianRupee, title: "Add your UPI ID", text: "Clients then pay their deposit straight to you.", button: "Add UPI ID", to: "/settings/deposit" });
     }
     if (wantsAlerts) {
-      todos.push({ id: "alerts", icon: BellRing, title: "Turn on alerts", text: "Know at once when a client writes, also when Ink Studio is closed.", button: "Turn on", to: "/settings/alerts" });
+      todos.push({ id: "alerts", icon: BellRing, title: "Turn on alerts", text: "Know at once when a client writes, also when Ink Convention is closed.", button: "Turn on", to: "/settings/alerts" });
     }
     if (forPlan && !forPlan.isUrgent) todos.push(todos.shift()!);
   }

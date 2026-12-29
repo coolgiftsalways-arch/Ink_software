@@ -261,7 +261,7 @@ export default function Enquiries() {
   const due = page?.dueCount ?? 0;
   useEffect(() => {
     const todo = waiting + due;
-    document.title = `${todo ? `(${todo}) ` : ""}Enquiries | Ink Studio`;
+    document.title = `${todo ? `(${todo}) ` : ""}Enquiries | Ink Convention`;
   }, [waiting, due]);
 
   /* The enquiry is deleted: back to the list, where its row closes. */

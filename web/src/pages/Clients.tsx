@@ -25,7 +25,7 @@ export default function Clients() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Clients | Ink Studio";
+    document.title = "Clients | Ink Convention";
   }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -101,7 +101,7 @@ export function ClientPage() {
     api<{ client: Client }>(`/clients/${id}`)
       .then((data) => {
         setClient(data.client);
-        document.title = `${data.client.name} | Ink Studio`;
+        document.title = `${data.client.name} | Ink Convention`;
       })
       .catch((loadError: Error) => setError(loadError.message));
   }, [id]);

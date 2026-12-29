@@ -4,7 +4,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  const { title, body, url, tag } = event.data?.json() ?? { title: "Ink Studio", body: "", url: "/enquiries", tag: "news" };
+  const { title, body, url, tag } = event.data?.json() ?? { title: "Ink Convention", body: "", url: "/enquiries", tag: "news" };
   event.waitUntil(
     self.registration.showNotification(title, { body, tag, icon: "/icon-192.png", badge: "/badge.png", data: { url } }),
   );

@@ -232,7 +232,7 @@ export async function startPayment(db: Database, keys: Keys, studioId: string, p
     razorpay<PayLink>(keys, "/payment_links", {
       amount: amountPaise,
       currency: "INR",
-      description: `Ink Studio, ${name}`,
+      description: `Ink Convention, ${name}`,
       customer: { contact: `+${phone}` },
       notify: { sms: false, email: false },
       reminder_enable: false,

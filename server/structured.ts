@@ -57,7 +57,7 @@ const website = (site: string): Node => ({
 const software = (site: string): Node => ({
   "@type": "SoftwareApplication",
   "@id": `${site}/#app`,
-  name: "Ink Studio",
+  name: "Ink Convention",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
   url: `${site}/signup`,

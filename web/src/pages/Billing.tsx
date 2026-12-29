@@ -36,7 +36,7 @@ export default function Billing() {
   const here = BILLING_PARTS.find(({ id }) => id === part);
   const scope = useReveal<HTMLDivElement>(`billing-${part}`);
   useEffect(() => {
-    document.title = `${here?.name ?? "Billing"} | Ink Studio`;
+    document.title = `${here?.name ?? "Billing"} | Ink Convention`;
     window.scrollTo(0, 0);
   }, [here?.name]);
   if (!plan) return <Navigate to="/settings" replace />; // Everything is free
@@ -270,7 +270,7 @@ function Parts({ part }: { part: string }) {
         <PayWindow
           {...waiting}
           title={waiting.isAutomatic ? `${rupees(prices[waiting.plan])} every ${every(waiting.plan)}` : `Pay ${rupees(prices[waiting.plan])}`}
-          about={`Ink Studio, ${PLAN_NAMES[waiting.plan]}${waiting.isAutomatic ? ", paid automatically" : ""}`}
+          about={`Ink Convention, ${PLAN_NAMES[waiting.plan]}${waiting.isAutomatic ? ", paid automatically" : ""}`}
           error={error}
           busy={busy === "check"}
           onPaid={() => void checkNow()}

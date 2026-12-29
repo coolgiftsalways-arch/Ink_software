@@ -145,7 +145,7 @@ export function Shell({
       <div className={`side-shade ${isOpen ? "is-open" : ""}`} onClick={() => setIsOpen(false)} />
       <nav className={`side ${isOpen ? "is-open" : ""}`} id="menu" aria-label={label}>
         <div className="side-head">
-          <Link to={home} aria-label="Ink Studio, to the start"><Logo /></Link>
+          <Link to={home} aria-label="Ink Convention, to the start"><Logo /></Link>
           <button type="button" className="side-close" ref={closer} aria-label="Close the menu" onClick={() => setIsOpen(false)}><X size={20} aria-hidden="true" /></button>
         </div>
         <div className="side-scroll">

@@ -1,5 +1,5 @@
 /*
-  Alerts on the artist's phone or computer, also when Ink Studio is closed.
+  Alerts on the artist's phone or computer, also when Ink Convention is closed.
   Browsers use web push, the phone app uses Expo's service.
 */
 import { createECDH, createHmac } from "node:crypto";

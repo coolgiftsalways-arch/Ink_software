@@ -62,12 +62,12 @@ async function start() {
       const isTaken = error.code === "EADDRINUSE";
       console.error(
         isTaken
-          ? `❌ Port ${config.port} is in use. Ink Studio is probably already running in another terminal. Stop it there with Ctrl + C, then start again.`
+          ? `❌ Port ${config.port} is in use. Ink Convention is probably already running in another terminal. Stop it there with Ctrl + C, then start again.`
           : `❌ Could not start: ${error.message}`,
       );
       process.exit(1);
     }
-    console.log(`✅ Ink Studio: http://localhost:${config.port}`);
+    console.log(`✅ Ink Convention: http://localhost:${config.port}`);
     void Promise.all([isReady(db), hasPlans(db)]).then(async (ready) => {
       if (ready.includes(false)) console.warn("   ⚠ New tables are missing, so the newest features are hidden. Run: npm run db:setup");
       const keys = await readKeys(db, config);

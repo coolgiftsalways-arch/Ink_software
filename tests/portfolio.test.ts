@@ -158,7 +158,7 @@ test("there is a limit to the number of photos", async () => {
 
 test("the shared link shows the artist, and names can't add code", async () => {
   await asha.send("PATCH", "/studio", { name: `Lotus "><script>x</script> $&`, city: "Mumbai", address: "" });
-  const html = '<meta name="robots" content="noindex" /><title>Ink Studio</title>';
+  const html = '<meta name="robots" content="noindex" /><title>Ink Convention</title>';
   const db = drizzle(app.pglite);
   const result = artistHtml(await publicPage(db, asha.slug), "https://ink.test", html);
   assert.ok(!result.includes("<script>") && !result.includes("noindex"));

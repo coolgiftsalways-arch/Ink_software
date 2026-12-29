@@ -1,6 +1,6 @@
 {
-  "name": "Ink Studio",
-  "short_name": "Ink Studio",
+  "name": "Ink Convention",
+  "short_name": "Ink Convention",
   "description": "Requests, chats and bookings for tattoo artists.",
   "id": "/enquiries",
   "start_url": "/enquiries",

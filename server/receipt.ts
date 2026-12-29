@@ -106,7 +106,7 @@ export function sendReceipt(res: Response, receipt: Receipt) {
   doc.roundedRect(left, 344, right - left, 30, 6).fill("#f3f1ea");
   write("What", left + 14, 363, { size: 10, bold: true });
   write("Amount", right - 14, 363, { size: 10, bold: true, align: "right" });
-  write(`Ink Studio, ${PLANS[receipt.plan].name}`, left + 14, 400);
+  write(`Ink Convention, ${PLANS[receipt.plan].name}`, left + 14, 400);
   write(amount, right - 14, 400, { align: "right" });
   line(420);
   write("Total paid", left + 14, 448, { size: 14, bold: true });
@@ -115,7 +115,7 @@ export function sendReceipt(res: Response, receipt: Receipt) {
   write("Thank you! This is a receipt for your payment, not a GST tax invoice.", left, 500, muted);
   write("Questions or a refund: ink.convention.expo@gmail.com", left, 517, muted);
 
-  res.set({ "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Ink-Studio-${number}.pdf"` });
+  res.set({ "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Ink-Convention-${number}.pdf"` });
   doc.pipe(res);
   doc.end();
 }

@@ -103,7 +103,7 @@ export function Deposit({ room, act, enquiryId }: { room: RoomData; act: Act; en
           </Button>
           <small role="status">{copied}</small>
         </p>
-        <small>Check the name in your UPI app before you pay. The money goes straight to {studioName}, not to Ink Studio. Ask them about refunds.</small>
+        <small>Check the name in your UPI app before you pay. The money goes straight to {studioName}, not to Ink Convention. Ask them about refunds.</small>
         <div className="actions">
           <a className="button button--light phone-only" href={link}>Open my UPI app</a>
           {!isPaying && <Button kind="coral" onClick={() => setPaying(true)}>I’ve paid</Button>}

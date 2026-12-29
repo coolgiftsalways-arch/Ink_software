@@ -83,7 +83,7 @@ function DepositForm() {
 
   return (
     <form className="form" onSubmit={save}>
-      <p>Clients pay straight into your UPI account. Ink Studio never touches the money and takes no fee.</p>
+      <p>Clients pay straight into your UPI account. Ink Convention never touches the money and takes no fee.</p>
       <Field label="Your UPI ID" hint="Copy it from your UPI app, and check every letter. Empty means no deposits." placeholder="name@okaxis" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={140} value={upiId} onChange={(event) => setUpiId(event.target.value)} />
       <Field label="Deposit in ₹ (optional)" hint="Asked by itself when a client approves your design. Empty: you ask in the Design Room." type="number" inputMode="numeric" min={1} max={100000} step={1} value={amount} onChange={(event) => setAmount(event.target.value)} />
       <Notice>{error}</Notice>
@@ -95,10 +95,10 @@ function DepositForm() {
 
 const ALERT_TEXTS: Record<AlertState, string> = {
   on: "This device tells you about new requests, messages, signed forms and reviews.",
-  off: "Get a message on this device when a client writes, also when Ink Studio is closed.",
+  off: "Get a message on this device when a client writes, also when Ink Convention is closed.",
   denied: "Your browser blocks alerts from this site. Allow notifications for it in the browser’s settings, then come back.",
   unsupported: "This browser can’t show alerts. Try Chrome or Edge.",
-  needs_home_screen: "On an iPhone: tap Share, then “Add to Home Screen”. Open Ink Studio from there and come back to this page.",
+  needs_home_screen: "On an iPhone: tap Share, then “Add to Home Screen”. Open Ink Convention from there and come back to this page.",
 };
 
 function Alerts() {
@@ -243,7 +243,7 @@ export default function Settings() {
   const parts = settingsParts(studio);
   const here = parts.find(({ id }) => id === part);
   useEffect(() => {
-    document.title = `${here?.name ?? "Settings"} | Ink Studio`;
+    document.title = `${here?.name ?? "Settings"} | Ink Convention`;
     window.scrollTo(0, 0);
   }, [here?.name]);
 
