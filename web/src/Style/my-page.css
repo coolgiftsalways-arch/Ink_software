@@ -1,11 +1,55 @@
-/* ---------- My page: the cover first ---------- */
+/* ---------- My page: five steps, and one button that saves the text ---------- */
 .mypage { display: flex; flex-direction: column; gap: 18px; }
-.mypage > .mp-hero { position: relative; height: clamp(220px, 40vh, 360px); padding: 0; overflow: hidden; }
-.mypage > .mp-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.mypage > .mp-hero div { position: absolute; inset: auto 0 0; display: grid; gap: 2px; padding: 60px 22px 20px; background: linear-gradient(transparent, rgb(12 15 20 / 0.85)); color: #fff; }
-.mypage > .mp-hero strong { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
-.mypage > .mp-hero span { font-size: 15px; opacity: 0.85; }
-.mypage > .mp-preview .mp-open { margin-top: 14px; }
+.settings.mypage { max-width: 1240px; }
+.mypage .mp-top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; background: var(--paper); }
+.mypage .mp-top > div { flex: 1 1 220px; }
+.mypage .mp-top :is(h1, .intro) { margin: 0; }
+.mypage .mp-banner { margin: 0; padding: 12px 16px; border-radius: 10px; background: var(--sand); color: var(--ink); }
+.mypage .mp-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 22px; align-items: start; scroll-margin-top: 90px; }
+.mypage .mp-steps { position: sticky; top: 90px; display: grid; gap: 6px; }
+.mypage .mp-steps button { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; min-height: 62px; padding: 10px 12px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.mypage .mp-steps button:hover { background: var(--faint); }
+.mypage .mp-steps button.is-current { background: var(--card); border-color: var(--line); }
+.mypage .mp-steps small { display: block; color: var(--muted); font-size: 14px; }
+.mypage .mp-steps svg { color: var(--green); }
+.mypage .mp-no { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bone); font-size: 14px; font-weight: 700; }
+.mypage .is-current .mp-no { background: var(--solid); color: var(--on-solid); }
+.mypage .mp-content { min-width: 0; }
+.mypage .mp-panel { display: grid; gap: 16px; }
+.mypage .mp-panel > :is(.field, .pair, .choices) { max-width: 680px; }
+.mypage .mp-panel :is(h2, .mp-note) { margin: 0; }
+.mypage .mp-note { color: var(--muted); }
+.mypage .mp-more summary { padding: 14px 0; font-size: 18px; font-weight: 600; cursor: pointer; }
+.mypage .mp-more .mp-note { margin-bottom: 14px; }
+.mypage .mp-stepnav { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.mypage .mp-award { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; }
+.mypage :is(.mp-slots, .mp-style-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.mypage .mp-slot { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.mypage .mp-slot small { color: var(--muted); font-size: 14px; }
+.mypage .mp-slot-frame { display: grid; place-items: center; height: 170px; margin-top: auto; border-radius: 8px; background: var(--soft); overflow: hidden; }
+.mypage .mp-slot-frame img { width: 100%; height: 100%; object-fit: contain; }
+.mypage .mp-slot-frame span { color: var(--muted); font-size: 14px; }
+.mypage .mp-slot-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mypage .mp-design-preview { position: relative; max-width: 680px; }
+.mypage .mp-design-preview img { display: block; width: 100%; border-radius: 12px; }
+.mypage .mp-design-preview div { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.mypage .mp-badge { padding: 4px 10px; border-radius: 99px; background: var(--mint); color: var(--ink); font-size: 13px; font-weight: 600; }
+.mypage .checklist button.link { text-align: left; }
+@media (max-width: 860px) {
+  .mypage .mp-layout { grid-template-columns: minmax(0, 1fr); }
+  .mypage .mp-steps { position: static; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .mypage .mp-steps button { flex: none; grid-template-columns: auto auto; min-height: 48px; border-color: var(--line); }
+  .mypage .mp-steps :is(small, svg) { display: none; }
+  .mypage .mp-top { flex-wrap: nowrap; }
+  .mypage .mp-top > div { flex: 1; min-width: 0; }
+  .mypage .mp-top a { display: none; } /* The card below has the same button */
+}
+@media (max-width: 560px) {
+  .mypage .mp-award { grid-template-columns: minmax(0, 1fr); }
+  .mypage :is(.mp-slots, .mp-style-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mypage .mp-slot { padding: 8px; }
+  .mypage .mp-slot-frame { height: 120px; }
+}
 
 /* My page: pick which photo is the hero (moves it to the front) */
 .mypage .work-edit > li { min-width: 0; }

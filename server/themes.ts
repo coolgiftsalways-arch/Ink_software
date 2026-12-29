@@ -5,7 +5,7 @@ import { hasTheme, type Database } from "./db.ts";
 /* The looks an artist can choose for their page. web/src/themes.ts has the
    name, colours and layout of each one. */
 export const THEME_IDS = [
-  "awwads-wing", "dark-luxury", "minimal-editorial", "neo-brutalist", "modern-studio",
+  "dark-luxury", "awwads-wing", "minimal-editorial", "neo-brutalist", "modern-studio",
   "monochrome", "vintage-craft", "ink-journal", "artistic-collage", "cinematic-photo",
   "minimal-dark", "clean-white", "split-grid", "bold-type", "modern-neon",
   "oriental-ink", "nature-ink", "futuristic", "art-gallery", "raw-studio",

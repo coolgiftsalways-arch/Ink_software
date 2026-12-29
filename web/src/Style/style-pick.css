@@ -1,0 +1,21 @@
+/* "Pick your tattoo style" (StylePick.tsx), in the colours of each look */
+.artist .style-pick { padding: clamp(48px, 6vw, 88px) var(--side) 0; }
+.artist .profile .style-pick { padding-inline: 0; }
+.artist[data-look] .style-pick h2 { margin: 0 0 8px; color: var(--t-ink); font-family: var(--t-font); font-weight: var(--t-weight); font-size: clamp(32px, 4vw, 56px); line-height: 1.05; }
+.artist .style-pick > p { margin: 0 0 24px; color: var(--muted); font-size: 17px; }
+.artist .style-pick ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.artist .style-pick button { display: flex; flex-direction: column; gap: 6px; width: 100%; height: 100%; padding: 16px; border: 1px solid var(--edge-soft); border-radius: 6px; background: var(--card); color: var(--t-ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+.artist .style-pick button:hover { border-color: var(--t-accent-text); }
+.artist .style-pick button[aria-pressed="true"] { border-color: var(--t-accent-text); box-shadow: inset 0 0 0 2px var(--t-accent-text); }
+.artist .style-pick button:focus-visible { outline: 3px solid var(--t-accent-text); outline-offset: 3px; }
+.artist .style-pick img { width: 100%; aspect-ratio: 4 / 3; margin-bottom: 6px; object-fit: cover; border-radius: 4px; }
+.artist .style-pick strong { font-size: 17px; }
+.artist .style-pick small { color: var(--muted); font-size: 14px; line-height: 1.45; }
+@media (max-width: 560px) {
+  .artist .style-pick ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .artist .style-pick button { padding: 12px; }
+  .artist .style-pick small { display: none; }
+}
+.artist .style-picked { margin: 0; color: var(--muted); font-size: 16px; }
+.artist .style-picked strong { color: var(--t-ink); }
+.artist .home-rooms { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 24px var(--side) 0; }

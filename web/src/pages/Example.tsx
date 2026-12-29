@@ -20,6 +20,13 @@ const EXAMPLE: Artist = {
   startingPricePaise: 3000_00,
   instagram: "",
   hours: "Tuesday to Sunday, 11 am to 8 pm",
+  heroTitle: "",
+  heroText: "",
+  contactPhone: "",
+  contactEmail: "",
+  awards: [],
+  slots: { hero: null, profile: null, contact: null, logo: null },
+  styleImages: {},
   questions: [{ question: "Do I pay a deposit?", answer: "Here the chat gives the answer you wrote yourself." }],
   photos: [
     photo("mandala", "Mandala on the palm", "Mandala"),

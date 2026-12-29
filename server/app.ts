@@ -103,7 +103,7 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
   api.use("/room", sameSiteOnly, clientRoomRoutes(db, config, automations, files, alerts)); // Has its own limit
   api.use(limiter(1500, 15), sameSiteOnly);
   // Only somebody with a login may send something as large as a photo.
-  api.post("/portfolio/photos", inside, express.json({ limit: "1400kb" }));
+  api.post("/portfolio/photos", inside, express.json({ limit: "2700kb" }));
   api.use("/rooms", inside, artistRoomRoutes(db, automations, files, alerts));
   api.use(express.json({ limit: "50kb" }));
   api.use("/artists", artistsRoutes(db));

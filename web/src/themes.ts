@@ -19,8 +19,8 @@ export interface Look {
 }
 
 export const THEMES: Look[] = [
-  { id: "awwads-wing", no: 1, name: "Awwads Wing", categories: ["Creative"], bg: "#f5efe6", ink: "#1a1a1a", accent: "#7a0f14", layout: "split-left" },
-  { id: "dark-luxury", no: 2, name: "Dark Luxury", categories: ["Dark"], bg: "#0b0b0b", ink: "#efe4cf", accent: "#b8892e", layout: "split-left" },
+  { id: "dark-luxury", no: 1, name: "Dark Luxury", categories: ["Dark"], bg: "#0a0a0a", ink: "#f2f2f2", accent: "#c8161d", layout: "split-right" },
+  { id: "awwads-wing", no: 2, name: "Awwads Wing", categories: ["Creative"], bg: "#f5efe6", ink: "#1a1a1a", accent: "#6b1d1d", layout: "split-left" },
   { id: "minimal-editorial", no: 3, name: "Minimal Editorial", categories: ["Minimal", "Editorial"], bg: "#f5f2ec", ink: "#111111", accent: "#8a8a8a", layout: "split-right" },
   { id: "neo-brutalist", no: 4, name: "Neo Brutalist", categories: ["Modern", "Creative"], bg: "#f2e6d6", ink: "#111111", accent: "#e0262b", layout: "split-right" },
   { id: "modern-studio", no: 5, name: "Modern Studio", categories: ["Modern", "Dark"], bg: "#2a2d33", ink: "#e6e6e6", accent: "#d8d8d8", layout: "split-right" },
@@ -41,9 +41,12 @@ export const THEMES: Look[] = [
   { id: "raw-studio", no: 20, name: "Raw Studio", categories: ["Modern"], bg: "#161616", ink: "#f5f5f5", accent: "#d7262e", layout: "cover" },
 ];
 
-export const DEFAULT_THEME = THEMES[0]!;
+export const DEFAULT_THEME = THEMES.find((look) => look.id === "awwads-wing")!;
 
-/* An artist who never chose has the first one. */
+/* Dark Luxury and Awwads Wing are one long page with a design of their own (web/src/themes). */
+export const isOnePage = (look: Look) => look.id === "dark-luxury" || look.id === "awwads-wing";
+
+/* An artist who never chose has the default one. */
 export const lookOf = (id?: string) => THEMES.find((look) => look.id === id) ?? DEFAULT_THEME;
 
 /* How well two colours stand apart, from 1 to 21. Text needs 4.5. */

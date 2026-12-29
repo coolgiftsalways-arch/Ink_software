@@ -60,6 +60,11 @@ export const hasTheme = remember(sql`SELECT EXISTS (
   WHERE table_schema = 'public' AND table_name = 'studios' AND column_name = 'theme' AND privilege_type = 'UPDATE'
 ) AS ready`, new WeakSet());
 
+// The last step of migrations 27 to 30: own pictures, awards and contact details.
+export const hasExtras = remember(sql`SELECT EXISTS (
+  SELECT 1 FROM pg_enum WHERE enumtypid = 'public.photo_kind'::regtype AND enumlabel = 'style'
+) AS ready`, new WeakSet());
+
 /* The same without asking, for use inside a transaction, where a second
    question could wait forever for a free connection. */
 export const wasReady = (db: Database) => ready.has(db);

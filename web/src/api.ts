@@ -98,6 +98,7 @@ export interface Enquiry extends EnquiryRow {
   preferredDate: string | null;
   clientPhone: string;
   photoId: string | null; // "I want something like this"
+  themeId: string | null; // The tattoo style the client picked
   photoTitle: string | null;
   followUpOn: string | null;
   startsAt: string | null; // The booking
@@ -122,6 +123,23 @@ export interface Photo {
   style: string;
   width: number;
   height: number;
+}
+
+/* What an artist can add to their page (server/extras.ts). */
+export interface ArtistExtras {
+  heroTitle: string;
+  heroText: string;
+  contactPhone: string; // Public, never the login number
+  contactEmail: string;
+  awards: { title: string; year: string }[];
+}
+
+/* The single pictures of the page. Each holds a photo id, or null. */
+export interface ArtistSlots {
+  hero: string | null;
+  profile: string | null;
+  contact: string | null;
+  logo: string | null;
 }
 
 export interface PortfolioDetails {

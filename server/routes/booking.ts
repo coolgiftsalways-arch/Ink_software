@@ -11,12 +11,14 @@ import type { Ai } from "../ai.ts";
 import type { Alerts } from "../alerts.ts";
 import type { Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
-import { withStudio, type Database } from "../db.ts";
+import { hasExtras, withStudio, type Database } from "../db.ts";
 import { HttpError, limiter, parse } from "../http.ts";
+import { savePickedStyle } from "../extras.ts";
 import { clientPhone } from "../phone.ts";
 import { findStudio, findWork, publicPage } from "../portfolio.ts";
 import { roomToken } from "../secrets.ts";
 import { indiaDay } from "../time.ts";
+import { findTattooStyle } from "../tattoo-styles.ts";
 import { givePass } from "./room.ts";
 
 const DAY_MS = 86_400_000;
@@ -40,6 +42,10 @@ const request = z.object({
     .transform(clientPhone)
     .refine(Boolean, "Enter a valid WhatsApp number."),
   photoId: z.union([z.literal(""), z.uuid()]).default(""),
+  themeId: z
+    .string()
+    .refine((value) => value === "" || findTattooStyle(value) !== null, "Choose a tattoo style.")
+    .default(""),
   adult: z.literal(true, "You must be 18 or older to request a tattoo."),
 });
 
@@ -83,11 +89,12 @@ export function bookingRoutes(db: Database, config: Config, automations: Automat
       res.status(201).json({ ok: true });
       return;
     }
-    const { name, phone, preferredDate, adult, photoId, ...details } = parse(
+    const { name, phone, preferredDate, adult, photoId, themeId, ...details } = parse(
       request,
       req.body,
     );
 
+    const canPickStyle = themeId !== "" && (await hasExtras(db));
     const enquiryId = await withStudio(db, studio.id, async (tx) => {
       // A known number keeps its saved name: strangers can't rename clients.
       await tx
@@ -130,6 +137,7 @@ export function bookingRoutes(db: Database, config: Config, automations: Automat
           adultConfirmed: adult,
         })
         .returning({ id: enquiries.id });
+      if (canPickStyle) await savePickedStyle(tx, enquiry!.id, themeId);
       await tx.insert(enquiryEvents).values({
         studioId: studio.id,
         enquiryId: enquiry!.id,

@@ -3,6 +3,7 @@ import { and, asc, avg, count, desc, eq, isNull } from "drizzle-orm";
 import { photos, portfolios, reviews, studioPlans, studios } from "../database/schema.ts";
 import { isReady, withStudio, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
+import { readExtras } from "./extras.ts";
 import { themeField } from "./themes.ts";
 
 export const STYLES = [
@@ -63,6 +64,7 @@ export async function readPortfolio(tx: Database, studioId: string) {
   const { studioId: _id, ...details } =
     (await tx.select().from(portfolios).where(eq(portfolios.studioId, studioId)))[0] ??
     { studioId, ...EMPTY };
+  const extras = await readExtras(tx, studioId);
   const all = await tx
     .select({
       id: photos.id,
@@ -76,10 +78,14 @@ export async function readPortfolio(tx: Database, studioId: string) {
     .where(eq(photos.studioId, studioId))
     .orderBy(asc(photos.position), desc(photos.createdAt));
   const work = all.filter((photo) => photo.kind === "work");
+  const slot = (kind: string) => all.find((photo) => photo.kind === kind)?.id ?? null;
   return {
-    details,
+    details: { ...details, ...extras },
     photos: work.map(({ kind, ...photo }) => photo),
-    profilePhotoId: all.find((photo) => photo.kind === "profile")?.id ?? null,
+    profilePhotoId: slot("profile"),
+    slots: { hero: slot("hero"), profile: slot("profile"), contact: slot("contact"), logo: slot("logo") },
+    // One picture for a tattoo style, by the id in tattoo-styles.ts
+    styleImages: Object.fromEntries(all.filter((photo) => photo.kind === "style").map((photo) => [photo.style, photo.id])) as Record<string, string>,
   };
 }
 
@@ -118,6 +124,8 @@ export async function publicPage(db: Database, slug: unknown) {
     ...details,
     photos: portfolio.photos,
     profilePhotoId: portfolio.profilePhotoId,
+    slots: portfolio.slots,
+    styleImages: portfolio.styleImages,
     reviews: rating,
   };
 }

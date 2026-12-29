@@ -94,12 +94,12 @@ test("a photo is stored, shown to everybody and cached", async () => {
 test("only real, small enough photos from somebody logged in", async () => {
   const text = Buffer.from("<svg onload=alert(1)>".repeat(20)).toString("base64");
   for (const change of [
-    { small: text }, { large: jpeg(800_000) }, { small: jpeg(210_000) }, { width: 0 }, { style: "x" },
+    { small: text }, { large: jpeg(1_600_000) }, { small: jpeg(410_000) }, { width: 0 }, { style: "x" },
   ]) {
     const result = await asha.send("POST", "/portfolio/photos", photo(change));
     assert.equal(result.status, 400);
   }
-  assert.equal((await asha.send("POST", "/portfolio/photos", photo({ large: jpeg(2_000_000) }))).status, 413);
+  assert.equal((await asha.send("POST", "/portfolio/photos", photo({ large: jpeg(2_500_000) }))).status, 413);
   assert.equal((await app.browser()("POST", "/portfolio/photos", photo())).status, 401);
 });
 
@@ -191,4 +191,78 @@ test("every look has its own name and readable text", () => {
     assert.ok(contrast(look.accent, onAccent) >= 4.5, look.id);
   }
   assert.equal(lookOf("ink-split-left").id, "awwads-wing");
+});
+
+const extras = {
+  heroTitle: "Ink with a story", heroText: "Drawn only for you.", contactPhone: "+91 98765 00000",
+  contactEmail: "lotus@example.com", awards: [{ title: "Best Fine Line", year: "2025" }],
+};
+
+test("a heading, awards and a public phone number appear on the page", async () => {
+  assert.equal((await asha.send("PUT", "/portfolio", { ...details, ...extras })).status, 200);
+  await asha.send("PUT", "/portfolio", details); // An older version of the page doesn't send them
+  const shown = await page(asha.slug);
+  for (const [name, value] of Object.entries(extras)) assert.deepEqual(shown[name], value, name);
+  assert.ok(!JSON.stringify(shown).includes("9876543210")); // Never the login number
+  assert.equal((await page(kabir.slug)).contactPhone, "");
+  for (const wrong of [
+    { contactPhone: "call me" }, { contactEmail: "lotus" }, { awards: [{ title: " ", year: "" }] },
+    { heroTitle: "x".repeat(61) }, { awards: Array(7).fill(extras.awards[0]) },
+  ]) {
+    assert.equal((await asha.send("PUT", "/portfolio", { ...details, ...wrong })).status, 400, JSON.stringify(wrong));
+  }
+});
+
+test("the page has single pictures, and one for each tattoo style", async () => {
+  const png = Buffer.concat([Buffer.from("89504e47", "hex"), Buffer.alloc(500, 1)]).toString("base64");
+  const before = (await page(asha.slug)).photos.length;
+  const one = await upload({ kind: "logo", style: "", small: png, large: png });
+  const two = await upload({ kind: "logo", style: "", small: png, large: png });
+  assert.notEqual(one.slots.logo, two.slots.logo);
+  const file = await fetch(`${app.base}/book/${asha.slug}/photos/${two.slots.logo}/large.jpg`);
+  assert.equal(file.headers.get("content-type"), "image/png");
+  assert.equal(file.headers.get("x-content-type-options"), "nosniff");
+
+  await upload({ kind: "style", style: "realism" });
+  const { styleImages } = await upload({ kind: "style", style: "tribal" });
+  assert.deepEqual(Object.keys(styleImages).sort(), ["realism", "tribal"]);
+  const shown = await page(asha.slug);
+  assert.equal(shown.photos.length, before); // They are not photos of the artist's work
+  assert.deepEqual([shown.slots.logo, shown.styleImages], [two.slots.logo, styleImages]);
+
+  for (const wrong of [{ kind: "style", style: "nonsense" }, { kind: "hero", style: "Nonsense" }, { kind: "cover" }]) {
+    assert.equal((await asha.send("POST", "/portfolio/photos", photo(wrong))).status, 400);
+  }
+  await kabir.send("DELETE", "/portfolio/slots/logo"); // Only their own
+  assert.equal((await page(asha.slug)).slots.logo, two.slots.logo);
+  await asha.send("DELETE", "/portfolio/slots/logo");
+  await asha.send("DELETE", "/portfolio/style-images/tribal");
+  const now = await page(asha.slug);
+  assert.deepEqual([now.slots.logo, Object.keys(now.styleImages)], [null, ["realism"]]);
+});
+
+test("the artist sees which tattoo style the client picked", async () => {
+  const ask = (themeId: string) => app.browser()("POST", `/book/${kabir.slug}`, { ...tattooRequest, themeId });
+  assert.equal((await ask("japanese")).status, 201);
+  assert.equal((await ask("nonsense")).status, 400);
+  const { enquiries } = (await kabir.send("GET", "/enquiries")).data;
+  assert.equal((await kabir.send("GET", `/enquiries/${enquiries[0].id}`)).data.enquiry.themeId, "japanese");
+});
+
+test("everything older works before the newest database steps", async () => {
+  const old = await startApp({}, {}, 27);
+  try {
+    const artist = await old.signUp("9876543210", "Black Lotus Tattoo");
+    assert.equal((await artist.send("PUT", "/portfolio", { ...details, ...extras })).status, 200);
+    assert.equal((await artist.send("POST", "/portfolio/photos", photo())).status, 201);
+    assert.equal((await artist.send("POST", "/portfolio/photos", photo({ kind: "hero", style: "" }))).status, 503);
+    const shown = (await old.browser()("GET", `/book/${artist.slug}`)).data;
+    assert.deepEqual([shown.bio, shown.heroTitle, shown.awards, shown.photos.length], [details.bio, "", [], 1]);
+    assert.equal((await old.browser()("POST", `/book/${artist.slug}`, { ...tattooRequest, themeId: "japanese" })).status, 201);
+    const { enquiries } = (await artist.send("GET", "/enquiries")).data;
+    const seen = await artist.send("GET", `/enquiries/${enquiries[0].id}`);
+    assert.deepEqual([seen.status, seen.data.enquiry.themeId], [200, null]);
+  } finally {
+    await old.stop();
+  }
 });

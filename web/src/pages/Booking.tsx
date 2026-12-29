@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link, useNavigate, useParams } from "react-router";
-import { ArrowUpRight, Camera, Clock, IndianRupee, MapPin, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Camera, Clock, IndianRupee, Mail, MapPin, Phone, Sparkles, X } from "lucide-react";
 
-import { lookOf, themeStyle } from "../themes.ts";
+import { isOnePage, lookOf, themeStyle } from "../themes.ts";
+import AwwadsWing from "../themes/AwwadsWing.tsx";
+import DarkLuxury from "../themes/DarkLuxury.tsx";
 
 import { ARTIST_PAGES } from "../../../server/artist-pages.ts";
 import { clientPhone } from "../../../server/phone.ts";
+import { findTattooStyle } from "../../../server/tattoo-styles.ts";
 import { indiaDay } from "../../../server/time.ts";
-import { api, ApiError, dateOf, rupees, type Review, type Photo, type PortfolioDetails } from "../api.ts";
+import { api, ApiError, dateOf, rupees, type ArtistExtras, type ArtistSlots, type Review, type Photo, type PortfolioDetails } from "../api.ts";
 import { NOT_SURE, type Plan } from "../assistant.ts";
 import { BUDGETS, SIZES } from "../options.ts";
 import { photoUrl } from "../photo.ts";
@@ -19,6 +22,8 @@ import { Button, DrawnCheck, Field, Glide, Loading, Notice, Stars, useReveal } f
 import { Chat, type ChatHandle } from "./Chat.tsx";
 import { Lightbox } from "./Lightbox.tsx";
 import { CoverName, LookCover } from "./LookCover.tsx";
+import { SiteSections, type Part } from "./SiteSections.tsx";
+import { StylePick } from "./StylePick.tsx";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -49,7 +54,7 @@ function Select({ label, name, options }: { label: string; name: string; options
 
 const motion = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
-export interface Artist extends PortfolioDetails {
+export interface Artist extends PortfolioDetails, ArtistExtras {
   theme: string;
   name: string;
   city: string;
@@ -58,6 +63,8 @@ export interface Artist extends PortfolioDetails {
   address: string;
   photos: Photo[];
   profilePhotoId: string | null;
+  slots: ArtistSlots;
+  styleImages: Record<string, string>; // By the id of a tattoo style
   reviews: { total: number; stars: number | null; newest: Review[] };
 }
 
@@ -76,6 +83,7 @@ export default function Booking({ example }: { example?: Artist }) {
   const show = (...names: string[]) => names.includes(current);
   const [missing, setMissing] = useState("");
   const [style, setStyle] = useState("");
+  const [picked, setPicked] = useState(""); // The tattoo style for the request
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState<number>();
   const [like, setLike] = useState<Photo>();
@@ -86,7 +94,7 @@ export default function Booking({ example }: { example?: Artist }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const scope = useReveal<HTMLDivElement>(Boolean(artist));
-  const hero = useRef<HTMLElement>(null);
+  const hero = useRef<HTMLDivElement & HTMLElement>(null);
   const request = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const chat = useRef<ChatHandle>(null);
@@ -120,9 +128,9 @@ export default function Booking({ example }: { example?: Artist }) {
     return () => observer.disconnect();
   }, [artist, current]);
 
-  // Awwads Wing: a link from another page lands on its section.
+  // One long page: a link from another page lands on its section.
   useEffect(() => {
-    if (!artist || lookOf(artist.theme).id !== "awwads-wing" || current !== "home") return;
+    if (!artist || !isOnePage(lookOf(artist.theme)) || current !== "home") return;
     const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: motion(), block: "start" });
   }, [artist, current]);
@@ -235,8 +243,8 @@ export default function Booking({ example }: { example?: Artist }) {
     window.scrollTo({ top: 0 });
   }
   function goPage(name: string) {
-    if (lookOf(artist?.theme).id !== "awwads-wing") return openPage(name);
-    // The first look is one long page: its links scroll to a section.
+    if (!isOnePage(lookOf(artist?.theme))) return openPage(name);
+    // These looks are one long page: its links scroll to a section.
     const id = name === "booking" ? name : `sec-${name}`;
     if (current === "home" && name === "home") return window.scrollTo({ top: 0, behavior: motion() });
     if (current === "home" && document.getElementById(id)) {
@@ -339,6 +347,8 @@ export default function Booking({ example }: { example?: Artist }) {
       label: "Studio",
       value: address && <a href={map} target="_blank" rel="noopener noreferrer">{address}, {city}</a>,
     },
+    { Icon: Phone, label: "Call", value: artist.contactPhone && <a href={`tel:${artist.contactPhone.replace(/[^+0-9]/g, "")}`}>{artist.contactPhone}</a> },
+    { Icon: Mail, label: "Email", value: artist.contactEmail && <a href={`mailto:${artist.contactEmail}`}>{artist.contactEmail}</a> },
   ].filter((fact) => fact.value);
   const face = artist.profilePhotoId ? (
     <img className="face" src={photoUrl(artist.slug, artist.profilePhotoId)} alt="" />
@@ -346,18 +356,70 @@ export default function Booking({ example }: { example?: Artist }) {
     <span className="face" aria-hidden="true">{[...name][0]}</span>
   );
 
-  // Only numbers that are true: nothing is counted for a new artist yet.
-  const stats = (
-    <dl className="look1-stats">
-      {years > 0 && <div><dt>{years}+</dt><dd>Years experience</dd></div>}
-      {artist.reviews.total > 0 && <div><dt>{artist.reviews.total}</dt><dd>{artist.reviews.total === 1 ? "Review" : "Reviews"}</dd></div>}
-      {photos.length > 0 && <div><dt>{photos.length}</dt><dd>{photos.length === 1 ? "Photo" : "Photos"} of my work</dd></div>}
-    </dl>
+  // Some parts of the home page are on the other pages too.
+  const onePage = isOnePage(look);
+  const onlyParts: Record<string, Part[] | undefined> = {
+    home: onePage ? ["styles", "steps", "reviews", "questions"] : undefined,
+    about: ["numbers", "steps", "ask"], services: ["styles", "steps", "questions", "ask"],
+  };
+  const sections = show("home", "about", "services") && (
+    <SiteSections
+      artist={artist}
+      look={look.id}
+      only={onlyParts[current]}
+      years={years}
+      map={map}
+      onForm={goToForm}
+      onPage={goPage}
+      onStyle={(item) => { setStyle(item); openPage("work"); }}
+      onPhoto={(photo) => { setStyle(""); setOpen(photos.indexOf(photo)); }}
+    />
   );
+
+  const Home = look.id === "dark-luxury" ? DarkLuxury : AwwadsWing;
+  const heroPhoto = artist.slots.hero ?? photos[0]?.id;
+  const facePhoto = artist.profilePhotoId ?? photos[0]?.id;
+  const formPhoto = artist.slots.contact ?? photos[0]?.id;
 
   return (
     <div className="artist" data-look={look.id} data-page={current} ref={scope} style={themeStyle(look)}>
-      <nav className="site-nav" aria-label="Page">
+      {onePage && show("home") && (
+        <>
+          <div className="home-top" ref={hero} aria-hidden="true" />
+          <Home
+            slug={artist.slug}
+            name={name}
+            city={city}
+            bio={bio || `${name} is a tattoo artist in ${city}. Ask for a consultation to talk about your idea.`}
+            photos={photos}
+            reviews={artist.reviews.total}
+            years={years}
+            heroTitle={artist.heroTitle}
+            heroText={artist.heroText}
+            heroImageId={artist.slots.hero}
+            logoId={artist.slots.logo}
+            aboutPhotoId={artist.slots.profile}
+            contactImageId={artist.slots.contact}
+            styles={artist.styles}
+            awards={artist.awards}
+            contactPhone={artist.contactPhone}
+            contactEmail={artist.contactEmail}
+            address={address}
+            instagram={artist.instagram}
+            hours={hours}
+            onPage={openPage}
+            onBook={goToForm}
+            onPhoto={(photo) => { setStyle(""); setOpen(photos.indexOf(photo)); }}
+          />
+          {(room || rooms > 0) && (
+            <p className="home-rooms">
+              {room && <Link className="button button--light" to={`/room/${room}`}>My Design Room</Link>}
+              {rooms > (room ? 1 : 0) && <Link className="button button--light" to="/my-chats">My chats</Link>}
+            </p>
+          )}
+        </>
+      )}
+      {!(onePage && show("home")) && <nav className="site-nav" aria-label="Page">
         <a className="site-brand" href={`/book/${artist.slug}`} onClick={(event) => { event.preventDefault(); goPage("home"); }}>
           {artist.profilePhotoId ? (
             <img className="site-brand-mark site-brand-logo" src={photoUrl(artist.slug, artist.profilePhotoId)} alt="" />
@@ -383,11 +445,11 @@ export default function Booking({ example }: { example?: Artist }) {
         <button type="button" className="site-nav-cta" onClick={goToForm}>
           Request a Tattoo <ArrowUpRight size={18} aria-hidden="true" />
         </button>
-      </nav>
-      <section className="hero" ref={hero} data-layout={look.layout} hidden={!show("home")}>
+      </nav>}
+      {!onePage && <section className="hero" ref={hero} data-layout={look.layout} hidden={!show("home")}>
         {look.layout === "cover"
-          ? <LookCover look={look.id} photos={photos.slice(0, 3).map((photo) => photoUrl(artist.slug, photo.id, "large"))} />
-          : photos[0] && <img className="hero-img" src={photoUrl(artist.slug, photos[0].id, "large")} alt="" />}
+          ? <LookCover look={look.id} photos={[...new Set([heroPhoto, ...photos.map((photo) => photo.id)])].slice(0, 3).flatMap((id) => (id ? photoUrl(artist.slug, id, "large") : []))} />
+          : heroPhoto && <img className="hero-img" src={photoUrl(artist.slug, heroPhoto, "large")} alt="" />}
         {artist.instagram && (
           <div className="hero-social">
             <a href={`https://www.instagram.com/${artist.instagram}/`} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
@@ -398,7 +460,7 @@ export default function Booking({ example }: { example?: Artist }) {
         <div className="hero-copy">
           {headline && <p className="hero-eyebrow">{headline}</p>}
           {artist.styles[0] && <p className="hero-script">{artist.styles[0]}</p>}
-          {look.layout === "cover" ? <CoverName name={name} /> : <h1 className="hero-name">{look.id === "awwads-wing" && name.includes(" ") ? (<>{name.split(" ")[0]}<span>{name.split(" ").slice(1).join(" ")}</span></>) : name}</h1>}
+          {look.layout === "cover" ? <CoverName name={name} /> : <h1 className="hero-name">{name}</h1>}
           {artist.reviews.stars && (
             <p className="rated">
               <Stars value={artist.reviews.stars} />
@@ -419,18 +481,8 @@ export default function Booking({ example }: { example?: Artist }) {
           </div>
         </div>
         <p className="hero-meta">{city}</p>
-      </section>
-      {look.id === "awwads-wing" && (
-        <div className="look1-band" hidden={!show("home")}>
-          {stats}
-          <ul className="look1-facts">
-            {facts.map(({ Icon, label, value }) => (
-              <li key={label}><Icon size={18} aria-hidden="true" /><div><strong>{label}</strong><span>{value}</span></div></li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {artist.styles.length > 0 && (
+      </section>}
+      {!onePage && artist.styles.length > 0 && (
         <div className="marquee" aria-hidden="true" hidden={!show("home")}>
           <div className="marquee-track">
             {[0, 1].map((copy) => (
@@ -441,63 +493,14 @@ export default function Booking({ example }: { example?: Artist }) {
           </div>
         </div>
       )}
-      {look.id === "awwads-wing" && (
-          <div className="look1-home" hidden={!show("home")}>
-            <ul className="look1-features">
-              <li><strong>Custom tattoos</strong><span>Unique to you</span></li>
-              <li><strong>Hygienic and safe</strong><span>Studio standards</span></li>
-              <li><strong>Premium inks</strong><span>Long lasting</span></li>
-              {years > 0 && <li><strong>Experienced artist</strong><span>{years}+ years</span></li>}
-            </ul>
-            {photos.length > 0 && <section className="look1-block look1-portfolio" id="sec-work">
-              <p className="look1-label">My work</p>
-              <h2>Featured <span>tattoos</span></h2>
-              <p className="look1-sub">A curated collection of tattoos, from bold statements to minimal stories.</p>
-              {artist.styles.length > 0 && (
-                <div className="look1-filters" role="group" aria-label="Style">
-                  <button type="button" aria-pressed="true" onClick={() => openPage("work")}>All</button>
-                  {artist.styles.map((item) => (
-                    <button key={item} type="button" onClick={() => { setStyle(item); openPage("work"); }}>{item}</button>
-                  ))}
-                </div>
-              )}
-              <ul className="look1-five">
-                {photos.slice(0, 5).map((photo, index) => (
-                  <li key={photo.id}>
-                    <button type="button" onClick={() => { setStyle(""); setOpen(index); }}>
-                      <img src={photoUrl(artist.slug, photo.id)} alt={photo.title || photo.style || "Tattoo"} loading="lazy" />
-                      <span className="look1-cap">{photo.title || photo.style}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="look1-link look1-center" onClick={() => openPage("work")}>View full gallery</button>
-            </section>}
-            <section className="look1-block look1-about-teaser" id="sec-about">
-              {photos[1] && <img src={photoUrl(artist.slug, photos[1].id, "large")} alt="" />}
-              <div>
-                <p className="look1-label">About</p>
-                <h2>The artist <span>behind {name}</span></h2>
-                <p className="look1-sub">{bio || `${name} is a tattoo artist in ${city}. Ask for a consultation to talk about your idea.`}</p>
-                {stats}
-                <button type="button" className="look1-link" onClick={() => openPage("about")}>Read more</button>
-              </div>
-            </section>
-            <section className="look1-block look1-contact-teaser" id="sec-contact">
-              <p className="look1-label">Get in touch</p>
-              <h2>Contact <span>us</span></h2>
-              <p className="look1-sub">Have a design in mind? Let's talk and turn it into a tattoo.</p>
-              <button type="button" className="look1-link" onClick={goToForm}>Contact me</button>
-            </section>
-          </div>
-        )}
-        <div className="profile">
+      {onePage && show("home") && sections}
+        <div className="profile" hidden={show("services") || (show("home") && !onePage)}>
         <div className="profile-main">
           <section className="card about about-split" id="about" data-slide hidden={!show("about")}>
-            {photos[0] && <img className="about-img" src={photoUrl(artist.slug, photos[0].id, "large")} alt="" />}
+            {facePhoto && <img className="about-img" src={photoUrl(artist.slug, facePhoto, "large")} alt="" />}
             <div>
               <p className="eyebrow">About</p>
-              <h2>{look.id === "awwads-wing" ? <>The story of <span>{name}</span></> : name}</h2>
+              <h2>{name}</h2>
               <p className="about-bio">{bio || `${name} is a tattoo artist in ${city}. Ask for a consultation to talk about your idea.`}</p>
               <button type="button" className="know-more" onClick={goToForm}>Request a tattoo ↗</button>
             </div>
@@ -505,8 +508,7 @@ export default function Booking({ example }: { example?: Artist }) {
 
           {photos.length > 0 && (
             <section className="card work" data-slide hidden={!show("work")}>
-              <h2>{look.id === "awwads-wing" ? <>My <span>work</span></> : "My work"}</h2>
-              {look.id === "awwads-wing" && <p className="look1-sub">A curated collection of tattoos, from bold statements to minimal stories.</p>}
+              <h2>My work</h2>
               {usedStyles.length > 1 && (
                 <div className="filters" role="group" aria-label="Style">
                   <Glide at={style} />
@@ -533,7 +535,7 @@ export default function Booking({ example }: { example?: Artist }) {
               </ul>
               {visible.length < shown.length && (
                 <button type="button" className="show-all" onClick={() => setShowAll(true)}>
-                  {look.id === "awwads-wing" ? "Load more" : `Show all ${shown.length} photos`}
+                  Show all {shown.length} photos
                 </button>
               )}
             </section>
@@ -555,29 +557,6 @@ export default function Booking({ example }: { example?: Artist }) {
             </section>
           )}
 
-          {look.id === "awwads-wing" && (
-            <section className="look1-about" hidden={!show("about")}>
-              {stats}
-              {artist.styles.length > 0 && (
-                <div className="look1-specialties">
-                  <p className="look1-label">My specialties</p>
-        <ul>
-          {artist.styles.map((item) => {
-            const cover = photos.find((photo) => photo.style === item) ?? photos[0];
-            return (
-              <li key={item}>
-                <button type="button" onClick={() => { setStyle(item); openPage("work"); }}>
-                  {cover && <img src={photoUrl(artist.slug, cover.id)} alt="" />}
-                  <span>{item}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-                </div>
-              )}
-            </section>
-          )}
           {startedYear && (
           <section className="card experience" data-slide hidden={!show("about")}>
               <h2>Experience</h2>
@@ -595,40 +574,16 @@ export default function Booking({ example }: { example?: Artist }) {
             </section>
           )}
 
-          {artist.styles.length > 0 && (
-            <section className="card skills" data-slide hidden={!show("services")}>
-              <h2>Styles</h2>
-              <ul>
-                {artist.styles.map((item) => {
-                  const count = photos.filter((photo) => photo.style === item).length;
-                  return (
-                    <li key={item}>
-                      {count === 0 ? (
-                        <span>{item}</span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setStyle(item);
-                            openPage("work");
-                          }}
-                        >
-                          {item} <small>{count} {count === 1 ? "photo" : "photos"}</small>
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+          {(show("booking", "contact") || (show("home") && onePage)) && !sent && (
+            <StylePick artist={artist} chosen={picked} onChoose={setPicked} />
           )}
 
-          <section className="booking" id="booking" hidden={!(show("booking", "contact") || (show("home") && look.id === "awwads-wing"))}>
+          <section className="booking" id="booking" hidden={!(show("booking", "contact") || (show("home") && onePage))}>
             <aside className="booking-intro">
               <p className="eyebrow">Booking</p>
               <h2>Book your tattoo</h2>
               <p>Share your idea, placement and details. I'll get back to you shortly.</p>
-              {photos[0] && <img src={photoUrl(artist.slug, photos[0].id, "large")} alt="" />}
+              {formPhoto && <img src={photoUrl(artist.slug, formPhoto, "large")} alt="" />}
             </aside>
             <main className="card request" ref={request}>
             {sent ? (
@@ -667,6 +622,8 @@ export default function Booking({ example }: { example?: Artist }) {
                       <input type="hidden" name="photoId" value={like.id} />
                     </div>
                   )}
+                  <input type="hidden" name="themeId" value={picked} />
+                  {picked && <p className="style-picked">Style: <strong>{findTattooStyle(picked)?.title}</strong></p>}
                   <Field label="Your tattoo idea">
                     {(props) => (
                       <textarea {...props} name="idea" rows={4} maxLength={1500} placeholder="e.g. Black and grey fern" required />
@@ -718,6 +675,8 @@ export default function Booking({ example }: { example?: Artist }) {
           </aside>
         )}
       </div>
+
+      {!(onePage && show("home")) && sections}
 
       <Chat ref={chat} artist={artist} canRequest={!sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} room={room} />
 

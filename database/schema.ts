@@ -51,7 +51,7 @@ export const messageStatus = pgEnum("message_status", [
   "cancelled",
 ]);
 
-export const photoKind = pgEnum("photo_kind", ["work", "profile"]);
+export const photoKind = pgEnum("photo_kind", ["work", "profile", "hero", "contact", "logo", "style"]);
 
 const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
