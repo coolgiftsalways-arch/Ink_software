@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { Briefcase, Check, Images, MessagesSquare } from "lucide-react";
 
-import { FEATURES, PRICES, TRIAL_DAYS } from "../../server/prices.ts";
+import { FEATURES, PRICES, trialDays } from "../../server/prices.ts";
 import { rupees, type PlanName } from "./api.ts";
 
 const ICONS = [Images, MessagesSquare, Briefcase];
@@ -30,7 +30,7 @@ export function PlanCards({ prices = PRICES, action, note }: {
 }) {
   const saved = prices.month * 12 - prices.year;
   const cards = [
-    { id: "trial", name: "Free trial", about: "Try everything first.", price: "₹0", per: `for ${TRIAL_DAYS} days` },
+    { id: "trial", name: "Free trial", about: "Try everything first.", price: "₹0", per: `for ${trialDays()} ${trialDays() === 1 ? "day" : "days"}` },
     { id: "month", name: "Monthly", about: "Pay month by month.", price: rupees(prices.month), per: "/mo" },
     {
       id: "year",

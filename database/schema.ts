@@ -578,6 +578,18 @@ export const razorpayKeys = pgTable("razorpay_keys", {
   savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/* What the owner changed in the admin panel. server/settings.ts says how. */
+export const ownerSettings = pgTable(
+  "owner_settings",
+  {
+    server: text("server").notNull(),
+    name: text("name").notNull(),
+    value: text("value").notNull(), // JSON. Encrypted if the name starts with "key-"
+    savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.server, table.name] })],
+);
+
 /* Browsers and phones that get an alert. Logging out there ends it. */
 export const alertDevices = pgTable("alert_devices", {
   id: id(),

@@ -23,7 +23,11 @@ async function start() {
     throw new Error(`The job queue is not ready (${error.message}). Run: npm run db:setup`);
   });
   const db = drizzle(pool);
-  const { app, ai, automations, files, billing } = createApp(db, config, queue.schedule);
+  const { app, ai, automations, files, billing, settings } = createApp(db, config, queue.schedule);
+  // A change in the admin panel counts at once here, and soon in another copy.
+  const loadSettings = () => settings.load().catch((error) => console.error("Settings:", error.cause?.message ?? error.message));
+  await loadSettings();
+  const settingsTimer = setInterval(loadSettings, 30_000);
   await queue.work(automations.send);
   const stopFiles = await files.start();
   // Only the live site: a laptop with the same database must not remind anybody.
@@ -49,7 +53,7 @@ async function start() {
       console.error("Drawing pages on the server is off. Run: npm run build.", error.message);
       return { draw: async () => "", stylesOf: () => [] };
     });
-    app.use(pageRoutes(db, config, html, drawing, ai.enabled));
+    app.use(pageRoutes(db, config, html, drawing, ai.isOn));
   }
 
   // Express also calls this when it could not start.
@@ -71,7 +75,7 @@ async function start() {
     }).catch((error: Error) => console.error("Payments:", error.message));
     console.log(`   AI assistant: ${config.ai.apiKey ? `on (${config.ai.model})` : "off, fixed answers only"}`);
     if (!config.isDev && !hasOtp(config)) {
-      console.warn("   ⚠ Sign-up is off: set MSG91_AUTH_KEY, MSG91_WIDGET_ID and MSG91_WIDGET_TOKEN.");
+      console.warn("   ⚠ Sign-up is off: add the MSG91 keys in the admin panel, under Connections.");
     }
     if (config.isDev) console.log(`   Test mode: the OTP is always ${TEST_CODE}`);
   });
@@ -80,6 +84,7 @@ async function start() {
   const stop = async () => {
     server.close();
     server.closeIdleConnections();
+    clearInterval(settingsTimer);
     stopFiles();
     stopBilling();
     await queue.stop().catch(() => {});

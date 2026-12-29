@@ -1,7 +1,7 @@
 import TurndownService from "turndown";
 
 import { COMPANY } from "./company.ts";
-import { FEATURES, PRICES, TRIAL_DAYS } from "./prices.ts";
+import { FEATURES, PRICES, trialDays } from "./prices.ts";
 import type { publicPage } from "./portfolio.ts";
 import type { FoundArtists } from "./search.ts";
 import { SITE_PAGES } from "./share.ts";
@@ -27,7 +27,7 @@ const contact = () => [
 const link = (site: string, path: string) => `- [${SITE_PAGES[path]!.title.split(" | ")[0]}](${site}${path}): ${SITE_PAGES[path]!.text}`;
 
 export const plans = () =>
-  `Artists try everything free for ${TRIAL_DAYS} days, without a card. After that a plan costs ${rupees(PRICES.month)} a month or ${rupees(PRICES.year)} a year. Clients never pay Ink Convention.`;
+  `Artists try everything free for ${trialDays()} days, without a card. After that a plan costs ${rupees(PRICES.month)} a month or ${rupees(PRICES.year)} a year. Clients never pay Ink Convention.`;
 
 /* https://llmstxt.org */
 export const llmsText = (site: string) => [

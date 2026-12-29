@@ -65,7 +65,7 @@ export function bookingRoutes(db: Database, config: Config, automations: Automat
   const router = Router();
 
   router.get("/:slug", async (req, res) => {
-    res.json({ ...(await publicPage(db, req.params.slug)), ai: ai.enabled });
+    res.json({ ...(await publicPage(db, req.params.slug)), ai: ai.isOn() });
   });
 
   // A question for the assistant, with what was said before it.

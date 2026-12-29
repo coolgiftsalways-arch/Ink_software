@@ -203,6 +203,12 @@ does it with the same code as the browser.
 
 ## Admin
 
+In the admin panel the owner changes the prices, free days, website texts and photos, contact
+details, the message at the top, sign-up, themes, and the keys of Interakt, Claude and MSG91.
+It's kept in the table `owner_settings` (`server/settings.ts`), keys encrypted with
+`APP_SECRET`. Whatever is empty there comes from the host's settings. A new `ADMIN_EMAIL` or
+`ADMIN_PASSWORD` at the host always beats the login saved in the panel.
+
 `/admin` shows artists, trials, payments, reviews and which settings are missing. It
 opens with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the host's settings (at least 12
 characters, change them there), and stays open for 12 hours. Artists whose number is in

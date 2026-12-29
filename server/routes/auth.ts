@@ -24,6 +24,7 @@ import {
   readTicket,
 } from "../secrets.ts";
 import type { Sessions } from "../session.ts";
+import { site } from "../site.ts";
 
 const phone = z
   .unknown()
@@ -121,6 +122,7 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
   });
 
   router.post("/signup", perIp, async (req, res) => {
+    if (!site.signUp.isOpen) throw new HttpError(403, site.signUp.text || "New accounts aren’t open right now. Please try again later.");
     const body = parse(
       z.object({ ticket: z.string(), password: newPassword, ...studioDetails }),
       req.body,

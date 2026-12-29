@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { BadgeCheck, CalendarCheck, Globe, Hourglass, Inbox, IndianRupee, KeyRound, LayoutDashboard, Search, Settings2, Star, Users } from "lucide-react";
+import { BadgeCheck, CalendarCheck, Globe, Hourglass, Inbox, IndianRupee, KeyRound, LayoutDashboard, Palette, PenLine, Search, Settings2, Star, Users } from "lucide-react";
 
+import { applySite } from "../../../server/site.ts";
 import { api, ApiError, dateOf, rupees, timeAgo } from "../api.ts";
 import { Shell } from "../Shell.tsx";
 import { useThemeColors } from "../theme.ts";
@@ -23,6 +24,8 @@ import {
   type Artist,
   type Faces,
 } from "./AdminParts.tsx";
+import { ArtistEdit } from "./ArtistEdit.tsx";
+import { Connections, Prices, Themes, Website, type Send } from "./AdminSettings.tsx";
 import { daysLeft } from "./Plan.tsx";
 import { WhatsApp } from "./Quote.tsx";
 
@@ -31,7 +34,9 @@ const PARTS = {
   artists: { name: "Artists", icon: Users, about: "Everybody who signed up, and how long their plan still runs." },
   payments: { name: "Payments", icon: IndianRupee, about: "Who is on which plan, and every payment." },
   reviews: { name: "Reviews", icon: Star, about: "What clients write. Hide one that is false or insulting." },
-  setup: { name: "Setup", icon: Settings2, about: "What is ready, and what is still missing in the host’s settings." },
+  website: { name: "Texts and photos", icon: PenLine, about: "What visitors read and see. A change is live at once." },
+  themes: { name: "Themes", icon: Palette, about: "Which designs artists can choose for their page." },
+  setup: { name: "Connections", icon: Settings2, about: "The keys of other services, and your own login. Keys are stored encrypted and never shown again." },
 } as const;
 type Part = keyof typeof PARTS;
 const menuItem = (key: Part) => ({ name: PARTS[key].name, to: key ? `/admin/${key}` : "/admin", icon: PARTS[key].icon, isExact: true });
@@ -78,7 +83,11 @@ const lastHere = ({ lastSeenAt }: Artist) =>
 /* For the owner of the site. */
 export default function Admin() {
   useThemeColors();
-  const [page, setPage] = useState<AdminPage>();
+  const [page, setAnyPage] = useState<AdminPage>();
+  const setPage = useCallback((next?: AdminPage) => {
+    if (next) applySite(next.site); // So this browser shows it too
+    setAnyPage(next);
+  }, []);
   const [isLoggedOut, setIsLoggedOut] = useState(false);
   const wanted = useParams()["*"] ?? "";
   const part = PART_KEYS.find((key) => key === wanted) ?? "";
@@ -86,6 +95,7 @@ export default function Admin() {
   const scope = useReveal<HTMLDivElement>(`admin-${part}-${Boolean(page)}`);
   const [show, setShow] = useState<Show>("all");
   const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [faces, setFaces] = useState<Faces>(new Map());
@@ -105,7 +115,7 @@ export default function Admin() {
       .catch(fail);
     // Only for looks, so the panel also works without them.
     api<{ artists: Parameters<typeof facesOf>[0] }>("/artists").then((data) => setFaces(facesOf(data.artists))).catch(() => {});
-  }, [fail]);
+  }, [fail, setPage]);
   useEffect(() => {
     load();
   }, [load]);
@@ -119,6 +129,15 @@ export default function Admin() {
     setPage(undefined);
     setIsLoggedOut(true);
   }
+
+  const send: Send = useCallback(async (path, body, method = "POST") => {
+    try {
+      setPage(await api<AdminPage>(`/admin/${path}`, { method, body }));
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) setIsLoggedOut(true);
+      throw failure;
+    }
+  }, [setPage]);
 
   async function change(path: string, body?: object, method = "POST") {
     setBusy(path);
@@ -165,13 +184,13 @@ export default function Admin() {
       home="/admin"
       bar={["Overview", "Artists", "Payments", "Reviews"]}
       detail="The owner of the site"
-      account={[{ name: "Payment keys", to: "/admin/payments", icon: KeyRound }, { name: "Setup", to: "/admin/setup", icon: Settings2 }]}
+      account={[{ name: "Payment keys", to: "/admin/payments", icon: KeyRound }, { name: "Your login and keys", to: "/admin/setup", icon: Settings2 }]}
       onLogOut={() => void logOut()}
       groups={[
         { items: [menuItem("")] },
         { name: "People", items: [menuItem("artists"), menuItem("reviews")] },
         { name: "Money", items: [menuItem("payments")] },
-        { name: "Website", items: [menuItem("setup"), { name: "Open the website", to: "/", icon: Globe, isOutside: true }] },
+        { name: "Website", items: [menuItem("website"), menuItem("themes"), menuItem("setup"), { name: "Open the website", to: "/", icon: Globe, isOutside: true }] },
       ]}
     >
       <div className="admin" ref={scope}>
@@ -285,7 +304,9 @@ export default function Admin() {
                         Block
                       </Button>
                     )}
+                    <Button kind="light" onClick={() => setEditing(editing === artist.id ? "" : artist.id)}>{editing === artist.id ? "Close" : "Edit"}</Button>
                   </div>
+                  {editing === artist.id && <ArtistEdit artist={artist} send={send} onDeleted={() => setEditing("")} />}
                 </li>
               ))}
             </ul>
@@ -299,6 +320,7 @@ export default function Admin() {
               <p><span>This month</span><strong>{rupees(page.monthPaise)}</strong></p>
               <p><span>In total</span><strong>{rupees(page.totalPaise)}</strong></p>
             </div>
+            <Prices page={page} send={send} />
             <PayKeys page={page} busy={busy === "keys"} onSave={(keys) => void (keys ? change("keys", keys) : change("keys", undefined, "DELETE"))} />
             <PlanSplit page={page} onOpen={open} />
             <section className="card" data-reveal>
@@ -340,7 +362,12 @@ export default function Admin() {
           </>
         )}
 
-        {part === "setup" && <Setup setup={setup} />}
+        {["website", "themes", "setup"].includes(part) && !page.canChange && (
+          <Notice>First run npm run db:setup on your computer. It adds the table where your changes are kept.</Notice>
+        )}
+        {part === "website" && <Website page={page} send={send} />}
+        {part === "themes" && <Themes page={page} send={send} />}
+        {part === "setup" && <><Setup setup={setup} /><Connections page={page} send={send} /></>}
       </div>
     </Shell>
   );

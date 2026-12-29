@@ -1685,3 +1685,8 @@ textarea.input { resize: vertical; }
   .plan-card--best .plan-features { border-color: rgb(255 255 255 / 16%); }
   .plans-all { display: none; }
 }
+
+/* The owner's message at the top of the website and the dashboard. */
+.site-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; padding: 11px 18px; background: #fbc9a9; color: #14161c; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.site-notice a { color: inherit; font-weight: 700; text-decoration: underline; }
+.shell .site-notice { margin-bottom: 18px; border-radius: 12px; }

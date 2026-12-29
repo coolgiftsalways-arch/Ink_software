@@ -20,6 +20,7 @@ import Billing, { BILLING_PARTS } from "./pages/Billing.tsx";
 import Settings, { CopyLink, settingsParts } from "./pages/Settings.tsx";
 import StatsPage from "./pages/Stats.tsx";
 import { Shell } from "./Shell.tsx";
+import { SiteNotice } from "./SiteNotice.tsx";
 import { TodoBell, TodoCards, useTodos } from "./Todos.tsx";
 import { useThemeColors } from "./theme.ts";
 import { Button, Loading, Notice } from "./ui.tsx";
@@ -185,6 +186,7 @@ function StudioApp() {
         },
       ]}
     >
+        <SiteNotice place="artists" />
         {isHome && <TodoCards {...todos} />}
         {plan && !isPlanInCards && !pathname.startsWith("/billing") && (plan.state === "over" || (daysLeft(plan) <= 5 && (!plan.autopay || plan.autopay.isRetrying))) && (
           <p className={`plan-bar ${plan.state === "over" ? "plan-bar--over" : ""}`}>

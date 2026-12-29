@@ -10,14 +10,14 @@ import { auditLog, autopays, payments, studioPlans } from "../database/schema.ts
 import type { Config } from "./config.ts";
 import { withStudio, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
-import { PLANS, PRICES, TRIAL_DAYS, type PlanName } from "./prices.ts";
+import { PLANS, PRICES, trialDays, type PlanName } from "./prices.ts";
 import { ask, razorpay, RazorpayError } from "./razorpay.ts";
 import { modeOf, readKeys, type Keys } from "./razorpay-keys.ts";
 
 const DAY_MS = 86_400_000;
 const GRACE_DAYS = 3; // A bank can need this long for an automatic payment
 
-export const trialEnd = () => new Date(Date.now() + TRIAL_DAYS * DAY_MS);
+export const trialEnd = () => new Date(Date.now() + trialDays() * DAY_MS);
 
 type Row = Pick<typeof studioPlans.$inferSelect, "trialEndsAt" | "paidUntil">;
 

@@ -1,4 +1,5 @@
 import type { publicPage } from "./portfolio.ts";
+import { trialDays } from "./prices.ts";
 
 const escape = (text: string) =>
   text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -28,7 +29,7 @@ export const SITE_PAGES: Record<string, { title: string; text: string }> = {
   },
   "/signup": {
     title: "Join as a tattoo artist | Ink Convention",
-    text: "Make your own page in a few minutes. Free for 15 days, without a card.",
+    get text() { return `Make your own page in a few minutes. Free for ${trialDays()} days, without a card.`; },
   },
   "/artists": {
     title: "Find a tattoo artist | Ink Convention",
@@ -73,6 +74,12 @@ export function withContent(html: string, { body, styles, start }: Drawn, struct
     .replace("</head>", () => `  ${head}\n  </head>`)
     .replace('<div id="root"></div>', () => `<div id="root" data-drawn>${body}</div>${data}`);
 }
+
+/* What the owner changed in the admin panel, for the browser. */
+export const withSite = (html: string, saved: object) =>
+  Object.keys(saved).length
+    ? html.replace('<div id="root"></div>', () => `<div id="root"></div><script type="application/json" id="site">${json(saved)}</script>`)
+    : html;
 
 const markdownLink = (url: string) => `<link rel="alternate" type="text/markdown" href="${escape(url)}" />`;
 

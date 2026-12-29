@@ -3,13 +3,15 @@ import { renderToString } from "react-dom/server";
 import { prerenderToNodeStream } from "react-dom/static";
 import { StaticRouter } from "react-router";
 
+import { applySite, type SavedSite } from "../../server/site.ts";
 import App from "./App.tsx";
 import { Start } from "./start.ts";
 
 const loaded = new Set<string>();
 
 /* Runs on the server: the HTML of a public page, as the browser would show it. */
-export async function draw(url: string, start: Record<string, unknown>) {
+export async function draw(url: string, start: Record<string, unknown>, site: SavedSite) {
+  applySite(site);
   const page = (
     <StrictMode>
       <StaticRouter location={url}>

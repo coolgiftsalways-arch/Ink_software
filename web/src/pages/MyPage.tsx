@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Eye, ImagePlus, Plus, Save, Trash2, X } from "lucide-react";
 
+import { site } from "../../../server/site.ts";
 import { pageSteps } from "../../../server/finished.ts";
 import { api, type ArtistExtras, type ArtistSlots, type Photo, type PortfolioDetails, type Studio } from "../api.ts";
 import { useStudio } from "../App.tsx";
@@ -664,7 +665,7 @@ export default function MyPage() {
           ))}
         </div>
         <div className="theme-grid">
-          {THEMES.filter((look) => filter === "All" || look.categories.includes(filter)).map((look) => (
+          {THEMES.filter((look) => look.id === themeId || !site.looks.hidden.includes(look.id)).filter((look) => filter === "All" || look.categories.includes(filter)).map((look) => (
             <button key={look.id} type="button" className="look" aria-pressed={themeId === look.id} onClick={() => void chooseTheme(look.id)}>
               <img className="look-img" src={look.preview} alt="" loading="lazy" />
               <span className="look-meta">{String(look.no).padStart(2, "0")} {look.name}</span>

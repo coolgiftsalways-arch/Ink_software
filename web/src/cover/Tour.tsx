@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { PRICES, TRIAL_DAYS } from "../../../server/prices.ts";
+import { PRICES, trialDays } from "../../../server/prices.ts";
 import { PlanCards } from "../PlanCards.tsx";
 import { Icon } from "./Site.tsx";
 import sleeve from "./tour/sleeve.webp";
@@ -104,7 +104,7 @@ export default function Tour() {
           <h2 id="tour-price">Start free. Everything is in every plan</h2>
           <PlanCards
             action={(id) => (
-              <Link className={`button button--${id === "year" ? "coral" : "light"}`} to="/signup">{id === "trial" ? "Start free" : `Try ${TRIAL_DAYS} days free`}</Link>
+              <Link className={`button button--${id === "year" ? "coral" : "light"}`} to="/signup">{id === "trial" ? "Start free" : `Try ${trialDays()} ${trialDays() === 1 ? "day" : "days"} free`}</Link>
             )}
             note={(id) =>
               id === "trial" ? "No card needed to start."

@@ -53,6 +53,7 @@ function remember(question: SQL, ready: WeakSet<Database>) {
 const ready = new WeakSet<Database>();
 export const isReady = hasTable("reviews", ready);
 export const hasPlans = hasTable("autopays"); // Everything about paying
+export const hasSettings = hasTable("owner_settings");
 export const hasNotes = hasTable("calendar_notes");
 // The column and the right to change it: some databases had only the column.
 export const hasTheme = remember(sql`SELECT EXISTS (

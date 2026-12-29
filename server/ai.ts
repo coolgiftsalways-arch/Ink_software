@@ -66,9 +66,16 @@ const unavailable = () => new HttpError(503, "The assistant isn’t available ri
 
 /* Whenever this throws, the page gives its own fixed answer instead. */
 export function createAi(db: Database, { ai }: Config) {
-  const client = ai.apiKey ? new Anthropic({ apiKey: ai.apiKey, timeout: 20_000, maxRetries: 1 }) : undefined;
+  // The owner can change the key while the site runs.
+  let made: { apiKey: string; client: Anthropic } | undefined;
+  function clientNow() {
+    if (!ai.apiKey) return undefined;
+    if (made?.apiKey !== ai.apiKey) made = { apiKey: ai.apiKey, client: new Anthropic({ apiKey: ai.apiKey, timeout: 20_000, maxRetries: 1 }) };
+    return made.client;
+  }
 
   async function ask(studioId: string, page: Page, messages: Anthropic.Beta.BetaMessageParam[]) {
+    const client = clientNow();
     if (!client) throw unavailable();
     await countQuestion(db, studioId);
     try {
@@ -92,7 +99,7 @@ export function createAi(db: Database, { ai }: Config) {
       console.error("AI: no usable answer:", response.stop_reason);
     } catch (error) {
       if (error instanceof Anthropic.AuthenticationError) {
-        console.error("AI: the key was not accepted. Check ANTHROPIC_API_KEY in .env.");
+        console.error("AI: the key was not accepted. Check it in the admin panel, under Connections.");
       } else if (error instanceof Anthropic.RateLimitError) {
         console.error("AI: too many questions at once, or the monthly limit is reached.");
       } else if (error instanceof Anthropic.APIError) {
@@ -102,6 +109,6 @@ export function createAi(db: Database, { ai }: Config) {
     throw unavailable();
   }
 
-  return { enabled: Boolean(client), ask };
+  return { isOn: () => Boolean(ai.apiKey), ask };
 }
 export type Ai = ReturnType<typeof createAi>;

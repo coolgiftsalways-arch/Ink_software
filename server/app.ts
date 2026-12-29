@@ -16,7 +16,7 @@ import { createFiles } from "./files.ts";
 import { HttpError, limiter } from "./http.ts";
 import { needsPlan } from "./plan.ts";
 import type { Schedule } from "./queue.ts";
-import { adminRoutes } from "./routes/admin.ts";
+import { adminOnly, adminRoutes } from "./routes/admin.ts";
 import { alertRoutes } from "./routes/alerts.ts";
 import { artistsRoutes } from "./routes/artists.ts";
 import { authRoutes } from "./routes/auth.ts";
@@ -29,6 +29,8 @@ import { artistRoomRoutes, clientRoomRoutes } from "./routes/room.ts";
 import { studioRoutes } from "./routes/studio.ts";
 import { webhookRoutes } from "./routes/webhook.ts";
 import { createSessions } from "./session.ts";
+import { createSettings } from "./settings.ts";
+import { saved } from "./site.ts";
 
 /* Other websites may not send changes on behalf of someone logged in here. */
 const sameSiteOnly: RequestHandler = (req, _res, next) => {
@@ -65,6 +67,7 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
   const ai = createAi(db, config);
   const alerts = createAlerts(db, config, push);
   const files = createFiles(db, config.photoFolder);
+  const settings = createSettings(db, config);
   const inside = [login.require, needsPlan(db, config)];
 
   // The live site runs behind the host's proxy, which passes on the real IP.
@@ -101,15 +104,23 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
   api.use("/webhooks", webhookRoutes(db, config));
   api.use("/book", photoRoutes(db, files)); // Before the limit: a page has many photos.
   api.use("/room", sameSiteOnly, clientRoomRoutes(db, config, automations, files, alerts)); // Has its own limit
+  // What the owner changed. The live site already has it inside its pages.
+  api.get("/site", (_req, res) => void res.json(saved));
+  api.get("/site/photos/:place", async (req, res) => {
+    const photo = await settings.readPhoto(Number(req.params.place));
+    if (!photo) throw new HttpError(404, "This photo doesn’t exist.");
+    res.set("Cache-Control", "public, max-age=31536000, immutable").type("jpeg").send(photo); // The address changes with the photo
+  });
   api.use(limiter(1500, 15), sameSiteOnly);
   // Only somebody with a login may send something as large as a photo.
   api.post("/portfolio/photos", inside, express.json({ limit: "2700kb" }));
+  api.put("/admin/photos/:place", adminOnly(db, config, login), express.json({ limit: "900kb" }));
   api.use("/rooms", inside, artistRoomRoutes(db, automations, files, alerts));
   api.use(express.json({ limit: "50kb" }));
   api.use("/artists", artistsRoutes(db));
   api.use("/auth", authRoutes(db, config, login));
   api.use("/book", bookingRoutes(db, config, automations, ai, alerts));
-  api.use("/admin", adminLoginRoutes(config), adminRoutes(db, config, files, login));
+  api.use("/admin", adminLoginRoutes(config), adminRoutes(db, config, files, login, settings));
   api.use("/portfolio", inside, portfolioRoutes(db, files));
   api.use(inside);
   api.use("/plan", planRoutes(db, config));
@@ -138,5 +149,5 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
   app.use("/api", onError);
   app.use(openRoutes(db, config));
 
-  return { app, ai, automations, files, billing: createBilling(db, config, alerts) };
+  return { app, ai, automations, files, settings, billing: createBilling(db, config, alerts) };
 }

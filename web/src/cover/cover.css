@@ -466,3 +466,4 @@
 }
 
 .tour--price .plans { margin-top: 28px; }
+.foot .foot-profile { display: inline-block; margin: 12px 16px 0 0; color: var(--black); text-decoration: underline; }

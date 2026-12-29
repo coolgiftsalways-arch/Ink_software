@@ -9,6 +9,7 @@ import "@fontsource-variable/manrope";
 import "./Style/Bookings.css";
 import "./Style/looks.css";
 
+import { applySite } from "../../server/site.ts";
 import App from "./App.tsx";
 import { offerTools } from "./agent-tools.ts";
 import { isDrawn, Start } from "./start.ts";
@@ -23,6 +24,10 @@ import "./Style/my-page.css";
 
 const root = document.getElementById("root")!;
 const start = JSON.parse(document.getElementById("start")?.textContent ?? "{}");
+const site = document.getElementById("site")?.textContent;
+// With "npm run dev" it isn't in the page yet.
+if (import.meta.env.DEV) applySite(await fetch("/api/site").then((answer) => answer.json()).catch(() => ({})));
+else if (site) applySite(JSON.parse(site));
 const page = (
   <StrictMode>
     <BrowserRouter>

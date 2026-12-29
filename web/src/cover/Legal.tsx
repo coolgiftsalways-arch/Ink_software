@@ -2,10 +2,13 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { COMPANY } from "../../../server/company.ts";
-import { EMAIL, SitePage } from "./Site.tsx";
+import { PRICES, trialDays } from "../../../server/prices.ts";
+import { rupees } from "../api.ts";
+import { SitePage } from "./Site.tsx";
+
+const freeDays = () => `${trialDays()} ${trialDays() === 1 ? "day" : "days"}`;
 
 const UPDATED = "28 December 2026";
-const PHONE = COMPANY.phone;
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -20,8 +23,8 @@ function Contact() {
   return (
     <Part title="Contact">
       <p>
-        Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or call{" "}
-        <a href={`tel:${PHONE.replaceAll(" ", "")}`}>{PHONE}</a>.
+        Email <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a> or call{" "}
+        <a href={`tel:${COMPANY.phone.replaceAll(" ", "")}`}>{COMPANY.phone}</a>.
       </p>
       <p>Ink Convention, Plot C-66, G Block, Bandra Kurla Complex (BKC), Bandra East, Mumbai, Maharashtra 400051, India</p>
       <p>Last updated: {UPDATED}</p>
@@ -161,7 +164,7 @@ export function DataDeletion() {
       <div className="page-text">
         <Part title="How to ask">
           <ol>
-            <li>Email <a href={`mailto:${EMAIL}?subject=Data%20deletion`}>{EMAIL}</a> with the subject “Data deletion”.</li>
+            <li>Email <a href={`mailto:${COMPANY.email}?subject=Data%20deletion`}>{COMPANY.email}</a> with the subject “Data deletion”.</li>
             <li>Tell us your name, your mobile number and, if you have one, the artist or studio name.</li>
             <li>Tell us what to delete: everything, or only a part.</li>
             <li>We may send a message to your number to check that the request is really yours.</li>
@@ -201,11 +204,11 @@ export function DataDeletion() {
 
 export function Refunds() {
   return (
-    <SitePage title="Refund Policy" intro="For the monthly plan (₹499) and the yearly plan (₹4,990) for tattoo artists.">
+    <SitePage title="Refund Policy" intro={`For the monthly plan (${rupees(PRICES.month)}) and the yearly plan (${rupees(PRICES.year)}) for tattoo artists.`}>
       <div className="page-text">
         <Part title="Before you pay">
           <p>
-            Every artist can try everything free for 15 days, without a card. You choose a month or a
+            Every artist can try everything free for {freeDays()}, without a card. You choose a month or a
             year, and whether you pay once or automatically. We only take money automatically after
             you agree to it in your UPI app or with your card.
           </p>
@@ -221,7 +224,7 @@ export function Refunds() {
         </Part>
         <Part title="How to ask">
           <p>
-            Email <a href={`mailto:${EMAIL}?subject=Refund`}>{EMAIL}</a> with your mobile number and the payment number. It
+            Email <a href={`mailto:${COMPANY.email}?subject=Refund`}>{COMPANY.email}</a> with your mobile number and the payment number. It
             starts with “pay_” and is under Settings, Your plan.
           </p>
           <p>
@@ -291,8 +294,8 @@ export function Terms() {
         </Part>
         <Part title="Paid plans">
           <p>
-            Artists can use everything free for 15 days. After that, a plan costs ₹499 for one month or
-            ₹4,990 for one year. You can pay once, and the plan ends by itself.
+            Artists can use everything free for {freeDays()}. After that, a plan costs {rupees(PRICES.month)} for one month
+            or {rupees(PRICES.year)} for one year. You can pay once, and the plan ends by itself.
           </p>
           <p>
             Or you turn on automatic payment. Then Razorpay takes the same amount every month or every

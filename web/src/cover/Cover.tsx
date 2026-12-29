@@ -1,22 +1,20 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router";
 
+import { site } from "../../../server/site.ts";
 import { Icon, SiteFooter, SiteTop } from "./Site.tsx";
 import Tour from "./Tour.tsx";
-import photo1 from "./photo-1.webp";
-import photo2 from "./photo-2.webp";
-import photo3 from "./photo-3.webp";
-import photo4 from "./photo-4.webp";
+import { homePhotos } from "./photos.ts";
 
-const PHOTOS = [photo1, photo2, photo3, photo4];
 const NEXT_PHOTO_MS = 4000;
 
 const two = (value: number) => String(value).padStart(2, "0");
 
 /* The first page of inkconvention.com. */
 export default function Cover() {
+  const photos = homePhotos();
   const [shown, setShown] = useState(0);
-  const step = (by: number) => setShown((now) => (now + by + PHOTOS.length) % PHOTOS.length);
+  const step = (by: number) => setShown((now) => (now + by + photos.length) % photos.length);
 
   // Starts again after every change, so a photo someone picked stays a while.
   useEffect(() => {
@@ -35,12 +33,12 @@ export default function Cover() {
       <main>
         <div className="front-main">
           <section className="front-photos" aria-label="Photos">
-            {PHOTOS.map((photo, index) => (
+            {photos.map((photo, index) => (
               <img key={photo} src={photo} alt="" className={index === shown ? "is-shown" : ""} />
             ))}
             <p className="front-more" aria-hidden="true">More<br />than<br />ink.</p>
             <div className="front-steps">
-              <span>{two(shown + 1)} / {two(PHOTOS.length)}</span>
+              <span>{two(shown + 1)} / {two(photos.length)}</span>
               <button type="button" onClick={() => step(-1)} aria-label="Previous photo"><Icon name="left" /></button>
               <button type="button" onClick={() => step(1)} aria-label="Next photo"><Icon name="right" /></button>
             </div>
@@ -50,13 +48,10 @@ export default function Cover() {
             <h1>
               <span className="sr">Ink Convention, for tattoo artists and their clients</span>
               <span aria-hidden="true">INK</span>
-              <span aria-hidden="true" className="front-cut" style={{ backgroundImage: `url("${photo3}")` }}>CONVENTION</span>
+              <span aria-hidden="true" className="front-cut" style={{ backgroundImage: `url("${photos[2]}")` }}>CONVENTION</span>
             </h1>
-            <p className="front-words">Tattoo <i>/</i> Art <i>/</i> Culture <i>/</i> Music</p>
-            <p className="front-about">
-              Everything a tattoo artist needs in one place: your own page, requests,
-              bookings, and designs shown on your client’s skin.
-            </p>
+            <p className="front-words">{site.home.words.split("/").map((word, index) => <Fragment key={index}>{index > 0 && <> <i>/</i> </>}{word.trim()}</Fragment>)}</p>
+            <p className="front-about">{site.home.about}</p>
             <nav className="front-actions" aria-label="Start here">
               <Link className="is-dark" to="/signup">Join free as an artist <Icon name="right" /></Link>
               <Link to="/artists">Find an artist <Icon name="right" /></Link>

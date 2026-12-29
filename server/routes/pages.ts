@@ -10,11 +10,12 @@ import { HttpError } from "../http.ts";
 import { artistMarkdown, artistsMarkdown, homeMarkdown, toMarkdown } from "../markdown.ts";
 import { publicPage } from "../portfolio.ts";
 import { findArtists, type FoundArtists } from "../search.ts";
-import { artistHtml, SITE_PAGES, siteHtml, withContent } from "../share.ts";
+import { artistHtml, SITE_PAGES, siteHtml, withContent, withSite } from "../share.ts";
+import { saved, type SavedSite } from "../site.ts";
 import { artistData, siteData } from "../structured.ts";
 
 /* Draws a page with the same code as the browser. Made by "npm run build". */
-export type Draw = (url: string, start: Record<string, unknown>) => Promise<string>;
+export type Draw = (url: string, start: Record<string, unknown>, site: SavedSite) => Promise<string>;
 
 export async function loadDraw(): Promise<{ draw: Draw; stylesOf: (file: string) => string[] }> {
   const { draw } = await import(pathToFileURL(path.resolve("dist/draw/draw.js")).href);
@@ -45,12 +46,14 @@ const FILES: Record<string, string> = {
 export function pageRoutes(
   db: Database,
   config: Config,
-  html: string,
+  file: string,
   { draw, stylesOf }: Awaited<ReturnType<typeof loadDraw>>,
-  hasAi: boolean,
+  hasAi: () => boolean,
 ) {
   const router = Router();
   const site = config.siteUrl;
+  // With what the owner changed in the admin panel, so the browser knows it too.
+  const html = () => withSite(file, saved);
 
   const send = (res: Response, page: string, status = 200) =>
     res.status(status).set("Cache-Control", "no-cache").type("html").send(page);
@@ -71,7 +74,7 @@ export function pageRoutes(
 
   // Without the drawing a person still gets the page, from the browser.
   const tryDraw = (url: string, start = {}) =>
-    draw(url, start).catch((error: Error) => {
+    draw(url, start, saved).catch((error: Error) => {
       console.error(`Drawing ${url.split("?")[0]}:`, error.message);
       return "";
     });
@@ -99,7 +102,7 @@ export function pageRoutes(
       }
       const search = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
       const body = await tryDraw(page + search, start);
-      const tagged = siteHtml(site, page, html);
+      const tagged = siteHtml(site, page, html());
       if (!body) return void send(res, tagged);
       const styles = page === "/signup" ? [] : stylesOf(FILES[page] ?? "src/cover/Legal.tsx");
       send(res, withContent(tagged, { body, styles, start }, siteData(site, page, found)));
@@ -114,26 +117,26 @@ export function pageRoutes(
     try {
       artist = await publicPage(db, slug);
     } catch (error) {
-      if (error instanceof HttpError) return void send(res, html, error.status); // The page itself explains it.
+      if (error instanceof HttpError) return void send(res, html(), error.status); // The page itself explains it.
       console.error("Artist page:", (error as Error & { cause?: Error }).cause?.message ?? (error as Error).message);
-      return void send(res, html);
+      return void send(res, html());
     }
     announce(req, res, `/book/${artist.slug}.md`);
     if (wantsMarkdown(req)) return void sendMarkdown(res, artistMarkdown(site, artist));
     // Dates as text, the way the browser gets them.
-    const start = { [`/book/${encodeURIComponent(slug)}`]: JSON.parse(JSON.stringify({ ...artist, ai: hasAi })) };
+    const start = { [`/book/${encodeURIComponent(slug)}`]: JSON.parse(JSON.stringify({ ...artist, ai: hasAi() })) };
     const body = await tryDraw(`/book/${encodeURIComponent(slug)}${page ? `/${page}` : ""}`, start);
-    const tagged = artistHtml(artist, site, html);
+    const tagged = artistHtml(artist, site, html());
     send(res, body ? withContent(tagged, { body, styles: [], start }, artistData(site, artist)) : tagged);
   });
 
-  router.get(APP_PAGES, (_req, res) => void send(res, html));
+  router.get(APP_PAGES, (_req, res) => void send(res, html()));
 
   // Everything else doesn't exist, and says so to search engines and agents too.
   router.get("/{*page}", async (req, res) => {
     if (/\.\w{2,5}$/.test(req.path)) return void res.status(404).type("text/plain").send("Not found");
     const body = await tryDraw("/page-not-found");
-    send(res, body ? withContent(html, { body, styles: [], start: {} }) : html, 404);
+    send(res, body ? withContent(html(), { body, styles: [], start: {} }) : html(), 404);
   });
 
   return router;

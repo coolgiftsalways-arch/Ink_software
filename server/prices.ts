@@ -1,11 +1,17 @@
-/* What a plan costs and what is in it. The server and the website share it. */
-export const TRIAL_DAYS = 15;
+import { site } from "./site.ts";
+
+/* What a plan costs and what is in it. The server and the website share it.
+   The owner changes the prices and the free days in the admin panel. */
+export const trialDays = () => site.prices.trialDays;
 export const PLANS = {
-  month: { pricePaise: 499_00, months: 1, name: "monthly plan" },
-  year: { pricePaise: 4_990_00, months: 12, name: "yearly plan" }, // Two months free
+  month: { get pricePaise() { return site.prices.month; }, months: 1, name: "monthly plan" },
+  year: { get pricePaise() { return site.prices.year; }, months: 12, name: "yearly plan" },
 };
 export type PlanName = keyof typeof PLANS;
-export const PRICES = { month: PLANS.month.pricePaise, year: PLANS.year.pricePaise };
+export const PRICES = {
+  get month() { return site.prices.month; },
+  get year() { return site.prices.year; },
+};
 
 /* Only what really works today. The same in every plan. */
 export const FEATURES = [

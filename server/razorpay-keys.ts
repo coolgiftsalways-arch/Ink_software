@@ -14,16 +14,16 @@ import { asAdmin, hasPlans, type Database } from "./db.ts";
 export type Keys = Config["razorpay"];
 
 const derive = ({ appSecret }: Config, purpose: string) => createHmac("sha256", appSecret).update(`razorpay ${purpose}`).digest();
-const serverId = (config: Config) => derive(config, "server").toString("hex").slice(0, 16);
+export const serverId = (config: Config) => derive(config, "server").toString("hex").slice(0, 16);
 
-function lock(config: Config, secret: string) {
+export function lock(config: Config, secret: string) {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", derive(config, "box"), iv);
   const locked = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), locked]).toString("base64");
 }
 
-function unlock(config: Config, box: string) {
+export function unlock(config: Config, box: string) {
   const bytes = Buffer.from(box, "base64");
   const decipher = createDecipheriv("aes-256-gcm", derive(config, "box"), bytes.subarray(0, 12), { authTagLength: 16 });
   decipher.setAuthTag(bytes.subarray(12, 28));

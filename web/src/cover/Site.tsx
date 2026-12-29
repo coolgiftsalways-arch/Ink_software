@@ -1,14 +1,21 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { SiteNotice } from "../SiteNotice.tsx";
 import { COMPANY } from "../../../server/company.ts";
+import { site } from "../../../server/site.ts";
 import "@fontsource/anton/latin-400.css";
 import "@fontsource/barlow-condensed/latin-900-italic.css";
 import "@fontsource-variable/manrope";
 import "./cover.css";
 
-export const EMAIL = COMPANY.email;
-const WHATSAPP = COMPANY.whatsapp;
+
+const NAMES: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", linkedin: "LinkedIn", x: "X", threads: "Threads", pinterest: "Pinterest" };
+/* "Instagram", from https://www.instagram.com/… */
+const nameOf = (url: string) => {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  return NAMES[host.split(".")[0]!] ?? host;
+};
 
 /* Drawn by the CSS, so the HTML of these pages stays short for AI agents. */
 export const Icon = ({ name }: { name: "left" | "right" | "up" | "mail" | "chat" }) => <i className={`icon icon-${name}`} />;
@@ -16,10 +23,10 @@ export const Icon = ({ name }: { name: "left" | "right" | "up" | "mail" | "chat"
 function Contacts() {
   return (
     <>
-      <a className="front-round" href={WHATSAPP} target="_blank" rel="noreferrer" aria-label="WhatsApp">
+      <a className="front-round" href={COMPANY.whatsapp} target="_blank" rel="noreferrer" aria-label="WhatsApp">
         <Icon name="chat" />
       </a>
-      <a className="front-round" href={`mailto:${EMAIL}`} aria-label="Email">
+      <a className="front-round" href={`mailto:${COMPANY.email}`} aria-label="Email">
         <Icon name="mail" />
       </a>
     </>
@@ -28,6 +35,8 @@ function Contacts() {
 
 export function SiteTop() {
   return (
+    <>
+    <SiteNotice place="site" />
     <header className="front-top">
       <Link className="front-logo" to="/">
         INKCONVENTION<i>.</i>
@@ -40,6 +49,7 @@ export function SiteTop() {
         Join free <Icon name="up" />
       </Link>
     </header>
+    </>
   );
 }
 
@@ -55,12 +65,11 @@ export function SiteFooter() {
         <div>
           <h2>Office</h2>
           <address>
-            Plot C-66, G Block,{" "}<br />
-            Bandra Kurla Complex (BKC),{" "}<br />
-            Bandra East, Mumbai,{" "}<br />
-            Maharashtra 400051, India
+            {COMPANY.street},{" "}<br />
+            {COMPANY.city},{" "}<br />
+            {COMPANY.region} {COMPANY.postcode}, India
           </address>
-          <a className="foot-email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+          <a className="foot-email" href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
         </div>
         <nav aria-label="Pages">
           <h2>Links</h2>
@@ -77,6 +86,7 @@ export function SiteFooter() {
           <h2>Talk to us</h2>
           <p>A question about your page, a booking or your account? Send us a message.</p>
           <div className="foot-round"><Contacts /></div>
+          {site.contact.profiles.map((url) => <a key={url} className="foot-profile" href={url} target="_blank" rel="noreferrer">{nameOf(url)}</a>)}
         </div>
       </div>
       <div className="foot-end">

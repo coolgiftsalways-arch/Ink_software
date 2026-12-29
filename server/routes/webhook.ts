@@ -14,13 +14,13 @@ const START = /^start[.!]?$/i;
    START. Nothing else from the message is saved. */
 export function webhookRoutes(db: Database, config: Config) {
   const router = Router();
-  const secret = config.interakt.webhookSecret;
 
   router.post(
     "/interakt",
     limiter(6000, 15),
     express.raw({ type: () => true, limit: "200kb" }),
     async (req, res) => {
+      const secret = config.interakt.webhookSecret;
       if (!secret) throw new HttpError(404, "Not found.");
       const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       const expected = Buffer.from(

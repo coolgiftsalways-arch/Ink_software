@@ -1,4 +1,4 @@
-import { COMPANY, PROFILES } from "./company.ts";
+import { COMPANY, profiles } from "./company.ts";
 import { PLANS } from "./prices.ts";
 import type { publicPage } from "./portfolio.ts";
 import type { FoundArtists } from "./search.ts";
@@ -37,7 +37,7 @@ const organization = (site: string): Node => ({
     telephone: COMPANY.phone.replaceAll(" ", ""),
     areaServed: "IN",
   },
-  sameAs: PROFILES,
+  sameAs: profiles(),
 });
 
 const website = (site: string): Node => ({

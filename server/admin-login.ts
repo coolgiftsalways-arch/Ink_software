@@ -1,10 +1,10 @@
 /*
   The site owner's login: an email and password from the host's settings,
-  separate from every artist account. Nothing about it is in the database.
-  Changing the email or password there logs everybody out.
+  or from the admin panel, separate from every artist account. Changing the
+  email or password logs everybody else out.
 */
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { Router, type Request } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 
 import type { Config } from "./config.ts";
@@ -40,6 +40,21 @@ const form = z.object({
   password: z.string("Enter your password.").min(1, "Enter your password.").max(200),
 });
 
+/* Logs this browser in, with the login that counts now. */
+export function startAdmin(res: Response, config: Config) {
+  const until = String(Date.now() + HOURS * 3_600_000);
+  res.cookie(cookieName(config), `${until}.${sign(config, "admin-session", until)}`, {
+    ...cookieOptions(config),
+    maxAge: HOURS * 3_600_000,
+  });
+}
+
+/* Hashed first, so the time it takes says nothing about the password. */
+export function isAdminPassword(config: Config, email: string, password: string) {
+  const proof = (one: string, two: string) => sign(config, "admin-password", JSON.stringify([one, two]));
+  return hasAdminLogin(config) && same(proof(email, password), proof(config.admin.email, config.admin.password));
+}
+
 export function adminLoginRoutes(config: Config) {
   const router = Router();
 
@@ -48,17 +63,11 @@ export function adminLoginRoutes(config: Config) {
     if (!hasAdminLogin(config)) {
       throw new HttpError(503, `Not set up yet. Add ADMIN_EMAIL and ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters) to the host’s settings, then redeploy.`);
     }
-    // Hashed first, so the time it takes says nothing about the password.
-    const proof = (one: string, two: string) => sign(config, "admin-password", JSON.stringify([one, two]));
-    if (!same(proof(email, password), proof(config.admin.email, config.admin.password))) {
+    if (!isAdminPassword(config, email, password)) {
       console.warn("Admin: a login failed");
       throw new HttpError(401, "Wrong email or password.");
     }
-    const until = String(Date.now() + HOURS * 3_600_000);
-    res.cookie(cookieName(config), `${until}.${sign(config, "admin-session", until)}`, {
-      ...cookieOptions(config),
-      maxAge: HOURS * 3_600_000,
-    });
+    startAdmin(res, config);
     res.json({ ok: true });
   });
 

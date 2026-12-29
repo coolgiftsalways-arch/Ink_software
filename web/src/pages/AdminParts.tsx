@@ -3,6 +3,9 @@ import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode
 import { Link } from "react-router";
 import { ArrowUpRight, Check, CreditCard, Database, Images, MessageCircle, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 
+import { trialDays } from "../../../server/prices.ts";
+import type { Settings } from "../../../server/settings.ts";
+import type { Site } from "../../../server/site.ts";
 import { api, dateOf, rupees, type PlanName } from "../api.ts";
 import { photoUrl } from "../photo.ts";
 import { Button, Field, Notice } from "../ui.tsx";
@@ -18,6 +21,7 @@ export interface Artist {
   state: "trial" | "paid" | "over";
   until: string | null;
   isBlocked: boolean;
+  isListed: boolean; // Under "Find an artist"
   plan: PlanName | null; // What they paid last
   isAutomatic: boolean;
   remindedAt: string | null;
@@ -33,6 +37,9 @@ export interface AdminPage {
   reviews: { studioId: string; enquiryId: string; studioName: string; name: string; stars: number; text: string; isHidden: boolean; createdAt: string }[];
   keys: { keyId: string; isFromPanel: boolean } | null;
   prices: Record<PlanName, number>;
+  site: Site;
+  canChange: boolean;
+  connections: ReturnType<Settings["view"]>;
   perMonthPaise: Record<PlanName, number>;
   setup: {
     payments: "off" | "test" | "on";
@@ -45,7 +52,6 @@ export interface AdminPage {
 }
 
 const DAY_MS = 86_400_000;
-const TRIAL_DAYS = 15;
 const PLAN_DAYS = { month: 31, year: 366 };
 
 export type Faces = Map<string, string>; // The slug of an artist, and the address of a photo
@@ -74,7 +80,7 @@ export function TimeLeft({ artist: { until, state, plan, isAutomatic } }: { arti
   if (!until) return <p>Not started</p>;
   if (state === "over") return <p>Ended {dateOf(until)}</p>;
   const days = daysLeft({ until });
-  const share = Math.min(1, days / (state === "paid" ? PLAN_DAYS[plan ?? "month"] : TRIAL_DAYS));
+  const share = Math.min(1, days / (state === "paid" ? PLAN_DAYS[plan ?? "month"] : trialDays()));
   return (
     <div className="time-left" title={`Until ${dateOf(until)}`}>
       <i className={days <= 5 ? "is-short" : ""}><b style={{ width: `${share * 100}%` }} /></i>
@@ -168,7 +174,7 @@ export function PlanSplit({ page, onOpen }: { page: AdminPage; onOpen: (plan: Pl
   }));
   return (
     <section className="card plans" data-reveal>
-      <header><h2>Plans</h2><small>{rupees(page.prices.month)} a month or {rupees(page.prices.year)} a year, after {TRIAL_DAYS} free days</small></header>
+      <header><h2>Plans</h2><small>{rupees(page.prices.month)} a month or {rupees(page.prices.year)} a year, after {page.site.prices.trialDays} free days</small></header>
       <div className="plans-bar" aria-hidden="true">
         {plans.map(({ key, count }) => count > 0 && <i key={key} className={`plan-${key}`} style={{ flexGrow: count }} />)}
       </div>
@@ -284,11 +290,11 @@ const PHOTOS = {
 };
 
 export const setupItems = ({ payments, photos, otp, whatsapp, ai }: AdminPage["setup"]): SetupItem[] => [
-  { name: "Sign-up by OTP", icon: ShieldCheck, isReady: otp, text: otp ? "New artists can sign up." : "Nobody can sign up. Add the three MSG91 settings." },
+  { name: "Sign-up by OTP", icon: ShieldCheck, isReady: otp, text: otp ? "New artists can sign up." : "Nobody can sign up. Add the MSG91 keys below." },
   { name: "Payments", icon: CreditCard, isReady: payments === "on", text: PAYMENTS[payments] },
   { name: "Photo storage", icon: Images, isReady: photos === "on", text: PHOTOS[photos] },
-  { name: "WhatsApp messages", icon: MessageCircle, isReady: whatsapp, text: whatsapp ? "Interakt sends them by itself." : "Nothing is sent by itself. Add the Interakt settings." },
-  { name: "AI assistant", icon: Sparkles, isReady: ai, text: ai ? "Claude answers clients." : "It only gives fixed answers. Add ANTHROPIC_API_KEY." },
+  { name: "WhatsApp messages", icon: MessageCircle, isReady: whatsapp, text: whatsapp ? "Interakt sends them by itself." : "Nothing is sent by itself. Add the Interakt key below." },
+  { name: "AI assistant", icon: Sparkles, isReady: ai, text: ai ? "Claude answers clients." : "It only gives fixed answers. Add the Claude key below." },
 ];
 
 function Ring({ done, all }: { done: number; all: number }) {
@@ -331,7 +337,8 @@ const FREE_MB = 500;
 export function Setup({ setup }: { setup: AdminPage["setup"] }) {
   return (
     <div className="setup-grid">
-      {setupItems(setup).map(({ name, icon: Icon, isReady, text }) => (
+      {/* The others have a form of their own below. */}
+      {setupItems(setup).filter(({ name }) => ["Payments", "Photo storage"].includes(name)).map(({ name, icon: Icon, isReady, text }) => (
         <section className="card" key={name} data-reveal>
           <header>
             <i className={`chip chip--${isReady ? "mint" : "sand"}`} aria-hidden="true"><Icon size={21} /></i>

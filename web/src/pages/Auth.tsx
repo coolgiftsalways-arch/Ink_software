@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { ShieldCheck } from "lucide-react";
 
-import { api } from "../api.ts";
+import { PRICES, trialDays } from "../../../server/prices.ts";
+import { site } from "../../../server/site.ts";
+import { api, rupees } from "../api.ts";
 import { resendOtp, sendOtp, startWidget, verifyOtp } from "../msg91.ts";
 import { Button, Field, Logo, Notice, useReveal } from "../ui.tsx";
 
@@ -247,6 +249,14 @@ export function SignUp() {
       navigate("/enquiries", { replace: true });
     });
 
+  if (!site.signUp.isOpen) {
+    return (
+      <AuthPage title="Not open right now">
+        <p>{site.signUp.text || "New accounts aren’t open right now. Please try again later."}</p>
+        <p className="auth-links"><Link to="/login">I have an account</Link></p>
+      </AuthPage>
+    );
+  }
   if (hasAccount) {
     return (
       <AuthPage title="You already have an account">
@@ -260,7 +270,7 @@ export function SignUp() {
   }
   return (
     <AuthPage title={ticket ? "Your studio" : "Create your account"}>
-      <p>Free for 15 days, without a card. After that, ₹499 a month or ₹4,990 a year.</p>
+      <p>Free for {trialDays()} {trialDays() === 1 ? "day" : "days"}, without a card. After that, {rupees(PRICES.month)} a month or {rupees(PRICES.year)} a year.</p>
       {ticket ? (
         <form className="form" onSubmit={onSubmit(signUp)}>
           <Field
