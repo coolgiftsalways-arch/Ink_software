@@ -5,7 +5,8 @@ import { api, ApiError, timeAgo } from "../api.ts";
 import { photoUrl } from "../photo.ts";
 import { forgetRoom, savedRooms } from "../room/saved.ts";
 import { lastWords, type LastPost } from "../room/types.ts";
-import { LoadingRows, Logo, Notice } from "../ui.tsx";
+import { SitePage } from "../cover/Site.tsx";
+import { LoadingRows, Notice } from "../ui.tsx";
 
 const REFRESH_MS = 10_000;
 
@@ -49,7 +50,6 @@ export default function MyChats() {
   }, []);
 
   useEffect(() => {
-    document.title = "My chats | Ink Studio";
     const run = () => {
       if (document.visibilityState === "visible") void load();
     };
@@ -76,9 +76,8 @@ export default function MyChats() {
 
   const isRepeated = (chat: Chat) => chats!.filter(({ slug }) => slug === chat.slug).length > 1;
   return (
-    <main className="my-chats">
-      <Logo />
-      <h1>My chats</h1>
+    <SitePage title="My chats" intro="Your chats with tattoo artists, all in one place. No login needed.">
+    <div className="my-chats">
       <Notice>{error}</Notice>
       {!chats && <LoadingRows faces />}
       {chats?.length === 0 && !error && (
@@ -117,6 +116,7 @@ export default function MyChats() {
           <button type="button" className="link" onClick={() => void forgetAll()}>Remove my chats from this phone</button>
         </footer>
       )}
-    </main>
+    </div>
+    </SitePage>
   );
 }

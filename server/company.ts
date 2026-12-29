@@ -15,3 +15,6 @@ export const COMPANY = {
 };
 
 export const profiles = () => [COMPANY.whatsapp, ...site.contact.profiles].filter(Boolean);
+
+// In the browser tab and in Google
+export const HOME_TITLE = "Ink Convention | Website and booking software for tattoo artists";

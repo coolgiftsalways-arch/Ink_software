@@ -91,6 +91,15 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
     }),
   );
 
+  // One address for everybody: a login on www doesn't count on the other one.
+  // The API stays, so messages from Razorpay and Interakt always arrive.
+  const { protocol, host, hostname } = new URL(config.siteUrl);
+  app.use((req, res, next) => {
+    const isPage = (req.method === "GET" || req.method === "HEAD") && !/^\/api(\/|$)/i.test(req.path);
+    if (!isPage || req.hostname !== `www.${hostname}`) return next();
+    res.redirect(301, `${protocol}//${host}${req.originalUrl}`);
+  });
+
   const api = express.Router();
   if (config.isDev) api.use(allowExpo);
   api.use((_req, res, next) => {

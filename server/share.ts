@@ -1,3 +1,4 @@
+import { HOME_TITLE } from "./company.ts";
 import type { publicPage } from "./portfolio.ts";
 import { trialDays } from "./prices.ts";
 
@@ -16,7 +17,7 @@ const withTags = (html: string, title: string, tags: string[]) =>
 /* The pages Google may show, unlike the ones behind the login. */
 export const SITE_PAGES: Record<string, { title: string; text: string }> = {
   "/": {
-    title: "Ink Convention",
+    title: HOME_TITLE,
     text: "Your own page, requests, bookings and designs on your client’s skin. For tattoo artists.",
   },
   "/about": {

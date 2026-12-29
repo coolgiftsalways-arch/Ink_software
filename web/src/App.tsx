@@ -10,7 +10,6 @@ import Calendar from "./pages/Calendar.tsx";
 import Clients, { ClientPage, ConsentPage } from "./pages/Clients.tsx";
 import Enquiries, { EnquiryPanel, PickEnquiry } from "./pages/Enquiries.tsx";
 import Inbox from "./pages/Inbox.tsx";
-import MyChats from "./pages/MyChats.tsx";
 import MyPage from "./pages/MyPage.tsx";
 import { showPhone } from "./pages/Account.tsx";
 import { daysLeft, planText } from "./pages/Plan.tsx";
@@ -28,6 +27,8 @@ import { Button, Loading, Notice } from "./ui.tsx";
 // Their photos and fonts only load on these pages.
 const Cover = lazy(() => import("./cover/Cover.tsx"));
 const FindArtist = lazy(() => import("./cover/FindArtist.tsx"));
+const MyChats = lazy(() => import("./pages/MyChats.tsx"));
+const NotFound = lazy(() => import("./cover/NotFound.tsx"));
 const Example = lazy(() => import("./pages/Example.tsx"));
 const Contact = lazy(() => import("./cover/Contact.tsx"));
 const About = lazy(() => import("./cover/About.tsx"));
@@ -199,15 +200,6 @@ function StudioApp() {
   );
 }
 
-function NotFound() {
-  return (
-    <div className="message">
-      <h1>Page not found</h1>
-      <Link to="/">Go to the start</Link>
-    </div>
-  );
-}
-
 export default function App() {
   return (
     <Routes>
@@ -221,10 +213,11 @@ export default function App() {
         <Route path="/admin/*" element={<Admin />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/refund-policy" element={<Refunds />} />
+        <Route path="/my-chats" element={<MyChats />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
       <Route path="/book/:slug/:page?" element={<Booking />} />
       <Route path="/example" element={<Suspense fallback={<Loading />}><Example /></Suspense>} />
-      <Route path="/my-chats" element={<MyChats />} />
       <Route path="/room/:token" element={<ClientRoom />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<SignUp />} />
@@ -247,7 +240,6 @@ export default function App() {
         <Route path="/billing/:part?" element={<Billing />} />
         <Route path="/settings/:part?" element={<Settings />} />
       </Route>
-      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

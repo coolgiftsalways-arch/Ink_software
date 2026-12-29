@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import http from "node:http";
 import fs from "node:fs";
 import { after, before, test } from "node:test";
 
@@ -40,6 +41,21 @@ test("robots.txt names the sitemap, and the sitemap has the pages and listed art
   for (const page of Object.keys(SITE_PAGES)) assert.ok(text.includes(`<loc>https://ink.test${page}</loc>`), page);
   assert.ok(text.includes(`/book/${slug}<`));
   assert.ok(!text.includes("no-photos-yet"));
+});
+
+test("www sends pages to the main address, but the API still answers", async () => {
+  const ask = (path: string, method = "GET") =>
+    new Promise<{ status?: number; to?: string }>((resolve, reject) => {
+      const request = http.request(`${site}${path}`, { method, headers: { Host: "www.ink.test" } }, (response) => {
+        response.resume();
+        resolve({ status: response.statusCode, to: response.headers.location });
+      });
+      request.on("error", reject).end();
+    });
+  assert.deepEqual(await ask("/artists?city=Pune"), { status: 301, to: "https://ink.test/artists?city=Pune" });
+  assert.deepEqual(await ask("//evil.test"), { status: 301, to: "https://ink.test//evil.test" });
+  assert.equal((await ask("/api/health")).status, 200);
+  assert.equal((await ask("/api/webhooks/razorpay", "POST")).to, undefined);
 });
 
 test("llms.txt is plain text with a title, a summary and links", async () => {

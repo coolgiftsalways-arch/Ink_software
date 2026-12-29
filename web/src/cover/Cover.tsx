@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router";
 
+import { HOME_TITLE } from "../../../server/company.ts";
 import { site } from "../../../server/site.ts";
 import { Icon, SiteFooter, SiteTop } from "./Site.tsx";
 import Tour from "./Tour.tsx";
@@ -24,7 +25,7 @@ export default function Cover() {
   }, [shown]);
 
   useEffect(() => {
-    document.title = "Ink Convention";
+    document.title = HOME_TITLE;
   }, []);
 
   return (

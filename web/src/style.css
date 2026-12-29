@@ -660,9 +660,17 @@ textarea.input { resize: vertical; }
 
 /* ---------- The artist's public page ---------- */
 
-.example-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; padding: 10px 16px; background: var(--glow); color: var(--black); }
+/* Stays at the top, and the menu of the page below it. */
+.example-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 18px; height: 64px; padding: 0 16px; background: var(--glow); color: var(--black); line-height: 1.3; }
 .example-bar strong { margin-right: 8px; }
-.example-bar a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; background: var(--black); border-radius: 9px; color: #fff; font-weight: 700; text-decoration: none; }
+.example-bar a { display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 16px; background: var(--black); border-radius: 9px; color: #fff; font-weight: 700; text-decoration: none; }
+.example-bar ~ * .aw-nav.aw-nav { top: 64px; }
+.example-bar ~ * .aw-block.aw-block { padding-top: 150px; }
+@media (max-width: 700px) {
+  .example-bar { justify-content: space-between; font-size: 14px; }
+  .example-bar span { display: none; }
+  .example-bar strong { display: block; }
+}
 .artist { --side: max(8px, calc((100vw - 1128px) / 2)); min-height: 100dvh; padding: 8px var(--side) 96px; background: var(--paper); }
 .artist h2 { font-size: 21px; }
 /* On a phone everything is one column: the facts come right after the top. */
@@ -1146,7 +1154,7 @@ textarea.input { resize: vertical; }
 
 /* ---------- The client's chats ---------- */
 
-.my-chats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 640px; margin: 0 auto; padding: 22px 14px 40px; }
+.my-chats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; max-width: 640px; }
 .my-chats .card p { margin-top: 6px; color: var(--muted); }
 .my-chats ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
 .my-chats li a { display: flex; align-items: center; gap: 13px; padding: 13px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; }

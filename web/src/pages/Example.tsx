@@ -49,7 +49,7 @@ export default function Example() {
   return (
     <>
       <aside className="example-bar">
-        <p><strong>Example page</strong> Not a real artist. Yours has your own work, prices and link.</p>
+        <p><strong>Example page</strong> Not a real artist.<span> Yours has your own work, prices and link.</span></p>
         <Link to="/signup">Make my page</Link>
       </aside>
       <Booking example={EXAMPLE} />

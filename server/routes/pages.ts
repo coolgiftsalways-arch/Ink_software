@@ -136,7 +136,7 @@ export function pageRoutes(
   router.get("/{*page}", async (req, res) => {
     if (/\.\w{2,5}$/.test(req.path)) return void res.status(404).type("text/plain").send("Not found");
     const body = await tryDraw("/page-not-found");
-    send(res, body ? withContent(html(), { body, styles: [], start: {} }) : html(), 404);
+    send(res, body ? withContent(html(), { body, styles: stylesOf("src/cover/NotFound.tsx"), start: {} }) : html(), 404);
   });
 
   return router;
