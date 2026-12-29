@@ -27,7 +27,15 @@ const EXAMPLE: Artist = {
   awards: [],
   slots: { hero: null, profile: null, contact: null, logo: null },
   styleImages: {},
-  questions: [{ question: "Do I pay a deposit?", answer: "Here the chat gives the answer you wrote yourself." }],
+  // As many as an artist can add. They show what clients want to know.
+  questions: [
+    { question: "Do I pay a deposit?", answer: "Yes, a small one by UPI to hold your date. It comes off the price of your tattoo." },
+    { question: "Does it hurt?", answer: "A little. Most people say it feels like scratching. Ribs, feet, hands and spine are more sensitive, and we can take breaks whenever you want." },
+    { question: "Are the needles new and sterile?", answer: "Always. I open new, sterile needles in front of you, wear fresh gloves and clean everything between clients." },
+    { question: "When is it healed?", answer: "The skin usually needs 2 to 4 weeks. Keep it clean, don’t scratch it, and avoid swimming and strong sun until then. I send you the aftercare steps." },
+    { question: "Is a touch-up included?", answer: "Yes, one small touch-up is free in the first 3 months, once the tattoo has healed." },
+    { question: "Do you do cover-ups?", answer: "Often, yes. It depends on the size and colour of the old tattoo. Add a photo of it to your request, and I tell you what is possible." },
+  ],
   photos: [
     photo("mandala", "Mandala on the palm", "Mandala"),
     photo("butterfly", "Butterfly, dotwork wings", "Dotwork"),

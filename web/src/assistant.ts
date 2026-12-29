@@ -54,8 +54,8 @@ export function answers(artist: AssistantArtist): Answer[] {
   const years = startedYear ? new Date().getFullYear() - startedYear : 0;
   // The first sentences of the introduction, short enough to listen to.
   const intro = artist.bio.replace(/\s+/g, " ").match(/^.{1,220}?[.!?](?= |$)/)?.[0] ?? "";
-  return [
-    ...artist.questions,
+  const own = new Set(artist.questions.map(({ question }) => simplify(question)));
+  const ours: Answer[] = [
     {
       question: "How much does it cost?",
       words: /\b(price|prices|cost|costs|charge|charges|expensive|cheap|rate|rates|budget|how much|kitna|kitne|paisa|paise)\b/,
@@ -153,6 +153,8 @@ export function answers(artist: AssistantArtist): Answer[] {
       answer: `I’m an automatic assistant. ${name} is a real person and answers your request personally.`,
     },
   ];
+  // Never the same question twice: the artist’s own answer counts.
+  return [...artist.questions, ...ours.filter(({ question }) => !own.has(simplify(question)))];
 }
 
 // If a sentence fits several answers, the more specific one wins.

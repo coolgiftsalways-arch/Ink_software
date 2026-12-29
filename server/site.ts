@@ -16,7 +16,7 @@ export const DEFAULT_SITE = {
   notice: { text: "", link: "", where: "both" as "site" | "artists" | "both" },
   home: {
     words: "Tattoo / Art / Culture / Music",
-    about: "Everything a tattoo artist needs in one place: your own page, requests, bookings, and designs shown on your client’s skin.",
+    about: "One link for your Instagram bio. Clients send their idea, size and budget, see the design on their own skin, and book.",
   },
   signUp: { isOpen: true, text: "" },
   looks: { hidden: [] as string[] }, // Themes that can't be chosen any more

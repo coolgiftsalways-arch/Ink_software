@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { ArrowUpRight, Camera, Clock, Mail, MapPin, Menu, Phone, X } from "lucide-react";
 
-import type { Photo } from "../../api.ts";
+import { rupees, type Photo } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
 import "./Theme02.css";
 
@@ -31,26 +31,51 @@ interface Props {
   address: string;
   instagram: string;
   hours: string;
+  startingPricePaise: number | null;
   onPage: (page: string) => void;
   onBook: () => void;
   onPhoto: (photo: Photo) => void;
 }
 
-/* Awwads Wing. A cream and maroon single page: Home, My work, About,
-   Awards, Contact. Only the text and the pictures come from the artist. */
+/* The parts of a block rise as it comes into view. */
+function riseBlocks() {
+  gsap.utils.toArray<HTMLElement>(".aw-block").forEach((block) => {
+    gsap.from(block.querySelectorAll(".aw-kicker, h2, .aw-bio, .aw-years, .aw-details li, .aw-awards li, .aw-tile"), {
+      y: 36,
+      opacity: 0,
+      duration: 0.9,
+      stagger: 0.08,
+      ease: "power3.out",
+      scrollTrigger: { trigger: block, start: "top 80%", once: true },
+    });
+  });
+}
+
+/* Runs the animations inside `root`. Off for people who ask their device for less motion. */
+function useMotion(root: RefObject<HTMLDivElement | null>, animate: (el: HTMLDivElement) => void) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const ctx = gsap.context(() => animate(el), el);
+    return () => ctx.revert();
+  }, []);
+}
+
+/* Awwads Wing. A cream and maroon single page: Home, My work, the request form
+   (pages/Booking.tsx), then About, Awards and Contact (AwwadsWingMore). Only the
+   text and the pictures come from the artist. */
 export default function AwwadsWing(props: Props) {
-  const { slug, name, city, bio, photos, years, heroTitle, heroText, heroImageId, logoId, aboutPhotoId, contactImageId, styles, awards, contactPhone, contactEmail, address, instagram, hours, onBook, onPhoto, onPage } = props;
+  const { slug, name, city, photos, heroTitle, heroText, heroImageId, logoId, styles, awards, startingPricePaise, onBook, onPhoto, onPage } = props;
   const root = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const work = photos.slice(0, 6);
-  const aboutPhoto = aboutPhotoId ?? photos[1]?.id ?? photos[0]?.id ?? null;
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
-  const shownAwards = awards.filter((award) => award.title.trim() !== "");
+  const hasAwards = awards.some((award) => award.title.trim() !== "");
   const sections = [
     { id: "home", label: "Home" },
     ...(work.length > 0 ? [{ id: "work", label: "My work" }] : []),
     { id: "about", label: "About" },
-    ...(shownAwards.length > 0 ? [{ id: "awards", label: "Awards" }] : []),
+    ...(hasAwards ? [{ id: "awards", label: "Awards" }] : []),
     { id: "contact", label: "Contact" },
   ];
 
@@ -66,36 +91,20 @@ export default function AwwadsWing(props: Props) {
     gsap.to(window, { duration: reduce ? 0 : 1, scrollTo: { y: target }, ease: "power2.inOut" });
   }
 
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return undefined;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ctx = gsap.context(() => {
-      if (reduce) return;
-      gsap.from(".aw-hero-copy > *", { y: 28, opacity: 0, duration: 1, stagger: 0.12, ease: "power3.out" });
-      gsap.fromTo(".aw-hero-img", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.6, ease: "power4.inOut" });
-      gsap.to(".aw-hero-img", {
-        yPercent: 10,
-        ease: "none",
-        scrollTrigger: { trigger: ".aw-hero", start: "top top", end: "bottom top", scrub: true },
-      });
-      gsap.utils.toArray<HTMLElement>(".aw-block").forEach((block) => {
-        gsap.from(block.querySelectorAll(".aw-kicker, h2, .aw-bio, .aw-years, .aw-details li, .aw-awards li, .aw-tile"), {
-          y: 36,
-          opacity: 0,
-          duration: 0.9,
-          stagger: 0.08,
-          ease: "power3.out",
-          scrollTrigger: { trigger: block, start: "top 80%", once: true },
-        });
-      });
-      ScrollTrigger.create({
-        start: 40,
-        onToggle: (self) => el.querySelector(".aw-nav")?.classList.toggle("is-scrolled", self.isActive),
-      });
-    }, el);
-    return () => ctx.revert();
-  }, []);
+  useMotion(root, (el) => {
+    gsap.from(".aw-hero-copy > *", { y: 28, opacity: 0, duration: 1, stagger: 0.12, ease: "power3.out" });
+    gsap.fromTo(".aw-hero-img", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.6, ease: "power4.inOut" });
+    gsap.to(".aw-hero-img", {
+      yPercent: 10,
+      ease: "none",
+      scrollTrigger: { trigger: ".aw-hero", start: "top top", end: "bottom top", scrub: true },
+    });
+    riseBlocks();
+    ScrollTrigger.create({
+      start: 40,
+      onToggle: (self) => el.querySelector(".aw-nav")?.classList.toggle("is-scrolled", self.isActive),
+    });
+  });
 
   return (
     <div className="aw" ref={root}>
@@ -121,6 +130,7 @@ export default function AwwadsWing(props: Props) {
           {city && <p className="aw-kicker">{city}</p>}
           <h1>{heroTitle.trim() || name}</h1>
           {styles.length > 0 && <p className="aw-styles">{styles.join(" · ")}</p>}
+          {startingPricePaise && <p className="aw-price">Tattoos from <strong>{rupees(startingPricePaise)}</strong></p>}
           {heroText.trim() && <p className="aw-lead">{heroText}</p>}
           <div className="aw-actions">
             <button type="button" className="aw-btn" onClick={onBook}>Book a session</button>
@@ -151,6 +161,20 @@ export default function AwwadsWing(props: Props) {
         </section>
       )}
 
+    </div>
+  );
+}
+
+/* What comes below the request form. */
+export function AwwadsWingMore(props: Props) {
+  const { slug, name, city, bio, photos, years, aboutPhotoId, contactImageId, awards, contactPhone, contactEmail, address, instagram, hours, onBook } = props;
+  const root = useRef<HTMLDivElement>(null);
+  const aboutPhoto = aboutPhotoId ?? photos[1]?.id ?? photos[0]?.id ?? null;
+  const shownAwards = awards.filter((award) => award.title.trim() !== "");
+  useMotion(root, riseBlocks);
+
+  return (
+    <div className="aw aw--more" ref={root}>
       <section className="aw-block aw-about" id="sec-about">
         {aboutPhoto && <img className="aw-portrait" src={photoUrl(slug, aboutPhoto, "large")} alt={name} />}
         <div>

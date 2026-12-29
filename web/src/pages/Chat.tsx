@@ -25,6 +25,7 @@ export function Chat({
   artist,
   canRequest,
   isQuiet,
+  atForm,
   raised,
   readForm,
   onPlan,
@@ -36,6 +37,7 @@ export function Chat({
   artist: AssistantArtist & { slug: string; ai: boolean };
   canRequest: boolean;
   isQuiet: boolean; // Next to the form, where the invitation would cover it
+  atForm: boolean; // On a phone the button becomes a tab at the edge, beside the fields
   raised: boolean; // Makes room for the bar at the bottom of a phone
   readForm: () => Partial<Plan>; // What the client already filled in
   onPlan: (plan: Partial<Plan>, changed: (keyof Plan)[]) => void;
@@ -198,7 +200,7 @@ export function Chat({
       <button
         ref={opener}
         type="button"
-        className={`chat-open ${raised ? "chat-open--raised" : ""}`}
+        className={`chat-open ${raised ? "chat-open--raised" : ""} ${atForm ? "chat-open--tab" : ""}`}
         aria-label="Ask a question"
         aria-expanded={open}
         title="Ask a question"

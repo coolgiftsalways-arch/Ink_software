@@ -120,7 +120,7 @@ export default function Tour() {
         <div className="tour-in tour-client">
           <div>
             <h2 id="tour-client">Looking for a tattoo?</h2>
-            <p>Search by city and style, ask the artist and see the design on your skin first. Free, and no login.</p>
+            <p>Search by city, look at real work, ask the artist and see the design on your skin first. Free, and no login.</p>
           </div>
           <Link className="tour-button" to="/artists">Find an artist <Icon name="right" /></Link>
         </div>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findDay, findOption, isYes, PLAN, planSteps, reply, type Plan } from "../web/src/assistant.ts";
+import { answers, findDay, findOption, isYes, PLAN, planSteps, reply, type Plan } from "../web/src/assistant.ts";
 import { BUDGETS, PLACES, SIZES } from "../web/src/options.ts";
 
 const artist = {
@@ -148,4 +148,10 @@ test("only free sentences go to the real AI", () => {
   }
   assert.equal(ask("can I bring a friend", { idea: "Mandala" }).ai, true);
   assert.ok(!ask("wrist", { idea: "Mandala" }).ai);
+});
+
+test("the artist's own answer replaces ours to the same question", () => {
+  const own = { ...artist, questions: [{ question: "Does it hurt?", answer: "Ask me on the day." }] };
+  const same = answers(own).filter(({ question }) => question === "Does it hurt?");
+  assert.deepEqual(same.map(({ answer }) => answer), ["Ask me on the day."]);
 });

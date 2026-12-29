@@ -52,6 +52,7 @@ export default function Cover() {
               <span aria-hidden="true" className="front-cut" style={{ backgroundImage: `url("${photos[2]}")` }}>CONVENTION</span>
             </h1>
             <p className="front-words">{site.home.words.split("/").map((word, index) => <Fragment key={index}>{index > 0 && <> <i>/</i> </>}{word.trim()}</Fragment>)}</p>
+            <h2 className="front-promise">Your Instagram gets the likes. <span>This link gets the bookings.</span></h2>
             <p className="front-about">{site.home.about}</p>
             <nav className="front-actions" aria-label="Start here">
               <Link className="is-dark" to="/signup">Join free as an artist <Icon name="right" /></Link>

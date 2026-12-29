@@ -7,7 +7,7 @@ import { ArrowUpRight, Camera, Clock, IndianRupee, Mail, MapPin, Phone, Sparkles
 import type { Part } from "../themes/look.ts";
 import { lookOf, themeStyle } from "../themes.ts";
 import ModernStudio from "../themes/Theme05_ModernStudio/Theme05.tsx";
-import AwwadsWing from "../themes/Theme02_AwwadsWing/Theme02.tsx";
+import AwwadsWing, { AwwadsWingMore } from "../themes/Theme02_AwwadsWing/Theme02.tsx";
 import DarkLuxury from "../themes/Theme01_DarkLuxury/Theme01.tsx";
 
 import { ARTIST_PAGES } from "../../../server/artist-pages.ts";
@@ -117,8 +117,8 @@ export default function Booking({ example }: { example?: Artist }) {
       .catch((loadError: ApiError) => setMissing(loadError.message));
   }, [path, drawn, example]);
 
-  // The button at the bottom of a phone is only there between the top, which
-  // has the same button, and the form.
+  // The button at the bottom of a phone is hidden at the top, which has the
+  // same button, and at the form.
   useEffect(() => {
     if (!artist || !hero.current || !request.current) return undefined;
     const visible = new Set<Element>();
@@ -390,10 +390,38 @@ export default function Booking({ example }: { example?: Artist }) {
     />
   );
 
-  const Home = look.id === "dark-luxury" ? DarkLuxury : AwwadsWing;
   const heroPhoto = artist.slots.hero ?? photos[0]?.id;
   const facePhoto = artist.profilePhotoId ?? photos[0]?.id;
   const formPhoto = artist.slots.contact ?? photos[0]?.id;
+
+  const homeProps = {
+    slug: artist.slug,
+    name,
+    city,
+    bio: bio || `${name} is a tattoo artist in ${city}. Ask for a consultation to talk about your idea.`,
+    photos,
+    reviews: artist.reviews.total,
+    years,
+    heroTitle: artist.heroTitle,
+    heroText: artist.heroText,
+    heroImageId: artist.slots.hero,
+    logoId: artist.slots.logo,
+    aboutPhotoId: artist.slots.profile,
+    contactImageId: artist.slots.contact,
+    styles: artist.styles,
+    awards: artist.awards,
+    contactPhone: artist.contactPhone,
+    contactEmail: artist.contactEmail,
+    address,
+    instagram: artist.instagram,
+    hours,
+    onPage: openPage,
+    onBook: goToForm,
+    onPhoto: (photo: Photo) => { setStyle(""); setOpen(photos.indexOf(photo)); },
+    startingPricePaise,
+  };
+  // This look has the request form right after the work, and the rest below it.
+  const formFirst = look.id === "awwads-wing" && show("home");
 
   return (
     <div className="artist" data-look={look.id} data-page={current} ref={scope} style={themeStyle(look)}>
@@ -410,31 +438,7 @@ export default function Booking({ example }: { example?: Artist }) {
               onStyle={(item) => { setStyle(item); openPage("work"); }}
               onPhoto={(photo) => { setStyle(""); setOpen(photos.indexOf(photo)); }}
             />
-          ) : <Home
-            slug={artist.slug}
-            name={name}
-            city={city}
-            bio={bio || `${name} is a tattoo artist in ${city}. Ask for a consultation to talk about your idea.`}
-            photos={photos}
-            reviews={artist.reviews.total}
-            years={years}
-            heroTitle={artist.heroTitle}
-            heroText={artist.heroText}
-            heroImageId={artist.slots.hero}
-            logoId={artist.slots.logo}
-            aboutPhotoId={artist.slots.profile}
-            contactImageId={artist.slots.contact}
-            styles={artist.styles}
-            awards={artist.awards}
-            contactPhone={artist.contactPhone}
-            contactEmail={artist.contactEmail}
-            address={address}
-            instagram={artist.instagram}
-            hours={hours}
-            onPage={openPage}
-            onBook={goToForm}
-            onPhoto={(photo) => { setStyle(""); setOpen(photos.indexOf(photo)); }}
-          />}
+          ) : look.id === "dark-luxury" ? <DarkLuxury {...homeProps} /> : <AwwadsWing {...homeProps} />}
           {(room || rooms > 0) && (
             <p className="home-rooms">
               {room && <Link className="button button--light" to={`/room/${room}`}>My Design Room</Link>}
@@ -517,7 +521,7 @@ export default function Booking({ example }: { example?: Artist }) {
           </div>
         </div>
       )}
-      {onePage && show("home") && sections}
+      {onePage && show("home") && !formFirst && sections}
         <div className="profile" hidden={show("services") || (show("home") && !onePage)}>
         <div className="profile-main">
           <section className="card about about-split" id="about" data-slide hidden={!show("about")}>
@@ -704,9 +708,10 @@ export default function Booking({ example }: { example?: Artist }) {
         )}
       </div>
 
-      {!(onePage && show("home")) && sections}
+      {formFirst && <AwwadsWingMore {...homeProps} />}
+      {(formFirst || !(onePage && show("home"))) && sections}
 
-      <Chat ref={chat} artist={artist} canRequest={!sent} isQuiet={atForm || sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} room={room} />
+      <Chat ref={chat} artist={artist} canRequest={!sent} isQuiet={atForm || sent} atForm={atForm && !sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} room={room} />
 
       {buttonNeeded && !sent && (
         <div className="sticky-cta">

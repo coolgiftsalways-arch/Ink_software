@@ -134,6 +134,8 @@
   text-transform: uppercase;
 }
 .front-words i { margin: 0 0.4em; }
+.front-promise { max-width: 24ch; margin-top: 12px; font-size: clamp(21px, 2vw, 27px); font-weight: 800; line-height: 1.2; }
+.front-promise span { display: inline-block; }
 .front-about { max-width: 46ch; margin-top: 12px; color: #3f4246; font-size: 16px; }
 .front-actions { display: grid; gap: 10px; margin-top: 20px; }
 .front-actions a {
@@ -189,6 +191,7 @@
 /* A low laptop window: everything still fits without scrolling. */
 @media (min-width: 900px) and (max-height: 740px) {
   .front-words { margin-top: 8px; }
+  .front-promise { max-width: none; margin-top: 6px; font-size: 19px; }
   .front-about { margin-top: 6px; }
   .front-actions { gap: 8px; margin-top: 14px; }
   .front-actions a { min-height: 46px; }

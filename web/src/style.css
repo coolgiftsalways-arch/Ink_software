@@ -771,6 +771,11 @@ textarea.input { resize: vertical; }
 }
 .chat-open:hover { scale: 1.07; }
 .chat-open--raised { bottom: calc(86px + env(safe-area-inset-bottom)); }
+/* Beside the request form on a phone: as narrow as the space next to the fields. */
+@media (max-width: 899px) {
+  .chat-open--tab { right: 0; width: 26px; height: 60px; border-right: 0; border-radius: 14px 0 0 14px; }
+  .chat-open--tab svg { width: 18px; height: 18px; }
+}
 .card.chat {
   position: fixed;
   inset: auto 8px calc(8px + env(safe-area-inset-bottom));
