@@ -13,7 +13,7 @@ import type { Artist } from "./Booking.tsx";
 // The number of photos that fills whole rows
 const COUNT: Partial<Record<Look["photos"], number>> = { dense: 5, slant: 4, scrolls: 4, arches: 4, strip: 8 };
 
-const STEPS = [
+export const STEPS = [
   ["Tell me your idea", "Fill in the short form, or let the chat ask you the questions."],
   ["Get a price and a date", "I read your request and reply to you on WhatsApp."],
   ["See it on you first", "Add a photo of the spot, and we look at the design on your own skin."],

@@ -6,6 +6,7 @@ import { ArrowUpRight, Camera, Clock, IndianRupee, Mail, MapPin, Phone, Sparkles
 
 import type { Part } from "../themes/look.ts";
 import { lookOf, themeStyle } from "../themes.ts";
+import ModernStudio from "../themes/Theme05_ModernStudio/Theme05.tsx";
 import AwwadsWing from "../themes/Theme02_AwwadsWing/Theme02.tsx";
 import DarkLuxury from "../themes/Theme01_DarkLuxury/Theme01.tsx";
 
@@ -363,7 +364,7 @@ export default function Booking({ example }: { example?: Artist }) {
     home: onePage ? ["styles", "steps", "reviews", "questions"] : undefined,
     about: ["numbers", "steps", "ask"], services: ["styles", "steps", "questions", "ask"],
   };
-  const sections = show("home", "about", "services") && (
+  const sections = show("home", "about", "services") && !(look.isWhole && show("home")) && (
     <SiteSections
       artist={artist}
       look={look}
@@ -387,7 +388,17 @@ export default function Booking({ example }: { example?: Artist }) {
       {onePage && show("home") && (
         <>
           <div className="home-top" ref={hero} aria-hidden="true" />
-          <Home
+          {look.id === "modern-studio" ? (
+            <ModernStudio
+              artist={artist}
+              years={years}
+              map={map}
+              onPage={openPage}
+              onBook={goToForm}
+              onStyle={(item) => { setStyle(item); openPage("work"); }}
+              onPhoto={(photo) => { setStyle(""); setOpen(photos.indexOf(photo)); }}
+            />
+          ) : <Home
             slug={artist.slug}
             name={name}
             city={city}
@@ -411,7 +422,7 @@ export default function Booking({ example }: { example?: Artist }) {
             onPage={openPage}
             onBook={goToForm}
             onPhoto={(photo) => { setStyle(""); setOpen(photos.indexOf(photo)); }}
-          />
+          />}
           {(room || rooms > 0) && (
             <p className="home-rooms">
               {room && <Link className="button button--light" to={`/room/${room}`}>My Design Room</Link>}

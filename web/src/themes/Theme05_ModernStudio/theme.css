@@ -1,4 +1,4 @@
-/* 05 Modern Studio: dark blue, the photo comes out of the shadow. */
+/* 05 Modern Studio: dark blue, the photo comes out of the shadow. Its home page is in Theme05.tsx and Theme05.css; this is the rest. */
 
 .artist[data-look="modern-studio"] {
   --t-font: "Manrope Variable", system-ui, sans-serif;
@@ -17,14 +17,4 @@
   --wide: 0.62;
 }
 .artist[data-look="modern-studio"] :is(.web-steps li, .web-visit > div) { padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
-
-/* The top */
-.artist[data-look="modern-studio"] .look-cover-back { background: radial-gradient(ellipse 55% 75% at 74% 45%, #22404d, transparent); }
-.artist[data-look="modern-studio"] .look-cover-photos { width: 58%; }
-.artist[data-look="modern-studio"] .look-cover-photo { inset: 0; }
-.artist[data-look="modern-studio"] .look-cover-photo img { filter: grayscale(0.55) contrast(1.1) brightness(0.72); }
-
-@media (max-width: 900px) {
-  .artist[data-look="modern-studio"] .look-cover[data-photos="0"] { height: 12px; }
-  .artist[data-look="modern-studio"] .look-cover-photos { width: 100%; }
-}
+.artist[data-look="modern-studio"][data-page="home"] .booking { padding-top: 40px; }

@@ -20,6 +20,7 @@ export interface Look {
   layout: "split-left" | "split-right" | "center" | "editorial" | "cover"; // The top of the home page
   coverPhotos?: number; // How many photos a "cover" shows, 1 if left out
   isOnePage?: true; // Has a home page of its own, with only some of the parts below it
+  isWhole?: true; // That home page has every part itself
   photos: "columns" | "even" | "dense" | "blocks" | "frames" | "tape" | "strip" | "slant" | "scrolls" | "arches" | "cut";
   styles: "cards" | "lines" | "big";
   order: Part[];

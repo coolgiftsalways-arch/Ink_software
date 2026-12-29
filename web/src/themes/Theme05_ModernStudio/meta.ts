@@ -11,6 +11,8 @@ export const meta: Look = {
   ink: "#e9edf0",
   accent: "#d8d8d8",
   layout: "cover",
+  isOnePage: true,
+  isWhole: true,
   photos: "even",
   styles: "cards",
   order: STYLES_FIRST,
