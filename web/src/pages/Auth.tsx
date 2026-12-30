@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { ClipboardPaste, Copy, ShieldCheck } from "lucide-react";
+import { ClipboardPaste, ShieldCheck } from "lucide-react";
 
 import { PRICES, trialDays } from "../../../server/prices.ts";
 import { site } from "../../../server/site.ts";
@@ -100,42 +100,10 @@ function PasswordField({ isNew, value, onChange }: {
 /* A code by email or SMS. Hands over a ticket that proves it. */
 interface Verified { ticket: string; hasAccount: boolean; phone: string }
 
-/* What the button in the email brings along: #id=…&code=… */
-function readLink() {
-  const link = new URLSearchParams(window.location.hash.slice(1));
-  const [id, code] = [link.get("id") ?? "", link.get("code") ?? ""];
-  return /^[\da-f-]{36}$/.test(id) && /^\d{6}$/.test(code) ? { id, code } : undefined;
-}
-
-/* From the button in the email. The code can also be copied, for when the
-   sign-up page is still open somewhere else. */
-function FromEmail({ link, onVerified, onNew }: {
-  link: { id: string; code: string };
-  onVerified: (result: Verified) => void;
-  onNew: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  const { busy, error, setError, run } = useAction();
-  const verify = () => run(async () => onVerified(await api("/auth/verify-email", { method: "POST", body: link })));
-  const copy = () =>
-    navigator.clipboard.writeText(link.code).then(() => setCopied(true), () => setError("Hold your finger on the code to copy it."));
-  return (
-    <form className="form" onSubmit={onSubmit(verify)}>
-      <p>Your code is filled in. Tap Continue.</p>
-      <p className="auth-code">{link.code}</p>
-      <Notice>{error}</Notice>
-      <Button type="submit" busy={busy}>Continue</Button>
-      <Button kind="light" onClick={() => void copy()}><Copy size={18} aria-hidden="true" /> {copied ? "Copied" : "Copy the code"}</Button>
-      <button type="button" className="link" onClick={onNew}>Ask for a new code</button>
-    </form>
-  );
-}
-
 function Verify({ purpose, onVerified }: {
   purpose: "signup" | "reset";
   onVerified: (result: Verified) => void;
 }) {
-  const [link, setLink] = useState(readLink);
   const [settings, setSettings] = useState<OtpSettings>();
   const [way, setWay] = useState<"email" | "sms">("email");
   const [isTestMail, setIsTestMail] = useState(false);
@@ -173,11 +141,6 @@ function Verify({ purpose, onVerified }: {
     const timer = setTimeout(() => setWait(wait - 1), 1000);
     return () => clearTimeout(timer);
   }, [wait]);
-
-  // The code doesn't stay in the address bar or the history.
-  useEffect(() => {
-    if (link) window.history.replaceState(window.history.state, "", window.location.pathname);
-  }, [link]);
 
   const digits = phone.replace(/\D/g, "").slice(-10);
 
@@ -240,7 +203,6 @@ function Verify({ purpose, onVerified }: {
     </button>
   );
 
-  if (link) return <FromEmail link={link} onVerified={onVerified} onNew={() => setLink(undefined)} />;
   if (!sent) {
     return (
       <form className="form" onSubmit={onSubmit(() => void send())}>

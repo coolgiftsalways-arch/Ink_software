@@ -209,7 +209,6 @@ textarea.input { resize: vertical; }
 .auth-form p + .form { margin-top: 20px; }
 .auth-check { display: flex; align-items: center; justify-content: center; gap: 7px; color: #5b5e65; }
 .auth-check svg { flex: none; }
-.auth-code { padding: 14px; border: 1px solid #c9c4b8; border-radius: 12px; background: #fff; text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 6px; user-select: all; }
 .auth-email { overflow-wrap: anywhere; }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; margin-top: 22px; }
 .auth-links a { display: inline-block; padding: 6px 0; font-weight: 700; }

@@ -29,7 +29,7 @@ function sameText(one: string, other: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const showPhone = (phone: string) => phone.replace(/^91(\d{5})(\d{5})$/, "+91 $1 $2");
+const lastDigits = (phone: string) => `ends in ${phone.slice(-4)}`;
 
 const REASON: Record<Purpose, string> = {
   signup: "Use this code to create your artist account.",
@@ -37,26 +37,20 @@ const REASON: Record<Purpose, string> = {
   change: "Use this code to add this email to your account.",
 };
 
-/* Opens the page with the code filled in. The code stands behind the #, so it
-   never reaches a server log. The person still has to tap Continue there: some
-   mail programs open every link by themselves. */
-const PAGES: Partial<Record<Purpose, string>> = { signup: "/signup", reset: "/reset-password" };
-export const codeLink = (siteUrl: string, purpose: Purpose, id: string, code: string) =>
-  PAGES[purpose] && `${siteUrl}${PAGES[purpose]}#id=${id}&code=${code}`;
-
-export function codeMail(code: string, purpose: Purpose, phone: string, link?: string) {
-  const login = `The account’s mobile number: ${showPhone(phone)}`;
+/* No link and no full number in it: with a typing mistake in the address, a
+   stranger reads this email. The code alone only works on the page that asked. */
+export function codeMail(code: string, purpose: Purpose, phone: string) {
+  const login = `The account’s mobile number ${lastDigits(phone)}.`;
   const end = `It works for ${MINUTES} minutes. Never share it. If you didn’t ask for it, you can ignore this email.`;
   return {
     subject: `${code} is your Ink Convention code`,
-    text: `${REASON[purpose]}\n\n${code}\n\n${link ? `Or open this link, and the code is filled in for you:\n${link}\n\n` : ""}${login}\n\n${end}`,
+    text: `${REASON[purpose]}\n\n${code}\n\n${login}\n\n${end}`,
     html: `<div style="background:#f4f0e8;padding:32px 16px;font-family:Arial,sans-serif;color:#12161c">
 <div style="max-width:440px;margin:0 auto;background:#fff;border-radius:14px;padding:30px">
 <p style="margin:0 0 20px;font-size:14px;font-weight:bold;letter-spacing:2px">INK CONVENTION</p>
 <p style="margin:0 0 18px;font-size:16px;line-height:1.5">${REASON[purpose]}</p>
 <p style="margin:0 0 18px;padding:16px;background:#f4f0e8;border-radius:10px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:8px">${code}</p>
-${link ? `<p style="margin:0 0 20px;text-align:center"><a href="${link.replaceAll("&", "&amp;")}" style="display:block;padding:15px;background:#12161c;border-radius:10px;color:#fff;font-size:16px;font-weight:bold;text-decoration:none">Open with the code filled in</a></p>
-` : ""}<p style="margin:0 0 12px;font-size:14px;line-height:1.5">${login}</p>
+<p style="margin:0 0 12px;font-size:14px;line-height:1.5">${login}</p>
 <p style="margin:0;font-size:13px;line-height:1.5;color:#5b5e65">${end}</p>
 </div></div>`,
   };
@@ -76,7 +70,7 @@ export function createEmailCodes(db: Database, config: Config, sendMail: SendMai
     await db.execute(sql`INSERT INTO email_codes (id, purpose, phone, email, code_hash, expires_at)
       VALUES (${id}, ${purpose}, ${phone}, ${email}, ${email ? hash(id, code) : ""}, now() + make_interval(mins => ${MINUTES}))`);
     if (!isTest() && email) {
-      const sending = sendMail(config.mail, { to: email, ...codeMail(code, purpose, phone, codeLink(config.siteUrl, purpose, id, code)) });
+      const sending = sendMail(config.mail, { to: email, ...codeMail(code, purpose, phone) });
       if (isWaiting) await sending;
       else sending.catch((error: Error) => console.error("Mail:", mailProblem(error)));
     }
