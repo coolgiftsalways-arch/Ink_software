@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { ShieldCheck } from "lucide-react";
+import { ClipboardPaste, Copy, ShieldCheck } from "lucide-react";
 
 import { PRICES, trialDays } from "../../../server/prices.ts";
 import { site } from "../../../server/site.ts";
@@ -100,10 +100,42 @@ function PasswordField({ isNew, value, onChange }: {
 /* A code by email or SMS. Hands over a ticket that proves it. */
 interface Verified { ticket: string; hasAccount: boolean; phone: string }
 
+/* What the button in the email brings along: #id=…&code=… */
+function readLink() {
+  const link = new URLSearchParams(window.location.hash.slice(1));
+  const [id, code] = [link.get("id") ?? "", link.get("code") ?? ""];
+  return /^[\da-f-]{36}$/.test(id) && /^\d{6}$/.test(code) ? { id, code } : undefined;
+}
+
+/* From the button in the email. The code can also be copied, for when the
+   sign-up page is still open somewhere else. */
+function FromEmail({ link, onVerified, onNew }: {
+  link: { id: string; code: string };
+  onVerified: (result: Verified) => void;
+  onNew: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const { busy, error, setError, run } = useAction();
+  const verify = () => run(async () => onVerified(await api("/auth/verify-email", { method: "POST", body: link })));
+  const copy = () =>
+    navigator.clipboard.writeText(link.code).then(() => setCopied(true), () => setError("Hold your finger on the code to copy it."));
+  return (
+    <form className="form" onSubmit={onSubmit(verify)}>
+      <p>Your code is filled in. Tap Continue.</p>
+      <p className="auth-code">{link.code}</p>
+      <Notice>{error}</Notice>
+      <Button type="submit" busy={busy}>Continue</Button>
+      <Button kind="light" onClick={() => void copy()}><Copy size={18} aria-hidden="true" /> {copied ? "Copied" : "Copy the code"}</Button>
+      <button type="button" className="link" onClick={onNew}>Ask for a new code</button>
+    </form>
+  );
+}
+
 function Verify({ purpose, onVerified }: {
   purpose: "signup" | "reset";
   onVerified: (result: Verified) => void;
 }) {
+  const [link, setLink] = useState(readLink);
   const [settings, setSettings] = useState<OtpSettings>();
   const [way, setWay] = useState<"email" | "sms">("email");
   const [isTestMail, setIsTestMail] = useState(false);
@@ -142,6 +174,11 @@ function Verify({ purpose, onVerified }: {
     return () => clearTimeout(timer);
   }, [wait]);
 
+  // The code doesn't stay in the address bar or the history.
+  useEffect(() => {
+    if (link) window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [link]);
+
   const digits = phone.replace(/\D/g, "").slice(-10);
 
   const requestCode = async (isAgain: boolean) => {
@@ -162,16 +199,33 @@ function Verify({ purpose, onVerified }: {
   };
   const send = (isAgain = false) => run(() => requestCode(isAgain));
 
-  const verify = () =>
+  const verify = (code: string) =>
     run(async () => {
       const result = isEmail
-        ? await api<Omit<Verified, "phone">>("/auth/verify-email", { method: "POST", body: { id: codeId, code: otp } })
+        ? await api<Omit<Verified, "phone">>("/auth/verify-email", { method: "POST", body: { id: codeId, code } })
         : await api<Omit<Verified, "phone">>("/auth/verify-phone", {
             method: "POST",
-            body: { phone: digits, proof: isTest ? otp : await verifyOtp(otp) },
+            body: { phone: digits, proof: isTest ? code : await verifyOtp(code) },
           });
       onVerified({ ...result, phone: digits });
     });
+  // A code by email always has 6 digits. The last one also sends it.
+  const type = (text: string) => {
+    const code = text.replace(/\D/g, "").slice(0, 6);
+    setOtp(code);
+    if (isEmail && code.length === 6 && code !== otp && !busy) void verify(code);
+  };
+  // Not every browser lets a page read what was copied.
+  const paste = () =>
+    navigator.clipboard.readText().then(
+      (text) => {
+        // Also when the whole email was copied. Never part of a phone number.
+        const code = `${text.trim().replace(/^(\d{3})\s(\d{3})$/, "$1$2")} `.match(/(?:^|\D)(\d{4,6})\D/)?.[1];
+        if (code) type(code);
+        else setError("Copy the code first, then tap Paste.");
+      },
+      () => setError("Your browser doesn’t allow this. Hold your finger on the field and choose Paste."),
+    );
 
   const change = (next: "email" | "sms") => {
     setWay(next);
@@ -186,6 +240,7 @@ function Verify({ purpose, onVerified }: {
     </button>
   );
 
+  if (link) return <FromEmail link={link} onVerified={onVerified} onNew={() => setLink(undefined)} />;
   if (!sent) {
     return (
       <form className="form" onSubmit={onSubmit(() => void send())}>
@@ -223,7 +278,7 @@ function Verify({ purpose, onVerified }: {
     );
   }
   return (
-    <form className="form" onSubmit={onSubmit(verify)}>
+    <form className="form" onSubmit={onSubmit(() => void verify(otp))}>
       <p>
         {isTest ? (
           <>Test mode: nothing is sent. The code is <strong>123456</strong>.</>
@@ -242,12 +297,14 @@ function Verify({ purpose, onVerified }: {
         label={isEmail ? "Code" : "OTP"}
         inputMode="numeric"
         autoComplete="one-time-code"
-        maxLength={6}
         value={otp}
-        onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))}
+        onChange={(event) => type(event.target.value)}
         autoFocus
         required
       />
+      {"clipboard" in navigator && "readText" in navigator.clipboard && (
+        <Button kind="light" disabled={busy} onClick={() => void paste()}><ClipboardPaste size={18} aria-hidden="true" /> Paste the code</Button>
+      )}
       <Notice>{error}</Notice>
       <Button type="submit" busy={busy} disabled={otp.length < (isEmail ? 6 : 4)}>
         Verify

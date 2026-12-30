@@ -153,6 +153,7 @@ export function authRoutes(db: Database, config: Config, login: Sessions, sendMa
     res.json({
       ticket: createEmailTicket(proven, config.appSecret),
       hasAccount: Boolean(byPhone || byEmail),
+      phone: proven.phone.slice(-10), // The link in the email can open in another browser
     });
   });
 

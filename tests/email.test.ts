@@ -30,6 +30,9 @@ test("an artist signs up with a code by email", async () => {
   const { send, ticket, hasAccount } = await prove("signup", "9000000001", " Asha@Example.com".trim().toLowerCase());
   assert.equal(hasAccount, false);
   assert.match(app.mails.at(-1)!.text, /\+91 90000 00001/);
+  // The button opens the page with the code filled in.
+  const id = app.mails.at(-1)!.text.match(/https:\/\/ink\.test\/signup#id=([\da-f-]{36})&code=\d{6}\n/)![1]!;
+  assert.ok(app.mails.at(-1)!.html!.includes(`https://ink.test/signup#id=${id}&amp;code=`));
   assert.equal((await send("POST", "/auth/signup", { ticket, ...details })).status, 201);
   const me = (await send("GET", "/me")).data;
   assert.equal(me.account.email, "asha@example.com");
