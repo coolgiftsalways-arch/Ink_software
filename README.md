@@ -84,7 +84,7 @@ the page is `web/src/pages/Room.tsx` with its parts in `web/src/room/`.
 - **Real size:** the artist draws a line over something with a known size, like a wrist or a
   bank card (`web/src/room/Measure.tsx`). The design then keeps `photoCm`, the real width of
   the whole photo, and shows its size in cm. White paper around a drawing is cut off first.
-- **Try it live** (`web/src/room/Live.tsx`) shows the design on the skin in the camera.
+- **Try it live** (`web/src/room/Live.tsx`, called **Show on client’s arm** for the artist) shows the design on the skin in the camera.
   `track.ts` follows the spot from picture to picture, `live.ts` draws the ink, and
   `live.worker.ts` does the slow part. The video never leaves the device. Only a photo that
   somebody sends to the chat is saved. Browsers open the camera only on `https` or `localhost`.

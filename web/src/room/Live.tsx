@@ -345,7 +345,7 @@ export default function Live({ url, photos, body, layers, other, addPhoto, onClo
     : mode === "aim" ? note || "Point the camera at the spot. When it looks right, tap “Put it here”."
     : "Now move your arm or the phone. Drag to move the tattoo, use two fingers to make it bigger or turn it.";
   return (
-    <dialog ref={dialog} className="live" aria-label="Try it live" onClose={onClose}>
+    <dialog ref={dialog} className="live" aria-label="The tattoo in the camera" onClose={onClose}>
       <video ref={video} playsInline muted aria-hidden="true" />
       <canvas
         ref={canvas}

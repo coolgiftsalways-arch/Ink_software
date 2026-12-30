@@ -147,7 +147,7 @@ export function Stage({
               <SplitSquareHorizontal size={18} aria-hidden="true" /> {split === undefined ? "Before/after" : "Whole tattoo"}
             </Button>
           )}
-          <Button kind="light" onClick={() => setLive(true)}><Camera size={18} aria-hidden="true" /> Try it live</Button>
+          <Button kind="light" onClick={() => setLive(true)}><Camera size={18} aria-hidden="true" /> {isClient ? "Try it live" : "Show on client’s arm"}</Button>
         </div>
       )}
       {isLive && (

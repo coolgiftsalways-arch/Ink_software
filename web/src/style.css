@@ -1143,8 +1143,9 @@ textarea.input { resize: vertical; }
 .ages { display: grid; justify-items: center; gap: 8px; }
 .segments { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 4px; width: min(100%, 420px); padding: 4px; background: var(--soft); border-radius: 99px; }
 .segments > button:not(.button) { padding: 0 6px; background: none; border: 0; white-space: nowrap; }
-.stage-tools { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 420px); margin-inline: auto; }
-.stage-tools > * { padding-inline: 8px; line-height: 1.2; }
+.stage-tools { display: flex; width: min(100%, 440px); margin-inline: auto; }
+.stage-tools > * { flex: 1 1 auto; padding-inline: 10px; line-height: 1.2; white-space: nowrap; }
+.stage-tools svg { flex: none; }
 .stage .skin-box { width: min(100%, calc(76vh * var(--shape, 1))); }
 .stage + .deposit-ask { justify-content: center; margin: 14px 0 0; }
 .real-size { font-variant-numeric: tabular-nums; }
