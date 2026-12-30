@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Eye, ImagePlus, Plus, Save, Trash2, X } f
 import { site } from "../../../server/site.ts";
 import { pageSteps } from "../../../server/finished.ts";
 import { api, type ArtistExtras, type ArtistSlots, type Photo, type PortfolioDetails, type Studio } from "../api.ts";
-import { useStudio } from "../App.tsx";
+import { useStudio } from "../Dashboard.tsx";
 import { PhotoError, photoUrl, preparePhoto } from "../photo.ts";
 import { TATTOO_STYLES } from "../../../server/tattoo-styles.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";

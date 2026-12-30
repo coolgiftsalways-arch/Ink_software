@@ -61,20 +61,25 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c"
    and AI agents read. `start` is what the page already knows, by API address. */
 export interface Drawn {
   body: string;
-  styles: string[]; // CSS files of this page
   start: Record<string, unknown>;
 }
 
-export function withContent(html: string, { body, styles, start }: Drawn, structured?: unknown) {
-  const head = [
-    ...styles.map((file) => `<link rel="stylesheet" href="/${file}" />`),
-    ...(structured ? [`<script type="application/ld+json">${json(structured)}</script>`] : []),
-  ].join("\n    ");
+export function withContent(html: string, { body, start }: Drawn, structured?: unknown) {
+  const head = structured ? `<script type="application/ld+json">${json(structured)}</script>` : "";
   const data = Object.keys(start).length ? `<script type="application/json" id="start">${json(start)}</script>` : "";
   return html
     .replace("</head>", () => `  ${head}\n  </head>`)
     .replace('<div id="root"></div>', () => `<div id="root" data-drawn>${body}</div>${data}`);
 }
+
+/* What a page loads (filesOf in routes/pages.ts). The browser asks for all of it
+   at once, instead of finding out file by file. */
+export const withFiles = (html: string, { fonts, styles, scripts }: { fonts: string[]; styles: string[]; scripts: string[] }) =>
+  html.replace("</head>", () => `  ${[
+    ...fonts.map((file) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${file}" />`),
+    ...styles.map((file) => `<link rel="stylesheet" href="/${file}" />`),
+    ...scripts.map((file) => `<link rel="modulepreload" crossorigin href="/${file}" />`),
+  ].join("\n    ")}\n  </head>`);
 
 /* What the owner changed in the admin panel, for the browser. */
 export const withSite = (html: string, saved: object) =>

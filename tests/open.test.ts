@@ -93,7 +93,7 @@ test("the homepage describes the company, and text can't end the script", () => 
   const types = data["@graph"].map((node) => node["@type"]);
   assert.deepEqual(types, ["Organization", "WebSite", "WebPage", "SoftwareApplication"]);
   assert.equal(data["@graph"][0]!.email, COMPANY.email);
-  const html = withContent('<head></head><div id="root"></div>', { body: "<h1>Hi $&</h1>", styles: ["a.css"], start: { x: "</script>" } }, { y: "</script>" });
+  const html = withContent('<head></head><div id="root"></div>', { body: "<h1>Hi $&</h1>", start: { x: "</script>" } }, { y: "</script>" });
   assert.equal(html.match(/<\/script>/g)!.length, 2);
   assert.ok(html.includes("<h1>Hi $&</h1>"));
 });

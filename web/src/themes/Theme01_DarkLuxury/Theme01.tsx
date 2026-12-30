@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ScrollToPlugin } from "gsap/ScrollToPlugin";
-import Lenis from "lenis";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Brush, Camera, ChevronDown, Clock, Infinity as InfinityIcon, Mail, Menu, MapPin, Phone, Play, Trophy, X } from "lucide-react";
 
 import "./Theme01.css";
 import type { Photo } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
+import { isTouch, smoothWheel } from "../motion.ts";
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+gsap.registerPlugin(ScrollTrigger);
 
 interface Props {
   slug: string;
@@ -45,7 +44,7 @@ export default function DarkLuxury(props: Props) {
   const { slug, name, city, bio, photos, reviews, years, heroTitle, heroText, heroImageId, logoId, aboutPhotoId, styles, awards, contactPhone, contactEmail, address, instagram, hours, onBook, onPhoto, onPage } = props;
   const root = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLUListElement>(null);
-  const lenisRef = useRef<Lenis | null>(null);
+  const wheel = useRef<ReturnType<typeof smoothWheel>>(undefined);
   const [active, setActive] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const work = photos.slice(0, 8);
@@ -70,12 +69,8 @@ export default function DarkLuxury(props: Props) {
     }
     const target = document.getElementById(`sec-${id}`);
     if (!target) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, { offset: 0, duration: 1.2 });
-      return;
-    }
-    gsap.to(window, { duration: reduce ? 0 : 1.1, scrollTo: { y: target }, ease: "power3.inOut" });
+    if (wheel.current) wheel.current.to(target);
+    else target.scrollIntoView(); // Somebody who wants less motion
   }
 
   useEffect(() => {
@@ -83,16 +78,7 @@ export default function DarkLuxury(props: Props) {
     if (!el) return undefined;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    /* Lenis gives the page a smooth, weighted scroll; GSAP keeps time with it. */
-    let tick: ((time: number) => void) | null = null;
-    if (!reduce) {
-      const lenis = new Lenis({ duration: 1.15, smoothWheel: true, touchMultiplier: 1.4 });
-      lenisRef.current = lenis;
-      lenis.on("scroll", () => ScrollTrigger.update());
-      tick = (time: number) => lenis.raf(time * 1000);
-      gsap.ticker.add(tick);
-      gsap.ticker.lagSmoothing(0);
-    }
+    if (!reduce) wheel.current = smoothWheel();
 
     const ctx = gsap.context(() => {
       /* Counters start at zero; they count up when their section arrives. */
@@ -112,7 +98,7 @@ export default function DarkLuxury(props: Props) {
         .from(".dl-coords", { y: 20, opacity: 0, duration: 0.8 })
         .from(".dl-h1 .dl-line", { yPercent: 110, opacity: 0, duration: 1.1, stagger: 0.14 }, "-=0.4")
         .from(".dl-tags, .dl-desc, .dl-actions", { y: 30, opacity: 0, duration: 0.9, stagger: 0.12 }, "-=0.6")
-        .fromTo(".dl-hero-img", { scale: 1.12, opacity: 0, filter: "blur(12px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 2 }, 0)
+        .fromTo(".dl-hero-img", { scale: 1.12, opacity: 0, ...(!isTouch() && { filter: "blur(12px)" }) }, { scale: 1, opacity: 1, ...(!isTouch() && { filter: "blur(0px)" }), duration: 2 }, 0) // Blur is slow on phones
         .from(".dl-halo", { scale: 0.6, rotate: -90, opacity: 0, duration: 1.8 }, 0.2)
         .from(".dl-index button, .dl-scroll", { opacity: 0, x: 20, stagger: 0.08, duration: 0.6 }, 0.8);
 
@@ -202,40 +188,63 @@ export default function DarkLuxury(props: Props) {
     return () => {
       window.removeEventListener("load", refresh);
       ctx.revert();
-      if (tick) gsap.ticker.remove(tick);
-      gsap.ticker.lagSmoothing(500, 33);
-      lenisRef.current?.destroy();
-      lenisRef.current = null;
+      wheel.current?.stop();
+      wheel.current = undefined;
     };
   }, []);
 
-  /* The work strip moves on its own. It waits while a finger or the mouse is on it. */
+  /* The work strip moves on its own, only while it is on the screen. It waits
+     while a finger or the mouse is on it, and until a swipe has come to rest. */
   useEffect(() => {
     const list = row.current;
     if (!list || work.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    let paused = false;
+    let isHeld = false;
+    let isVisible = false;
     let frame = 0;
-    const step = () => {
-      if (!paused) {
-        const half = list.scrollWidth / 2;
-        list.scrollLeft += 1;
-        if (list.scrollLeft >= half) list.scrollLeft -= half;
-      }
+    let last = 0;
+    let half = 0;
+    let moved = 0; // Safari rounds scrollLeft, so the exact place is kept here
+    let waiting: ReturnType<typeof setTimeout>;
+    const step = (now: number) => {
+      moved += Math.min(now - last, 50) * 0.06; // The same speed on every screen
+      last = now;
+      if (moved >= half) moved -= half;
+      list.scrollLeft = moved;
+      frame = requestAnimationFrame(step);
+    };
+    const update = () => {
+      cancelAnimationFrame(frame);
+      if (isHeld || !isVisible) return;
+      half = list.scrollWidth / 2;
+      moved = list.scrollLeft;
+      last = performance.now();
       frame = requestAnimationFrame(step);
     };
     const pause = () => {
-      paused = true;
+      clearTimeout(waiting);
+      isHeld = true;
+      update();
     };
     const resume = () => {
-      paused = false;
+      clearTimeout(waiting);
+      waiting = setTimeout(() => {
+        isHeld = false;
+        update();
+      }, 1800);
     };
+    const observer = new IntersectionObserver(([entry]) => {
+      isVisible = entry!.isIntersecting;
+      update();
+    });
+    observer.observe(list);
     const stop = ["touchstart", "pointerenter", "focusin"];
-    const go = ["touchend", "pointerleave", "focusout"];
+    const go = ["touchend", "touchcancel", "pointerleave", "focusout"];
     for (const name of stop) list.addEventListener(name, pause, { passive: true });
     for (const name of go) list.addEventListener(name, resume);
-    frame = requestAnimationFrame(step);
     return () => {
+      clearTimeout(waiting);
       cancelAnimationFrame(frame);
+      observer.disconnect();
       for (const name of stop) list.removeEventListener(name, pause);
       for (const name of go) list.removeEventListener(name, resume);
     };
@@ -344,7 +353,7 @@ export default function DarkLuxury(props: Props) {
       <section className="dl-block dl-about" id="sec-about">
         {aboutPhoto && (
           <div className="dl-about-photo">
-            <img src={photoUrl(slug, aboutPhoto, "large")} alt={name} />
+            <img loading="lazy" src={photoUrl(slug, aboutPhoto, "large")} alt={name} />
           </div>
         )}
         <div className="dl-about-copy">

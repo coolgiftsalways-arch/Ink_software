@@ -14,6 +14,8 @@ import { LoaderCircle, Star } from "lucide-react";
 
 import { isDrawn } from "./start.ts";
 
+export { Loading } from "./Loading.tsx";
+
 export function Logo() {
   return (
     <span className="logo">
@@ -75,15 +77,6 @@ export function Notice({ children, good = false }: { children?: ReactNode; good?
   return (
     <p className={`notice ${good ? "notice--good" : ""}`} role={good ? "status" : "alert"}>
       {children}
-    </p>
-  );
-}
-
-export function Loading() {
-  return (
-    <p className="loading" role="status">
-      <LoaderCircle className="spin" size={26} aria-hidden="true" />
-      <span className="sr">Loading</span>
     </p>
   );
 }

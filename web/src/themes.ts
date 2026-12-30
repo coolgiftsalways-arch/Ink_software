@@ -13,6 +13,9 @@ export const DEFAULT_THEME = THEMES.find((look) => look.id === "awwads-wing")!;
 /* An artist who never chose has the default one. */
 export const lookOf = (id?: string) => THEMES.find((look) => look.id === id) ?? DEFAULT_THEME;
 
+/* The look of an artist's page. ?look=clean-white shows it in another one. */
+export const lookFor = (search: string, theme?: string) => lookOf(THEMES.find(({ id }) => id === new URLSearchParams(search).get("look"))?.id ?? theme);
+
 /* How well two colours stand apart, from 1 to 21. Text needs 4.5. */
 export function contrast(a: string, b: string) {
   const light = (color: string) =>

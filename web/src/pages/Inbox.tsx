@@ -3,7 +3,7 @@ import { Link, NavLink, useParams } from "react-router";
 import { ArrowLeft, Brush, MessagesSquare } from "lucide-react";
 
 import { api, timeAgo } from "../api.ts";
-import { useStudio } from "../App.tsx";
+import { useStudio } from "../Dashboard.tsx";
 import { Deposit } from "../room/Deposit.tsx";
 import { Talk } from "../room/Talk.tsx";
 import { lastWords, type LastPost } from "../room/types.ts";
@@ -71,8 +71,8 @@ export default function Inbox() {
         <Notice>{error}</Notice>
         {!chats && !error && <LoadingRows faces />}
         {chats?.length === 0 && <p className="empty">Your chats with clients appear here after their first request.</p>}
-        <ul>
-          {chats?.map((chat) => {
+        {chats && <ul>
+          {chats.map((chat) => {
             const unread = chat.id === id ? 0 : chat.unread; // An open chat is being read
             return (
               <li key={chat.id} data-reveal>
@@ -92,7 +92,7 @@ export default function Inbox() {
               </li>
             );
           })}
-        </ul>
+        </ul>}
         {hasMore && <Button kind="light" onClick={() => setAmount(amount + PAGE_SIZE)}>Show more</Button>}
       </section>
       <section className="inbox-panel" aria-label="Chat">

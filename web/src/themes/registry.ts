@@ -1,5 +1,5 @@
 /* The 20 themes, in the order of My page. To add one: a folder like the others,
-   a line here and in themes.css, and its id in server/themes.ts. */
+   a line here and in homes.ts, and its id in server/themes.ts. */
 import type { Look } from "./look.ts";
 import { meta as m01 } from "./Theme01_DarkLuxury/meta.ts";
 import { meta as m02 } from "./Theme02_AwwadsWing/meta.ts";

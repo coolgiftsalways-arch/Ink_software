@@ -7,7 +7,7 @@ import { ArrowUpRight, Camera, Clock, IndianRupee, Mail, MapPin, Phone, Sparkles
 import type { Part } from "../themes/look.ts";
 import { lookOf, themeStyle, THEMES } from "../themes.ts";
 import type { HomeProps, RequestStart } from "../themes/home.tsx";
-import { HOMES } from "../themes/homes.ts";
+import { homeOf, isLoaded, loadLook } from "../themes/homes.ts";
 
 import { ARTIST_PAGES } from "../../../server/artist-pages.ts";
 import { clientPhone } from "../../../server/phone.ts";
@@ -98,7 +98,10 @@ export default function Booking({ example }: { example?: Artist }) {
   const path = `/book/${encodeURIComponent(slug ?? "")}`;
   const drawn = useStart<Artist>(path); // The server already looked it up
   const [loaded, setArtist] = useState(example ?? drawn);
-  const artist = useMemo(() => (loaded && tried ? { ...loaded, theme: tried } : loaded), [loaded, tried]);
+  const wearing = useMemo(() => (loaded && tried ? { ...loaded, theme: tried } : loaded), [loaded, tried]);
+  const lookId = wearing && lookOf(wearing.theme).id;
+  const [, setLook] = useState<string>(); // Draws the page once its look is there
+  const artist = lookId && isLoaded(lookId) ? wearing : undefined;
   // The example has no address of its own, so it remembers which page is open.
   const [examplePage, setExamplePage] = useState("home");
   const wanted = example ? examplePage : (page ?? "home");
@@ -136,6 +139,11 @@ export default function Booking({ example }: { example?: Artist }) {
       })
       .catch((loadError: ApiError) => setMissing(loadError.message));
   }, [path, drawn, example]);
+
+  useEffect(() => {
+    if (!lookId || isLoaded(lookId)) return;
+    loadLook(lookId).then(() => setLook(lookId)).catch(() => setMissing("This page didn’t open. Check your internet and open the link again."));
+  }, [lookId]);
 
   // The button at the bottom of a phone is hidden at the top, which has the
   // same button, and at the form.
@@ -229,6 +237,7 @@ export default function Booking({ example }: { example?: Artist }) {
     media.add("(prefers-reduced-motion: no-preference)", () => {
       const heroEl = hero.current;
       const heroMove = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse") return;
         gsap.to(".hero-img", {
           x: (0.5 - event.clientX / innerWidth) * 36,
           y: (0.5 - event.clientY / innerHeight) * 24,
@@ -253,7 +262,7 @@ export default function Booking({ example }: { example?: Artist }) {
         scrollTrigger: { trigger: document.body, start: "top top", end: "bottom bottom", scrub: 0.3 },
       });
       if (current === "home" && scope.current?.querySelector(".marquee")) {
-        gsap.to(".marquee-track", { xPercent: -50, duration: 24, ease: "none", repeat: -1 });
+        gsap.to(".marquee-track", { xPercent: -50, duration: 24, ease: "none", repeat: -1, scrollTrigger: { trigger: ".marquee", toggleActions: "play pause resume pause" } }); // Only while it is on the screen
       }
       return () => heroEl?.removeEventListener("pointermove", heroMove);
     });
@@ -401,9 +410,9 @@ export default function Booking({ example }: { example?: Artist }) {
 
   // Some parts of the home page are on the other pages too.
   const onePage = look.isOnePage === true;
-  const home = HOMES[look.id] ?? HOMES["awwads-wing"]!;
+  const home = homeOf(look.id);
   const onlyParts: Record<string, Part[] | undefined> = {
-    home: onePage ? (home.parts ?? ["styles", "steps", "reviews", "questions"]) : undefined,
+    home: onePage ? (home?.parts ?? ["styles", "steps", "reviews", "questions"]) : undefined,
     about: ["numbers", "steps", "ask"], services: ["styles", "steps", "questions", "ask"],
   };
   const sections = show("home", "about", "services") && (
@@ -452,11 +461,11 @@ export default function Booking({ example }: { example?: Artist }) {
     onRequest: startRequest,
   };
   // This look has the request form right after the work, and the rest below it.
-  const formFirst = home.More !== undefined && onePage && show("home");
+  const formFirst = home?.More !== undefined && onePage && show("home");
 
   return (
     <div className="artist" data-look={look.id} data-page={current} ref={scope} style={themeStyle(look)}>
-      {onePage && show("home") && (
+      {onePage && home && show("home") && (
         <>
           <div className="home-top" ref={hero} aria-hidden="true" />
           <div className="home-own"><home.Home {...homeProps} /></div>
@@ -546,7 +555,7 @@ export default function Booking({ example }: { example?: Artist }) {
         <div className="profile" hidden={show("services") || (show("home") && !onePage)}>
         <div className="profile-main">
           <section className="card about about-split" id="about" data-slide hidden={!show("about")}>
-            {facePhoto && <img className="about-img" src={photoUrl(artist.slug, facePhoto, "large")} alt="" />}
+            {facePhoto && <img loading="lazy" className="about-img" src={photoUrl(artist.slug, facePhoto, "large")} alt="" />}
             <div>
               <p className="eyebrow">About</p>
               <h2>{name}</h2>
@@ -632,7 +641,7 @@ export default function Booking({ example }: { example?: Artist }) {
               <p className="eyebrow">Booking</p>
               <h2>Book your tattoo</h2>
               <p>Share your idea, placement and details. I'll get back to you shortly.</p>
-              {formPhoto && <img src={photoUrl(artist.slug, formPhoto, "large")} alt="" />}
+              {formPhoto && <img loading="lazy" src={photoUrl(artist.slug, formPhoto, "large")} alt="" />}
             </aside>
             <main className="card request" ref={request}>
             {sent ? (
@@ -666,7 +675,7 @@ export default function Booking({ example }: { example?: Artist }) {
                 }}>
                   {like && (
                     <div className="like">
-                      <img src={photoUrl(artist.slug, like.id)} alt="" />
+                      <img loading="lazy" src={photoUrl(artist.slug, like.id)} alt="" />
                       <p><strong>Something like this</strong>{like.title}</p>
                       <button type="button" className="round" aria-label="Remove this photo" onClick={() => setLike(undefined)}>
                         <X size={18} aria-hidden="true" />
@@ -733,7 +742,7 @@ export default function Booking({ example }: { example?: Artist }) {
         )}
       </div>
 
-      {formFirst && home.More && <div className="home-own"><home.More {...homeProps} /></div>}
+      {formFirst && home?.More && <div className="home-own"><home.More {...homeProps} /></div>}
       {(formFirst || !(onePage && show("home"))) && sections}
 
       <Chat ref={chat} artist={artist} canRequest={!sent} isQuiet={atForm || sent} atForm={atForm && !sent} raised={buttonNeeded && !sent} readForm={readForm} onPlan={fillIn} onSend={sendFromChat} onGoToForm={goToForm} room={room} />
@@ -744,7 +753,7 @@ export default function Booking({ example }: { example?: Artist }) {
           <Button kind="coral" onClick={goToForm}>Request a tattoo</Button>
         </div>
       )}
-      {onePage && show("home") && home.End ? <div className="home-own"><home.End {...homeProps} /></div> : <footer className="site-footer">
+      {onePage && show("home") && home?.End ? <div className="home-own"><home.End {...homeProps} /></div> : <footer className="site-footer">
         <span className="site-footer-name">{name}</span>
         <div className="site-footer-links">
           {links.map(([id, label]) => <button key={id} type="button" onClick={() => goPage(id)}>{label}</button>)}

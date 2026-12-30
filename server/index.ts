@@ -52,7 +52,7 @@ async function start() {
     // Without it the site still works, but only in browsers with JavaScript.
     const drawing = await loadDraw().catch((error: Error) => {
       console.error("Drawing pages on the server is off. Run: npm run build.", error.message);
-      return { draw: async () => "", stylesOf: () => [] };
+      return { draw: async () => "", files: () => ({ fonts: [], styles: [], scripts: [] }) };
     });
     app.use(pageRoutes(db, config, html, drawing, ai.isOn));
   }

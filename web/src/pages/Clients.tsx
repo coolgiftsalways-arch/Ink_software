@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft, FileCheck, Phone, Printer, Trash2, Users } from "lucide-react";
 
 import { api, dateOf, dateTime, longDay, STATUS_LABELS, timeAgo, type Status } from "../api.ts";
-import { useStudio } from "../App.tsx";
+import { useStudio } from "../Dashboard.tsx";
 import { Button, Field, HoldButton, Loading, LoadingRows, Notice } from "../ui.tsx";
 import { WhatsApp } from "./Quote.tsx";
 

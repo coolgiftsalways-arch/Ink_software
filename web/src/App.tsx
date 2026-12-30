@@ -1,247 +1,98 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Link, Navigate, Outlet, Route, Routes, useLocation, useOutletContext } from "react-router";
-import { BarChart3, Bell, CalendarDays, CircleUser, ClipboardList, CreditCard, LifeBuoy, Eye, Images, MessagesSquare, Settings as SettingsIcon, ShieldCheck, ShieldUser, Star, Users, Zap } from "lucide-react";
+import { Suspense } from "react";
+import { Outlet, Route, Routes } from "react-router";
 
-import { api, ApiError, LOGGED_OUT, type Plan, type Studio } from "./api.ts";
-import { Login, ResetPassword, SignUp } from "./pages/Auth.tsx";
-import Automations from "./pages/Automations.tsx";
-import Booking from "./pages/Booking.tsx";
-import Calendar from "./pages/Calendar.tsx";
-import Clients, { ClientPage, ConsentPage } from "./pages/Clients.tsx";
-import Enquiries, { EnquiryPanel, PickEnquiry } from "./pages/Enquiries.tsx";
-import Inbox from "./pages/Inbox.tsx";
-import MyPage from "./pages/MyPage.tsx";
-import { showPhone } from "./pages/Account.tsx";
-import { daysLeft, planText } from "./pages/Plan.tsx";
-import Reviews from "./pages/Reviews.tsx";
-import { ArtistRoom, ClientRoom } from "./pages/Room.tsx";
-import Billing, { BILLING_PARTS } from "./pages/Billing.tsx";
-import Settings, { CopyLink, settingsParts } from "./pages/Settings.tsx";
-import StatsPage from "./pages/Stats.tsx";
-import { Shell } from "./Shell.tsx";
-import { SiteNotice } from "./SiteNotice.tsx";
-import { TodoBell, TodoCards, useTodos } from "./Todos.tsx";
-import { useThemeColors } from "./theme.ts";
-import { Button, Loading, Notice } from "./ui.tsx";
+import { Broken } from "./Broken.tsx";
+import { page } from "./load.ts";
+import { Loading } from "./Loading.tsx";
 
-// Their photos and fonts only load on these pages.
-const Cover = lazy(() => import("./cover/Cover.tsx"));
-const FindArtist = lazy(() => import("./cover/FindArtist.tsx"));
-const MyChats = lazy(() => import("./pages/MyChats.tsx"));
-const NotFound = lazy(() => import("./cover/NotFound.tsx"));
-const Example = lazy(() => import("./pages/Example.tsx"));
-const Contact = lazy(() => import("./cover/Contact.tsx"));
-const About = lazy(() => import("./cover/About.tsx"));
-const Privacy = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Privacy })));
-const DataDeletion = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.DataDeletion })));
-const Refunds = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Refunds })));
-const Admin = lazy(() => import("./pages/Admin.tsx"));
-const Terms = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: file.Terms })));
+/* Every page is a file of its own, so a phone only loads what it shows.
+   server/routes/pages.ts knows which file belongs to which address. */
+const Cover = page(() => import("./cover/Cover.tsx"));
+const FindArtist = page(() => import("./cover/FindArtist.tsx"));
+const NotFound = page(() => import("./cover/NotFound.tsx"));
+const Contact = page(() => import("./cover/Contact.tsx"));
+const About = page(() => import("./cover/About.tsx"));
+const legal = () => import("./cover/Legal.tsx");
+const Privacy = page(legal, "Privacy");
+const DataDeletion = page(legal, "DataDeletion");
+const Refunds = page(legal, "Refunds");
+const Terms = page(legal, "Terms");
+const MyChats = page(() => import("./pages/MyChats.tsx"));
+const Admin = page(() => import("./pages/Admin.tsx"));
 
-interface Account {
-  phone: string;
-  email: string | null;
-  since: string;
-}
-interface StudioContext {
-  account?: Account;
-  setAccount: (account: Account) => void;
-  studio: Studio;
-  setStudio: (studio: Studio) => void;
-  testMode: boolean;
-  setUnread: (unread: number) => void; // New messages, next to Inbox
-  plan?: Plan; // Missing while everything is free
-  setPlan: (plan: Plan) => void;
-  isAdmin: boolean;
-  hasForms: boolean; // The database knows consent forms and reviews
-}
+const Booking = page(() => import("./pages/Booking.tsx"));
+const Example = page(() => import("./pages/Example.tsx"));
+const rooms = () => import("./pages/Room.tsx");
+const ClientRoom = page(rooms, "ClientRoom");
+const auth = () => import("./pages/Auth.tsx");
+const Login = page(auth, "Login");
+const SignUp = page(auth, "SignUp");
+const ResetPassword = page(auth, "ResetPassword");
 
-export const useStudio = () => useOutletContext<StudioContext>();
-
-const UNREAD_MS = 15_000;
-
-/* Everything behind the login. */
-function StudioApp() {
-  useThemeColors();
-  const { pathname } = useLocation();
-  const [studio, setStudio] = useState<Studio>();
-  const [account, setAccount] = useState<Account>();
-  const [testMode, setTestMode] = useState(false);
-  const [plan, setPlan] = useState<Plan>();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [hasForms, setHasForms] = useState(false);
-  const [unread, setUnread] = useState(0);
-  const [loggedOut, setLoggedOut] = useState(false);
-  const [error, setError] = useState("");
-
-  const load = useCallback(() => {
-    setError("");
-    api<{ studio: Studio; account?: Account; testMode: boolean; plan?: Plan; isAdmin: boolean; hasForms: boolean }>("/me")
-      .then((data) => {
-        setAccount(data.account);
-        setTestMode(data.testMode);
-        setPlan(data.plan);
-        setIsAdmin(data.isAdmin);
-        setHasForms(data.hasForms);
-        setStudio(data.studio);
-      })
-      .catch((loadError: ApiError) => {
-        if (loadError.status !== 401) setError(loadError.message);
-      });
-  }, []);
-
-  useEffect(() => {
-    const leave = () => setLoggedOut(true);
-    window.addEventListener(LOGGED_OUT, leave);
-    load();
-    return () => window.removeEventListener(LOGGED_OUT, leave);
-  }, [load]);
-
-  const todos = useTodos(studio, plan, setPlan);
-
-  useEffect(() => {
-    const count = () => {
-      if (document.visibilityState !== "visible") return;
-      api<{ unread: number }>("/chats/unread").then((data) => setUnread(data.unread)).catch(() => {});
-    };
-    count();
-    const timer = setInterval(count, UNREAD_MS);
-    return () => clearInterval(timer);
-  }, []);
-
-  async function logOut() {
-    try {
-      await api("/auth/logout", { method: "POST" });
-      setLoggedOut(true);
-    } catch (failure) {
-      setError((failure as Error).message);
-    }
-  }
-
-  if (loggedOut) return <Navigate to="/login" replace />;
-  if (error) {
-    return (
-      <div className="message">
-        <Notice>{error}</Notice>
-        <Button onClick={load}>Try again</Button>
-      </div>
-    );
-  }
-  if (!studio) return <Loading />;
-  const isHome = pathname === "/enquiries";
-  const isPlanInCards = isHome && todos.unread.some((todo) => todo.isUrgent);
-
-  return (
-    <Shell
-      label="Main"
-      name={studio.name}
-      home="/enquiries"
-      bar={["Enquiries", "Inbox", "Calendar", "My page"]}
-      top={<CopyLink slug={studio.slug} />}
-      bell={<TodoBell {...todos} />}
-      detail={account ? showPhone(account.phone) : studio.city}
-      account={[
-        ...(plan ? [{ name: "Billing", to: "/billing", icon: CreditCard, note: plan.state === "over" ? "Ended" : `${daysLeft(plan)} ${daysLeft(plan) === 1 ? "day" : "days"} left` }] : []),
-        { name: "Account information", to: "/settings", icon: CircleUser },
-        { name: "Security", to: "/settings/security", icon: ShieldCheck },
-        ...(hasForms ? [{ name: "Alerts", to: "/settings/alerts", icon: Bell }] : []),
-        { name: "Get help", to: "/contact", icon: LifeBuoy, isOutside: true },
-      ]}
-      onLogOut={() => void logOut()}
-      groups={[
-        {
-          items: [
-            { name: "Enquiries", to: "/enquiries", icon: ClipboardList },
-            { name: "Inbox", to: "/inbox", icon: MessagesSquare, count: unread },
-            { name: "Calendar", to: "/calendar", icon: CalendarDays },
-            { name: "Clients", to: "/clients", icon: Users },
-          ],
-        },
-        {
-          name: "Your page",
-          items: [
-            { name: "My page", to: "/my-page", icon: Images },
-            ...(hasForms ? [{ name: "Reviews", to: "/reviews", icon: Star }] : []),
-            { name: "See it as a client", to: `/book/${studio.slug}`, icon: Eye, isOutside: true },
-          ],
-        },
-        {
-          name: "Your business",
-          items: [
-            { name: "Automations", to: "/automations", icon: Zap },
-            { name: "Stats", to: "/stats", icon: BarChart3 },
-          ],
-        },
-        {
-          name: "Account",
-          items: [
-            {
-              name: "Settings",
-              to: "/settings",
-              icon: SettingsIcon,
-              parts: settingsParts({ hasForms }).map(({ id, name }) => ({ name, to: id ? `/settings/${id}` : "/settings" })),
-            },
-            ...(plan
-              ? [{ name: "Billing", to: "/billing", icon: CreditCard, parts: BILLING_PARTS.map(({ id, name }) => ({ name, to: id ? `/billing/${id}` : "/billing" })) }]
-              : []),
-            ...(isAdmin ? [{ name: "Admin", to: "/admin", icon: ShieldUser }] : []),
-          ],
-        },
-      ]}
-    >
-        <SiteNotice place="artists" />
-        {isHome && <TodoCards {...todos} />}
-        {plan && !isPlanInCards && !pathname.startsWith("/billing") && (plan.state === "over" || (daysLeft(plan) <= 5 && (!plan.autopay || plan.autopay.isRetrying))) && (
-          <p className={`plan-bar ${plan.state === "over" ? "plan-bar--over" : ""}`}>
-            <span>{planText(plan)}.{plan.state === "over" && " You can still read everything and answer your chats."}</span>
-            <Link to="/billing">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
-          </p>
-        )}
-        <Outlet context={{ account, setAccount, studio, setStudio, testMode, setUnread, plan, setPlan, hasForms, isAdmin } satisfies StudioContext} />
-    </Shell>
-  );
-}
+// Behind the login. The other pages load once the first one is there (loadSoon).
+const Dashboard = page(() => import("./Dashboard.tsx"), "default", true);
+const enquiries = () => import("./pages/Enquiries.tsx");
+const Enquiries = page(enquiries, "default", true);
+const PickEnquiry = page(enquiries, "PickEnquiry");
+const EnquiryPanel = page(enquiries, "EnquiryPanel");
+const Inbox = page(() => import("./pages/Inbox.tsx"), "default", true);
+const ArtistRoom = page(rooms, "ArtistRoom", true);
+const Calendar = page(() => import("./pages/Calendar.tsx"), "default", true);
+const MyPage = page(() => import("./pages/MyPage.tsx"), "default", true);
+const clients = () => import("./pages/Clients.tsx");
+const Clients = page(clients, "default", true);
+const ClientPage = page(clients, "ClientPage");
+const ConsentPage = page(clients, "ConsentPage");
+const Reviews = page(() => import("./pages/Reviews.tsx"), "default", true);
+const Automations = page(() => import("./pages/Automations.tsx"), "default", true);
+const Stats = page(() => import("./pages/Stats.tsx"), "default", true);
+const Billing = page(() => import("./pages/Billing.tsx"));
+const Settings = page(() => import("./pages/Settings.tsx"));
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<Suspense fallback={null}><Outlet /></Suspense>}>
-        <Route index element={<Cover />} />
-        <Route path="/artists" element={<FindArtist />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="/privacy-policy" element={<Privacy />} />
-        <Route path="/data-deletion" element={<DataDeletion />} />
-        <Route path="/admin/*" element={<Admin />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="/refund-policy" element={<Refunds />} />
-        <Route path="/my-chats" element={<MyChats />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
-      <Route path="/book/:slug/:page?" element={<Booking />} />
-      <Route path="/example" element={<Suspense fallback={<Loading />}><Example /></Suspense>} />
-      <Route path="/room/:token" element={<ClientRoom />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<SignUp />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-      <Route element={<StudioApp />}>
-        <Route path="/enquiries" element={<Enquiries />}>
-          <Route index element={<PickEnquiry />} />
-          <Route path=":id" element={<EnquiryPanel />} />
+    <Broken>
+      <Routes>
+        <Route element={<Suspense fallback={null}><Outlet /></Suspense>}>
+          <Route index element={<Cover />} />
+          <Route path="/artists" element={<FindArtist />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/privacy-policy" element={<Privacy />} />
+          <Route path="/data-deletion" element={<DataDeletion />} />
+          <Route path="/admin/*" element={<Admin />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/refund-policy" element={<Refunds />} />
+          <Route path="/my-chats" element={<MyChats />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
-        <Route path="/inbox/:id?" element={<Inbox />} />
-        <Route path="/rooms/:id" element={<ArtistRoom />} />
-        <Route path="/clients" element={<Clients />} />
-        <Route path="/clients/:id" element={<ClientPage />} />
-        <Route path="/consents/:id" element={<ConsentPage />} />
-        <Route path="/reviews" element={<Reviews />} />
-        <Route path="/calendar" element={<Calendar />} />
-        <Route path="/my-page" element={<MyPage />} />
-        <Route path="/automations" element={<Automations />} />
-        <Route path="/stats" element={<StatsPage />} />
-        <Route path="/billing/:part?" element={<Billing />} />
-        <Route path="/settings/:part?" element={<Settings />} />
-      </Route>
-    </Routes>
+        <Route element={<Suspense fallback={<Loading />}><Outlet /></Suspense>}>
+          <Route path="/book/:slug/:page?" element={<Booking />} />
+          <Route path="/example" element={<Example />} />
+          <Route path="/room/:token" element={<ClientRoom />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<SignUp />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+        </Route>
+        <Route element={<Suspense fallback={<Loading />}><Dashboard /></Suspense>}>
+          <Route path="/enquiries" element={<Enquiries />}>
+            <Route index element={<PickEnquiry />} />
+            <Route path=":id" element={<EnquiryPanel />} />
+          </Route>
+          <Route path="/inbox/:id?" element={<Inbox />} />
+          <Route path="/rooms/:id" element={<ArtistRoom />} />
+          <Route path="/clients" element={<Clients />} />
+          <Route path="/clients/:id" element={<ClientPage />} />
+          <Route path="/consents/:id" element={<ConsentPage />} />
+          <Route path="/reviews" element={<Reviews />} />
+          <Route path="/calendar" element={<Calendar />} />
+          <Route path="/my-page" element={<MyPage />} />
+          <Route path="/automations" element={<Automations />} />
+          <Route path="/stats" element={<Stats />} />
+          <Route path="/billing/:part?" element={<Billing />} />
+          <Route path="/settings/:part?" element={<Settings />} />
+        </Route>
+      </Routes>
+    </Broken>
   );
 }

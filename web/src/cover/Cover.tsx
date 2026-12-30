@@ -15,6 +15,7 @@ const two = (value: number) => String(value).padStart(2, "0");
 export default function Cover() {
   const photos = homePhotos();
   const [shown, setShown] = useState(0);
+  const [hasAll, setHasAll] = useState(false); // The first photo comes alone, the others after the page
   const step = (by: number) => setShown((now) => (now + by + photos.length) % photos.length);
 
   // Starts again after every change, so a photo someone picked stays a while.
@@ -23,6 +24,13 @@ export default function Cover() {
     const timer = setTimeout(() => step(1), NEXT_PHOTO_MS);
     return () => clearTimeout(timer);
   }, [shown]);
+
+  useEffect(() => {
+    const loadAll = () => setHasAll(true);
+    if (document.readyState === "complete") return loadAll();
+    window.addEventListener("load", loadAll, { once: true });
+    return () => window.removeEventListener("load", loadAll);
+  }, []);
 
   useEffect(() => {
     document.title = HOME_TITLE;
@@ -35,7 +43,7 @@ export default function Cover() {
         <div className="front-main">
           <section className="front-photos" aria-label="Photos">
             {photos.map((photo, index) => (
-              <img key={photo} src={photo} alt="" className={index === shown ? "is-shown" : ""} />
+              <img key={photo} src={index === 0 || hasAll ? photo : undefined} fetchPriority={index === 0 ? "high" : "low"} alt="" className={index === shown ? "is-shown" : ""} />
             ))}
             <p className="front-more" aria-hidden="true">More<br />than<br />ink.</p>
             <div className="front-steps">

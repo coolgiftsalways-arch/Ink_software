@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useParams } from "react-router";
 import { Copy, ExternalLink } from "lucide-react";
 
 import { api, ApiError, type Studio } from "../api.ts";
-import { useStudio } from "../App.tsx";
+import { useStudio } from "../Dashboard.tsx";
 import { alertState, turnOffAlerts, turnOnAlerts, type AlertState } from "../alerts.ts";
 import { Button, Field, Loading, Notice, useReveal } from "../ui.tsx";
 import { AccountRows, DeleteAccount, Devices, PasswordForm } from "./Account.tsx";

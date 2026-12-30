@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { ChevronRight, CircleUser, FolderX, Monitor, Pencil, Settings2, Smartphone, type LucideIcon } from "lucide-react";
 
 import { api, dateOf, rupees, timeAgo, type Studio } from "../api.ts";
-import { useStudio } from "../App.tsx";
+import { useStudio } from "../Dashboard.tsx";
 import { Button, Field, Loading, Notice } from "../ui.tsx";
 import { planText } from "./Plan.tsx";
 

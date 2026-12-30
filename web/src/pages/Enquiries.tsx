@@ -21,7 +21,7 @@ import {
   type Status,
   type Studio,
 } from "../api.ts";
-import { useStudio } from "../App.tsx";
+import { useStudio } from "../Dashboard.tsx";
 import { photoUrl } from "../photo.ts";
 import { Button, collapse, Glide, HoldButton, Loading, LoadingRows, Notice, Stars, useReveal } from "../ui.tsx";
 import Bookings from "./Bookings.tsx";
@@ -99,7 +99,7 @@ function TodayBanner({ due, schedule }: { due: number; schedule?: Schedule }) {
     };
   }, []);
 
-  if (!schedule) return null;
+  if (!schedule) return <section className="today"><h2>Today</h2><p className="none">&nbsp;</p></section>; // Keeps its place while it loads
   const today = indiaDay();
   const bookings = schedule.thisWeek.appointments.filter(
     (appointment) => indiaDay(appointment.startsAt) === today,
@@ -151,7 +151,8 @@ function TodayBanner({ due, schedule }: { due: number; schedule?: Schedule }) {
 
 /* Everyone booked this week, with the day and time. Refreshes with the list. */
 function Upcoming({ schedule }: { schedule?: Schedule }) {
-  if (!schedule) return null;
+  // Keeps its place while it loads, so the list doesn't jump down.
+  if (!schedule) return <section className="upcoming" aria-hidden="true"><div className="week"><strong>&nbsp;</strong><span>&nbsp;<small>&nbsp;</small></span></div><p className="none">&nbsp;</p></section>;
   const today = indiaDay();
   const tomorrow = addDays(today, 1);
   const { from, to, appointments } = schedule.thisWeek;

@@ -1,0 +1,9 @@
+/* Fonts of the phone itself, made as wide and as high as ours. Text is written in
+   them until ours have arrived (fontStandIns in vite.config.ts). */
+@font-face { font-family: "DM Sans stand-in"; src: local("Arial"), local("Roboto"), local("Liberation Sans"); size-adjust: 105.1%; ascent-override: 94.4%; descent-override: 29.5%; line-gap-override: 0%; }
+@font-face { font-family: "Manrope stand-in"; src: local("Arial"), local("Roboto"), local("Liberation Sans"); size-adjust: 99.5%; ascent-override: 107.2%; descent-override: 30.2%; line-gap-override: 0%; }
+@font-face { font-family: "Inter stand-in"; src: local("Arial"), local("Roboto"), local("Liberation Sans"); size-adjust: 107.3%; ascent-override: 90.3%; descent-override: 22.5%; line-gap-override: 0%; }
+@font-face { font-family: "Bebas Neue stand-in"; src: local("Arial"), local("Roboto"), local("Liberation Sans"); size-adjust: 76.9%; ascent-override: 117.1%; descent-override: 39.0%; line-gap-override: 0%; }
+@font-face { font-family: "Oswald stand-in"; src: local("Arial"), local("Roboto"), local("Liberation Sans"); size-adjust: 81.3%; ascent-override: 146.7%; descent-override: 35.5%; line-gap-override: 0%; }
+@font-face { font-family: "Playfair Display stand-in"; src: local("Times New Roman"), local("Liberation Serif"); size-adjust: 111.4%; ascent-override: 97.1%; descent-override: 22.5%; line-gap-override: 0%; }
+@font-face { font-family: "Cormorant Garamond stand-in"; src: local("Times New Roman"), local("Liberation Serif"); size-adjust: 96.4%; ascent-override: 95.9%; descent-override: 29.8%; line-gap-override: 0%; }

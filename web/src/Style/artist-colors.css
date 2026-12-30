@@ -38,7 +38,7 @@
 
 /* Menu */
 .artist[data-look][data-page] .site-nav { position: sticky; top: 0; z-index: 60; height: auto; min-height: 72px; margin: 0 calc(-1 * var(--side)); padding: 12px var(--side); background: color-mix(in srgb, var(--t-bg) 94%, transparent); border-bottom: 1px solid var(--line); box-shadow: none; }
-.artist[data-look][data-page] .site-brand { min-width: 0; }
+.artist[data-look][data-page] .site-brand { min-width: 0; min-height: 44px; }
 .artist[data-look][data-page] .site-brand > span { min-width: 0; }
 .artist[data-look][data-page] .site-brand strong { overflow: hidden; max-width: 260px; color: var(--t-ink); text-overflow: ellipsis; white-space: nowrap; }
 .artist[data-look][data-page] .site-brand small { color: var(--t-accent-text); white-space: nowrap; }

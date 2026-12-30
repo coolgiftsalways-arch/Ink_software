@@ -57,7 +57,14 @@ export function useTodos(studio: Studio | undefined, plan: Plan | undefined, set
   const [missing, setMissing] = useState<string[]>();
   const [wantsAlerts, setWantsAlerts] = useState(false);
   const [read, setRead] = useState(readRead);
+  const [isReady, setIsReady] = useState(false); // Known, or it takes too long
   const slug = studio?.slug;
+
+  useEffect(() => {
+    if (!slug) return undefined;
+    const timer = setTimeout(() => setIsReady(true), 1200);
+    return () => clearTimeout(timer);
+  }, [slug]);
 
   useEffect(() => {
     if (!slug) return undefined;
@@ -69,7 +76,8 @@ export function useTodos(studio: Studio | undefined, plan: Plan | undefined, set
           setPlan(data.plan);
           setMissing(data.missing);
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => !controller.signal.aborted && setIsReady(true));
       alertState()
         .then((state) => !controller.signal.aborted && setWantsAlerts(state === "off" || state === "needs_home_screen"))
         .catch(() => {});
@@ -112,7 +120,7 @@ export function useTodos(studio: Studio | undefined, plan: Plan | undefined, set
       return next;
     });
   }, []);
-  return { todos, unread, readAll: () => markRead(todos.map(keyOf)) };
+  return { todos, unread, isReady, readAll: () => markRead(todos.map(keyOf)) };
 }
 
 type Todos = Pick<ReturnType<typeof useTodos>, "todos" | "unread" | "readAll">;

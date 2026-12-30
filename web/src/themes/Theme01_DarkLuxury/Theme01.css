@@ -825,7 +825,6 @@
     gap: 11px;
     margin-right: -19px;
     padding-right: 19px;
-    touch-action: pan-x;
   }
 
   .artist[data-look="dark-luxury"] .dl-work-row li {
@@ -1027,7 +1026,7 @@
 
 /* Phone layout to match the mobile reference: hamburger menu, statue behind the
    headline at the top, four work cards in a row, and a full-width red button. */
-.artist[data-look="dark-luxury"] .dl-burger { display: none; background: none; border: 0; color: #f2f2f2; padding: 6px; cursor: pointer; }
+.artist[data-look="dark-luxury"] .dl-burger { display: none; background: none; border: 0; color: #f2f2f2; padding: 11px; margin: -5px -5px -5px 0; cursor: pointer; }
 
 @media (max-width: 900px) {
   .artist[data-look="dark-luxury"] .dl-burger { display: inline-grid; place-items: center; }

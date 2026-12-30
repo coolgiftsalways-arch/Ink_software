@@ -180,6 +180,9 @@
      display: none;
      place-items: center;
      justify-self: end;
+     min-width: 44px;
+     min-height: 44px;
+     margin-right: -10px;
 }
 
 .artist .aw5-overlay {

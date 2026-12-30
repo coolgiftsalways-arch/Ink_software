@@ -3,12 +3,6 @@ import type { ComponentType } from "react";
 import type { ThemeId } from "../../../server/themes.ts";
 import type { HomeProps } from "./home.tsx";
 import type { Part } from "./look.ts";
-import DarkLuxury from "./Theme01_DarkLuxury/Theme01.tsx";
-import AwwadsWing, { AwwadsWingEnd, AwwadsWingMore } from "./Theme02_AwwadsWing/Theme02.tsx";
-import MinimalEditorial, { MinimalEditorialEnd } from "./Theme03_MinimalEditorial/Theme03.tsx";
-import NeoBrutalist, { NeoBrutalistEnd } from "./Theme04_NeoBrutalist/Theme04.tsx";
-import ModernStudio, { ModernStudioEnd } from "./Theme05_ModernStudio/Theme05.tsx";
-import Monochrome, { MonochromeEnd } from "./Theme06_Monochrome/Theme06.tsx";
 
 interface OwnHome {
   Home: ComponentType<HomeProps>;
@@ -17,12 +11,58 @@ interface OwnHome {
   parts?: Part[]; // The shared parts between Home and the end, if not the usual ones
 }
 
-/* The looks with a home page of their own (isOnePage in their meta.ts). */
-export const HOMES: Partial<Record<ThemeId, OwnHome>> = {
-  "dark-luxury": { Home: DarkLuxury },
-  "awwads-wing": { Home: AwwadsWing, More: AwwadsWingMore, End: AwwadsWingEnd },
-  "minimal-editorial": { Home: MinimalEditorial, End: MinimalEditorialEnd },
-  "neo-brutalist": { Home: NeoBrutalist, End: NeoBrutalistEnd, parts: ["steps", "reviews", "questions"] }, // Has its own styles
-  "modern-studio": { Home: ModernStudio, End: ModernStudioEnd },
-  "monochrome": { Home: Monochrome, End: MonochromeEnd },
+/* The styles of each look, and for some a home page of their own (isOnePage in
+   their meta.ts). A client's phone only loads the look of that artist. */
+const LOOKS: Record<ThemeId, { styles: () => Promise<unknown>; home?: () => Promise<OwnHome> }> = {
+  "dark-luxury": {
+    styles: () => import("./Theme01_DarkLuxury/theme.css"),
+    home: () => import("./Theme01_DarkLuxury/Theme01.tsx").then((file) => ({ Home: file.default })),
+  },
+  "awwads-wing": {
+    styles: () => import("./Theme02_AwwadsWing/theme.css"),
+    home: () => import("./Theme02_AwwadsWing/Theme02.tsx").then((file) => ({ Home: file.default, More: file.AwwadsWingMore, End: file.AwwadsWingEnd })),
+  },
+  "minimal-editorial": {
+    styles: () => import("./Theme03_MinimalEditorial/theme.css"),
+    home: () => import("./Theme03_MinimalEditorial/Theme03.tsx").then((file) => ({ Home: file.default, End: file.MinimalEditorialEnd })),
+  },
+  "neo-brutalist": {
+    styles: () => import("./Theme04_NeoBrutalist/theme.css"),
+    home: () => import("./Theme04_NeoBrutalist/Theme04.tsx").then((file) => ({ Home: file.default, End: file.NeoBrutalistEnd, parts: ["steps", "reviews", "questions"] })),
+  },
+  "modern-studio": {
+    styles: () => import("./Theme05_ModernStudio/theme.css"),
+    home: () => import("./Theme05_ModernStudio/Theme05.tsx").then((file) => ({ Home: file.default, End: file.ModernStudioEnd })),
+  },
+  "monochrome": {
+    styles: () => import("./Theme06_Monochrome/theme.css"),
+    home: () => import("./Theme06_Monochrome/Theme06.tsx").then((file) => ({ Home: file.default, End: file.MonochromeEnd })),
+  },
+  "vintage-craft": { styles: () => import("./Theme07_VintageCraft/theme.css") },
+  "ink-journal": { styles: () => import("./Theme08_InkJournal/theme.css") },
+  "artistic-collage": { styles: () => import("./Theme09_ArtisticCollage/theme.css") },
+  "cinematic-photo": { styles: () => import("./Theme10_CinematicPhoto/theme.css") },
+  "minimal-dark": { styles: () => import("./Theme11_MinimalDark/theme.css") },
+  "clean-white": { styles: () => import("./Theme12_CleanWhite/theme.css") },
+  "split-grid": { styles: () => import("./Theme13_SplitGrid/theme.css") },
+  "bold-type": { styles: () => import("./Theme14_BoldType/theme.css") },
+  "modern-neon": { styles: () => import("./Theme15_ModernNeon/theme.css") },
+  "oriental-ink": { styles: () => import("./Theme16_OrientalInk/theme.css") },
+  "nature-ink": { styles: () => import("./Theme17_NatureInk/theme.css") },
+  "futuristic": { styles: () => import("./Theme18_Futuristic/theme.css") },
+  "art-gallery": { styles: () => import("./Theme19_ArtGallery/theme.css") },
+  "raw-studio": { styles: () => import("./Theme20_RawStudio/theme.css") },
 };
+
+const loaded = new Map<ThemeId, OwnHome | undefined>();
+
+/* Before a page in this look is drawn, in the browser and on the server. */
+export async function loadLook(id: ThemeId) {
+  if (loaded.has(id)) return;
+  const { styles, home } = LOOKS[id];
+  const [own] = await Promise.all([home?.(), styles()]);
+  loaded.set(id, own);
+}
+
+export const isLoaded = (id: ThemeId) => loaded.has(id);
+export const homeOf = (id: ThemeId) => loaded.get(id);

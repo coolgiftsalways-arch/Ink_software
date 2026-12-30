@@ -4,7 +4,7 @@ import { Link, Navigate, useParams } from "react-router";
 import { Building2, CreditCard, QrCode as Scan, ReceiptText, Smartphone } from "lucide-react";
 
 import { api, ApiError, dateOf, rupees, type Plan, type PlanName } from "../api.ts";
-import { useStudio } from "../App.tsx";
+import { useStudio } from "../Dashboard.tsx";
 import { PlanCards } from "../PlanCards.tsx";
 import { Button, Loading, Notice, useReveal } from "../ui.tsx";
 import { daysLeft, PayWindow, PLAN_NAMES, type Wait } from "./Plan.tsx";

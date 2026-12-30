@@ -68,7 +68,7 @@
   transition: background 0.3s, color 0.3s;
 }
 .artist .aw6-cta:hover { background: var(--ivory); color: var(--bg); }
-.artist .aw6-menu { display: none; place-items: center; justify-self: end; }
+.artist .aw6-menu { display: none; place-items: center; justify-self: end; min-width: 44px; min-height: 44px; margin-right: -10px; }
 
 .artist .aw6-overlay {
   position: fixed; inset: 0; z-index: 49;

@@ -1014,6 +1014,14 @@
   transition: border-color .3s, background .3s;
 }
 
+/* An iPhone zooms in on a field with letters smaller than 16px. */
+@media (pointer: coarse) {
+  .artist .aw3-field input,
+  .artist .aw3-field textarea {
+    font-size: 16px;
+  }
+}
+
 .artist .aw3-field input::placeholder,
 .artist .aw3-field textarea::placeholder {
   color: #75817b;
