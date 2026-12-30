@@ -93,6 +93,26 @@ export function cleanPaper({ data, width, height }: Pick<ImageData, "data" | "wi
   return true;
 }
 
+/* Where the drawing is on its white paper, with a narrow edge. Without the empty
+   paper, the size in cm is the size of the drawing. */
+export function drawnPart({ data, width, height }: Pick<ImageData, "data" | "width" | "height">) {
+  const [rows, columns] = [new Uint32Array(height), new Uint32Array(width)];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const at = (y * width + x) * 4;
+      if (Math.min(data[at]!, data[at + 1]!, data[at + 2]!) > 232) continue;
+      rows[y]! += 1;
+      columns[x]! += 1;
+    }
+  }
+  // A single dark point can be dust.
+  const [top, bottom, left, right] = [rows, columns].flatMap((line) => [line.findIndex((count) => count > 1), line.findLastIndex((count) => count > 1)]) as [number, number, number, number];
+  if (top < 0 || left < 0) return { left: 0, top: 0, width, height };
+  const edge = Math.ceil(Math.max(right - left, bottom - top) * 0.015) + 2;
+  const [x, y] = [Math.max(0, left - edge), Math.max(0, top - edge)];
+  return { left: x, top: y, width: Math.min(width, right + edge + 1) - x, height: Math.min(height, bottom + edge + 1) - y };
+}
+
 /* One size is enough for the Design Room. */
 export async function prepareRoomPhoto(file: File, isDesign: boolean) {
   const photo = await createImageBitmap(file).catch(() => {
@@ -113,7 +133,8 @@ export async function prepareRoomPhoto(file: File, isDesign: boolean) {
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
       onPaper = cleanPaper(pixels);
       context.putImageData(pixels, 0, 0);
-      source = await createImageBitmap(canvas);
+      const part = drawnPart(pixels);
+      source = await createImageBitmap(canvas, part.left, part.top, part.width, part.height);
     }
     const { text, width, height } = await shrink(source ?? photo, 1400, 450_000, false);
     return { data: text, width, height, onPaper };

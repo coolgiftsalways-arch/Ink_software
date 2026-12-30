@@ -1,13 +1,16 @@
-import { useState } from "react";
-import { Heart, Pencil } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { Camera, Heart, Pencil, SplitSquareHorizontal } from "lucide-react";
 
 import { rupees } from "../api.ts";
 import { Button, DrawnCheck, FillingHeart, Notice } from "../ui.tsx";
 import type { Act, AddPhoto } from "./Compose.tsx";
 import { PickPhoto } from "./Compose.tsx";
 import { PlacementSliders } from "./Looks.tsx";
+import { realSize } from "./canvas.ts";
 import { OnSkin } from "./OnSkin.tsx";
 import { currentDesign, layersOf, type Age, type Design, type Layer, type Placement, type RoomData } from "./types.ts";
+
+const Live = lazy(() => import("./Live.tsx"));
 
 const AGES: [Age, string][] = [["fresh", "Just done"], ["healed", "Healed"], ["old", "After years"]];
 
@@ -38,7 +41,8 @@ export function Stage({
   onCompose: () => void;
 }) {
   const [mode, setMode] = useState<"look" | "sure" | "change">("look");
-  const [isBare, setBare] = useState(false);
+  const [split, setSplit] = useState<number>();
+  const [isLive, setLive] = useState(false);
   const [age, setAge] = useState<Age>("healed");
   const [moved, setMoved] = useState<Layer[]>();
   const [chosen, setChosen] = useState(0);
@@ -120,25 +124,36 @@ export function Stage({
         photos={room.photos}
         body={body}
         layers={layers}
-        isBare={isBare && !isMoving}
+        split={isMoving ? undefined : split}
+        onSplit={setSplit}
         age={mode === "change" ? "healed" : age}
         canZoom
         chosen={chosen}
         onChoose={setChosen}
         onMove={isMoving ? move : undefined}
       />
-      {body && mode !== "change" && !isBare && (
+      {body && mode !== "change" && (
         <div className="ages">
-          <div className="choices" role="group" aria-label="How it looks over time">
+          <div className="choices segments" role="group" aria-label="How it looks over time">
             {AGES.map(([value, name]) => <button key={value} type="button" aria-pressed={age === value} onClick={() => setAge(value)}>{name}</button>)}
           </div>
           {age === "old" && <small>An idea of how ink softens. Skin, sun and care make it different for everyone.</small>}
         </div>
       )}
-      {body && mode !== "change" && (
-        <button type="button" className="link" aria-pressed={isBare} onClick={() => setBare(!isBare)}>
-          {isBare ? "Show with the tattoo" : "Show without the tattoo"}
-        </button>
+      {mode !== "change" && (
+        <div className="actions stage-tools">
+          {body && (
+            <Button kind="light" aria-pressed={split !== undefined} onClick={() => setSplit(split === undefined ? Math.min(0.8, Math.max(0.2, layers[0]!.x)) : undefined)}>
+              <SplitSquareHorizontal size={18} aria-hidden="true" /> {split === undefined ? "Before/after" : "Whole tattoo"}
+            </Button>
+          )}
+          <Button kind="light" onClick={() => setLive(true)}><Camera size={18} aria-hidden="true" /> Try it live</Button>
+        </div>
+      )}
+      {isLive && (
+        <Suspense fallback={null}>
+          <Live url={url} photos={room.photos} body={body} layers={layersOf(design)} other={isClient ? room.studioName : room.client!.name} addPhoto={addPhoto} onClose={() => setLive(false)} />
+        </Suspense>
       )}
 
       {plan(design) && <p className="plan">{plan(design)}</p>}
@@ -178,6 +193,7 @@ export function Stage({
             <>
               <p><strong>Move it yourself</strong>{layers.length > 1 ? "Tap a part of the design, then drag it to where you want it." : "Drag the design to where you want it."}</p>
               <PlacementSliders at={layers[chosen]!} onMove={(at) => move(chosen, at)} />
+              {design.photoCm && <p className="real-size">Now about <strong>{realSize(layers, room.photos, body, design.photoCm)}</strong></p>}
             </>
           )}
           <div className="choices" role="group" aria-label="Quick wishes">

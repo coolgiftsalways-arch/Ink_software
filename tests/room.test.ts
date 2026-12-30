@@ -4,7 +4,10 @@ import { after, before, test } from "node:test";
 import { withInk } from "../server/routes/room.ts";
 import { readRoomToken, roomToken } from "../server/secrets.ts";
 import { cleanPaper } from "../web/src/photo.ts";
-import { findBody, findLimb, paintInk, settle } from "../web/src/room/ink.ts";
+import { drawnPart } from "../web/src/photo.ts";
+import { crisp, findBody, findLimb, paintInk, settle } from "../web/src/room/ink.ts";
+import { realSize } from "../web/src/room/canvas.ts";
+import { createTracker } from "../web/src/room/track.ts";
 import { FILLS, INKS, redraw, SHADES } from "../web/src/room/look.ts";
 import { onPhoto, pan, WHOLE, zoomAt } from "../web/src/room/zoom.ts";
 import { startApp, tattooRequest } from "./helpers.ts";
@@ -479,6 +482,10 @@ test("the ink and the details of the work are saved with the design", async () =
   const wrong = await asha.send("POST", `${desk}/designs`, { ...design, price: null, ink: "gold" });
   assert.equal(wrong.status, 400);
 
+  await sendDesign(desk, { photoCm: 21.25 });
+  assert.equal((await asha.send("GET", desk)).data.posts.at(-1).design.photoCm, 21.25);
+  for (const photoCm of [0, -3, 5000, "20"]) assert.equal((await asha.send("POST", `${desk}/designs`, { ...design, price: null, photoCm })).status, 400);
+
   const { isGrey, ink } = withInk({ ...design, ink: undefined, isGrey: true }) as any;
   assert.deepEqual([isGrey, ink], [undefined, "grey"], "an older black and grey design stays grey");
 });
@@ -546,4 +553,70 @@ test("photos sent with a request go to that artist only", async () => {
   assert.equal(enquiry.unread, 1);
   assert.equal((await kabir.send("GET", `/rooms/${id}/photos/${sent.data.added}`)).status, 404);
   assert.equal((await app.browser()("POST", `${link}/photos`, photo("other"))).status, 403, "a link alone is not enough");
+});
+
+test("the camera keeps the tattoo on its spot while the arm moves", () => {
+  // Skin with a few veins and moles, seen from a place that moves, turns and comes closer.
+  const seen = (x: number, y: number) =>
+    170 + 14 * Math.sin(x / 9 + Math.sin(y / 17) * 2) + 10 * Math.cos(y / 13 + x / 31) - 60 * Math.exp(-((x - 12) ** 2 + (y + 9) ** 2) / 12) - 50 * Math.exp(-((x + 25) ** 2 + (y - 20) ** 2) / 9);
+  const [width, height] = [200, 260];
+  const picture = (at: { x: number; y: number; size: number; angle: number }, isDark = false) => {
+    const data = new Uint8ClampedArray(width * height * 4).fill(255);
+    const [cos, sin] = [Math.cos(at.angle), Math.sin(at.angle)];
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const [dx, dy] = [(x - at.x) / at.size, (y - at.y) / at.size];
+        const value = isDark ? 40 + ((x * 7 + y * 13) % 9) : seen(cos * dx + sin * dy, cos * dy - sin * dx) * (1 - at.angle * 0.3);
+        data.fill(value, (y * width + x) * 4, (y * width + x) * 4 + 3);
+      }
+    }
+    return { data, width, height };
+  };
+  const place = (time: number) => ({ x: 100 + 25 * Math.sin(time / 9), y: 130 + 20 * Math.sin(time / 13), size: 1 + 0.35 * Math.sin(time / 19), angle: 0.4 * Math.sin(time / 15) });
+  const tracker = createTracker();
+  tracker.start(picture(place(0)), { x: 100, y: 130, size: 50, angle: 10 });
+  for (let time = 1; time <= 40; time += 1) {
+    const real = place(time);
+    const found = tracker.next(picture(real));
+    assert.ok(found, `lost at ${time}`);
+    assert.ok(Math.hypot(found.x - real.x, found.y - real.y) < 1.5, `${time}: ${found.x}, ${found.y} instead of ${real.x}, ${real.y}`);
+    assert.ok(Math.abs(found.size / 50 / real.size - 1) < 0.04);
+    assert.ok(Math.abs(found.angle - 10 - (real.angle * 180) / Math.PI) < 1.5);
+  }
+  assert.equal(tracker.next(picture(place(40), true)), undefined); // Something else before the camera
+});
+
+test("small tattoos get clear lines and smooth shading instead of specks", () => {
+  const [width, height] = [120, 60];
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  const set = (x: number, y: number, value: number) => data.fill(value, (y * width + x) * 4, (y * width + x) * 4 + 3);
+  for (let y = 0; y < height; y += 1) for (let x = 60; x < width; x += 1) if ((x * 5 + y * 3) % 7 < 2) set(x, y, 130); // Dots
+  for (let y = 0; y < height; y += 1) set(20, y, 60);
+  const made = crisp({ data, width, height }).data;
+  const at = (x: number, y: number) => made[(y * width + x) * 4]!;
+  const dots = Array.from({ length: 30 }, (_, index) => at(75 + index, 30));
+  assert.ok(Math.max(...dots) - Math.min(...dots) < 40); // Before: 125
+  assert.ok(at(20, 30) < 60 && at(24, 30) > 240);
+  const large = { data: new Uint8ClampedArray(400 * 4).fill(90), width: 400, height: 1 };
+  assert.equal(crisp(large), large);
+});
+
+test("a measured photo gives the design its real size", async () => {
+  const photos = [{ id: "a", author: "artist", kind: "design", width: 400, height: 200 }] as const;
+  const body = { id: "b", author: "client", kind: "body", width: 1000, height: 1500 } as const;
+  const layer = { photoId: "a", x: 0.5, y: 0.5, width: 0.4, angle: 90 };
+  assert.equal(realSize([layer], [...photos], body, 21.25), "8.5 × 4.3 cm"); // Measured along itself
+  assert.equal(realSize([layer, { ...layer, y: 0.8 }], [...photos], body, 50), "10 × 43 cm");
+  assert.equal(realSize([layer], [...photos], body, null), "");
+});
+
+test("empty paper around a drawing doesn't count for its size", () => {
+  const [width, height] = [200, 100];
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  assert.deepEqual(drawnPart({ data, width, height }), { left: 0, top: 0, width, height });
+  for (let y = 30; y < 70; y += 1) for (let x = 60; x < 160; x += 1) data.fill(20, (y * width + x) * 4, (y * width + x) * 4 + 3);
+  data.fill(20, 0, 3); // Dust in the corner
+  const { left, top, ...size } = drawnPart({ data, width, height });
+  assert.ok(left >= 55 && left < 60 && top >= 25 && top < 30);
+  assert.ok(size.width > 100 && size.width < 112 && size.height > 40 && size.height < 52);
 });

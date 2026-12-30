@@ -100,15 +100,19 @@ function RoomView({ room, path, act, addPhoto, enquiryId }: { room: RoomData; pa
     isOpenedHere.current = on;
     top.current?.scrollIntoView({ block: "start" });
   };
+  // What waits for an answer comes first. The offer to ask for one can wait.
+  const isOnlyAsking = room.side === "artist" && (!room.deposit || room.deposit.state === "waived");
+  const deposit = <Deposit room={room} act={act} enquiryId={enquiryId} />;
   return (
     <>
     {!isComposing && <div className="room-forms"><Forms room={room} act={act} /></div>}
     <div className="room" ref={top}>
       <div className="card room-stage">
-        {!isComposing && <Deposit room={room} act={act} enquiryId={enquiryId} />}
+        {!isComposing && !isOnlyAsking && deposit}
         {isComposing
           ? <Compose room={room} url={url} act={act} addPhoto={addPhoto} onDone={() => compose(false)} />
           : <Stage room={room} url={url} act={act} addPhoto={addPhoto} onCompose={() => compose(true)} />}
+        {!isComposing && isOnlyAsking && deposit}
       </div>
       <Talk room={room} url={url} act={act} addPhoto={addPhoto} />
     </div>

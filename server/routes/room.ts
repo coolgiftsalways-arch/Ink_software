@@ -77,6 +77,7 @@ const newDesign = layer.extend({
   hours: z.number("Enter the hours.").min(0.5, "Enter at least half an hour.").max(200, "That’s too many hours.").nullable().optional(),
   bodyId: z.uuid().nullable(),
   size: z.string().trim().max(40, "Keep the size shorter."),
+  photoCm: z.number("Measure the photo again.").min(1, "Measure the photo again.").max(1000, "Measure the photo again.").nullable().optional(),
   price: z
     .number("Enter the price in rupees.")
     .int("Enter a price without paise.")

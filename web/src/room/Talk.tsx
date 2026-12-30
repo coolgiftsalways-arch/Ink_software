@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ImagePlus, Maximize2, SendHorizontal, Trash2 } from "lucide-react";
+import { Ellipsis, ImagePlus, SendHorizontal, Trash2 } from "lucide-react";
 
 import { dateTime, rupees } from "../api.ts";
 import { Notice } from "../ui.tsx";
@@ -58,27 +58,35 @@ export function Talk({
     if (await run(() => act("/messages", "POST", { text }))) setText("");
   }
 
+  /* Next to the time, so that nothing lies on the photo. */
+  function menu(post: Post) {
+    const photo = post.kind === "photo" && room.photos.find(({ id }) => id === post.photoId);
+    if (!photo || (side === "client" && photo.author !== "client")) return null;
+    const close = (event: { currentTarget: HTMLElement }) => event.currentTarget.closest("details")!.removeAttribute("open");
+    return (
+      <details className="talk-menu" onKeyDown={(event) => event.key === "Escape" && close(event)} onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && close(event)}>
+        <summary aria-label="More for this photo" title="More"><Ellipsis size={18} aria-hidden="true" /></summary>
+        <button
+          type="button"
+          onClick={(event) => {
+            close(event);
+            if (window.confirm("Delete this photo for both of you?")) void run(() => act(`/photos/${photo.id}`, "DELETE"));
+          }}
+        >
+          <Trash2 size={17} aria-hidden="true" /> Delete photo
+        </button>
+      </details>
+    );
+  }
+
   function content(post: Post) {
     if (post.kind === "photo") {
       const photo = room.photos.find(({ id }) => id === post.photoId);
       if (!photo) return <em className="gone">Photo deleted</em>;
       return (
-        <>
-          <button type="button" className="talk-photo" aria-label="Open the photo" onClick={() => setOpen({ body: photo })}>
-            <img src={url(photo.id)} alt={photo.kind === "body" ? "Where the tattoo goes" : "Photo"} width={photo.width} height={photo.height} />
-          </button>
-          {(side === "artist" || photo.author === "client") && (
-            <button
-              type="button"
-              className="talk-delete"
-              aria-label="Delete this photo"
-              title="Delete this photo"
-              onClick={() => window.confirm("Delete this photo for both of you?") && void run(() => act(`/photos/${photo.id}`, "DELETE"))}
-            >
-              <Trash2 size={17} aria-hidden="true" />
-            </button>
-          )}
-        </>
+        <button type="button" className="talk-photo" aria-label="Open the photo" onClick={() => setOpen({ body: photo })}>
+          <img src={url(photo.id)} alt={photo.kind === "body" ? "Where the tattoo goes" : "Photo"} width={photo.width} height={photo.height} />
+        </button>
       );
     }
     if (post.kind === "approved") return <strong>I love it! Agreed on {versionOf(post.about)}.</strong>;
@@ -101,7 +109,7 @@ export function Talk({
         {picture && (
           <div className="talk-design">
             <OnSkin url={url} photos={room.photos} body={body} layers={layersOf(picture)} />
-            {body && <button type="button" aria-label="Open the design" title="Open the design" onClick={() => setOpen({ body, design: picture })}><Maximize2 size={17} aria-hidden="true" /></button>}
+            {body && <button type="button" aria-label="Open the design" title="Open the design" onClick={() => setOpen({ body, design: picture })} />}
           </div>
         )}
         {post.text}
@@ -122,6 +130,7 @@ export function Talk({
               <span className="sr">{post.author === side ? "You" : other}, </span>
               {dateTime(post.createdAt)}
               {post.number === lastMine && room.seen >= post.number && ", seen"}
+              {menu(post)}
             </small>
           </li>
         ))}

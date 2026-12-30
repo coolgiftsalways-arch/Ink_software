@@ -325,6 +325,33 @@ function needles() {
   return (grain = made);
 }
 
+/* In a small tattoo the dots of a drawing are smaller than a pixel and look
+   like dirt. An artist would shade there: so lines get clear, and everything
+   fine between them becomes smooth. Large designs stay as they are drawn. */
+export function crisp(design: Pixels): Pixels {
+  const { data: from, width, height } = design;
+  const most = step(270, 150, width);
+  if (!most) return design;
+  const dark = new Float32Array(width * height);
+  for (let at = 0; at < dark.length; at += 1) dark[at] = 1 - light(from[at * 4]!, from[at * 4 + 1]!, from[at * 4 + 2]!) / 255;
+  const near = blur(dark, width, height, 1);
+  const wide = blur(blur(dark, width, height, 2), width, height, 2);
+  const data = new Uint8ClampedArray(from);
+  for (let at = 0; at < dark.length; at += 1) {
+    const now = dark[at]!;
+    // A line stands out from what is around it, also after a small blur. A dot doesn't.
+    const isLine = step(0.03, 0.1, near[at]! - wide[at]!) * step(0.1, 0.3, now);
+    const shade = mix(near[at]!, wide[at]!, 0.6);
+    const line = Math.min(1, (now + (now - near[at]!) * 1.4) * 1.15);
+    const next = mix(now, Math.max(0, mix(shade, line, isLine)), most);
+    for (let part = 0; part < 3; part += 1) {
+      const color = from[at * 4 + part]!;
+      data[at * 4 + part] = now > 0.02 ? 255 - Math.min(255, ((255 - color) * next) / now) : 255 - next * 255;
+    }
+  }
+  return { data, width, height };
+}
+
 /* How far ink has spread in the skin: not at all when fresh, a little once
    healed, and clearly after years. Lines stay sharp, with a soft edge. */
 export function settle(design: Pixels, age: Age): Pixels {
@@ -341,6 +368,23 @@ export function settle(design: Pixels, age: Age): Pixels {
     for (let at = 0; at < one.length; at += 1) data[at * 4 + part] = mix(one[at]!, wide[at]!, share);
   }
   return { data, width, height };
+}
+
+/* Skin lies over the ink and lets red light through best. So thin black lines
+   look warm and brown, never grey. A wide black area hides the skin. */
+const WARM = [0.86, 1, 1.05];
+/* Even a light hand puts in enough ink to hide most of the skin. */
+const handOf = (strength = STRENGTH) => mix(0.64, 0.94, (strength - 0.3) / 0.7);
+
+/* What is left of the light where the ink is, for the live camera. */
+export function inkOf(design: Pixels["data"], strength?: number) {
+  const hand = handOf(strength);
+  const data = new Uint8ClampedArray(design.length);
+  for (let at = 0; at < data.length; at += 4) {
+    for (let part = 0; part < 3; part += 1) data[at + part] = 255 * Math.max(0.08, 1 - (1 - design[at + part]! / 255) * hand) ** (WARM[part]! * 1.25);
+    data[at + 3] = 255;
+  }
+  return data;
 }
 
 /* Colours the skin where the design is. `soft` is the same photo, blurred:
@@ -381,12 +425,12 @@ export function paintInk({
   const size = { width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
   const data = new Uint8ClampedArray(size.width * size.height * 4);
   const isFresh = age === "fresh";
-  // Even a light hand puts in enough ink to hide most of the skin.
-  const hand = mix(0.64, 0.94, ((at.strength ?? STRENGTH) - 0.3) / 0.7);
+  const hand = handOf(at.strength);
   const strength = Math.min(0.95, hand * { fresh: 1.05, healed: 1, old: 0.78 }[age]);
   // Measured on photos of real tattoos: grey shading keeps the warm colour of
   // the skin, solid black hides it, and turns slightly blue with the years.
   const tone = age === "old" ? [8, 20, 24] : [8, 10, 12];
+  const warm = age === "old" ? [0.98, 1, 0.98] : WARM;
   const dots = needles();
   // A needle leaves a full line of ink, however thin. In a small tattoo such
   // lines are thinner than a pixel and would look pale.
@@ -450,7 +494,7 @@ export function paintInk({
 
       const grey = light(red, green, blue);
       const vivid = isFresh ? 1 : age === "old" ? 0.65 : 0.9; // Skin over the ink takes some colour away
-      const full = Math.max(0.02, dark) ** -thin;
+      const full = Math.max(0.02, dark) ** (-thin * step(0.12, 0.4, dark)); // Not the soft shading
       red = Math.max(0, 1 - (1 - mix(grey, red, vivid)) * full);
       green = Math.max(0, 1 - (1 - mix(grey, green, vivid)) * full);
       blue = Math.max(0, 1 - (1 - mix(grey, blue, vivid)) * full);
@@ -460,7 +504,7 @@ export function paintInk({
       const solid = amount * amount * (1 - color);
       // Grain shows most in light shading and hardly in solid ink.
       const dot = dots[(Math.floor(v) % GRAIN) * GRAIN + (Math.floor(u) % GRAIN)]!;
-      const dose = strength * (1 + dot * (0.03 + 0.2 * (1 - amount)));
+      const dose = strength * (1 + dot * (0.03 + 0.2 * (1 - amount)) * step(120, 500, wide));
       // How much light falls here, and the colour it gets in the skin on top.
       const [softRed, softGreen, softBlue] = [soft.data[here]!, soft.data[here + 1]!, soft.data[here + 2]!];
       const most = Math.max(1, softRed, softGreen, softBlue);
@@ -476,7 +520,8 @@ export function paintInk({
       const paint = (part: number, ink: number, soreness: number, whiteInk: number) => {
         const bare = skin.data[here + part]! * (1 - Math.min(0.5, sore) * soreness);
         const skinTone = Math.sqrt(soft.data[here + part]! / most);
-        const seen = bare * Math.max(0.04, 1 - (1 - ink) * dose) + solid * (tone[part]! * lit + shine) + amount * texture * 0.45;
+        const left = Math.max(0.04, 1 - (1 - ink) * dose);
+        const seen = bare * mix(left, left ** warm[part]!, (1 - color) * step(0.08, 0.35, left)) + solid * (tone[part]! * lit + shine) + amount * texture * 0.45;
         // Colour is packed in the skin and sends back light of its own.
         const inked = mix(seen, Math.min(255, most * 1.12) * skinTone * ink + texture * 0.7, packed);
         data[to + part] = mix(inked, Math.min(whiteInk, 90 + most * 0.78) * mix(skinTone, 1, 0.65) + texture * 0.5, white * strength * (isFresh ? 0.95 : 0.82));

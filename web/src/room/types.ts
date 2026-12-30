@@ -40,6 +40,7 @@ export interface Design extends Layer, Work {
   more?: Layer[]; // Lie on top of the first one, the last one highest
   bodyId: string | null;
   size: string;
+  photoCm?: number | null; // How wide the whole photo is in reality, when it was measured
   pricePaise: number | null;
 }
 

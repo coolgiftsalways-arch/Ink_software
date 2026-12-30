@@ -3,7 +3,9 @@ import { BringToFront, Copy, Droplet, FlipVertical2, ImagePlus, Move, Redo2, Sen
 
 import { Button, Field, Notice } from "../ui.tsx";
 import { LookOptions, PlacementSliders } from "./Looks.tsx";
-import { OnSkin } from "./OnSkin.tsx";
+import { realSize } from "./canvas.ts";
+import { Measure } from "./Measure.tsx";
+import { OnSkin, type Ruler } from "./OnSkin.tsx";
 import { currentDesign, layersOf, MAX_LAYERS, type Layer, type RoomData, type Work } from "./types.ts";
 
 // Its fonts only load when somebody writes.
@@ -107,7 +109,11 @@ export function Compose({
   const [bodyId, setBodyId] = useState<string | null | undefined>(
     last?.design.bodyId ?? (places.findLast((photo) => photo.kind === "body") ?? places.at(-1))?.id,
   );
-  const [size, setSize] = useState(last?.design.size ?? "");
+  const [measured, setMeasured] = useState({ bodyId: last?.design.bodyId, cm: last?.design.photoCm ?? null });
+  const photoCm = measured.bodyId === bodyId ? measured.cm : null; // Each photo has its own size
+  const [ruler, setRuler] = useState<Ruler>();
+  // Until the artist types a size, it is the measured one.
+  const [ownSize, setSize] = useState(last?.design.photoCm ? undefined : last?.design.size);
   const [price, setPrice] = useState(last?.design.pricePaise ? String(last.design.pricePaise / 100) : "");
   const [work, setWork] = useState<Work>({ style: last?.design.style, needles: last?.design.needles, sessions: last?.design.sessions, hours: last?.design.hours });
   const [text, setText] = useState("");
@@ -115,6 +121,8 @@ export function Compose({
   const [error, setError] = useState("");
   const [tip, setTip] = useState("");
   const body = places.find((photo) => photo.id === bodyId);
+  const onSkin = realSize(layers, room.photos, body, photoCm);
+  const size = ownSize || onSkin;
   const [wanted, setTab] = useState<Tab>("place");
   const canOpen = (tab: Tab) => tab === "add" || Boolean(at && (tab === "send" || body));
   const tab = canOpen(wanted) ? wanted : "add";
@@ -183,6 +191,7 @@ export function Compose({
         bodyId: body?.id ?? null,
         ...work,
         size,
+        photoCm,
         price: price ? Number(price) : null,
         text,
       });
@@ -218,7 +227,7 @@ export function Compose({
       )}
       <div className="compose-photo" onKeyDown={at && shortcut}>
         {at
-          ? <OnSkin url={url} photos={room.photos} body={body} layers={layers} canZoom chosen={chosen} onChoose={setPicked} onMove={setAt} />
+          ? <OnSkin url={url} photos={room.photos} body={body} layers={layers} canZoom chosen={chosen} onChoose={setPicked} onMove={ruler ? undefined : setAt} ruler={body && ruler} onRuler={setRuler} />
           : <p className="hint">Add your design: a drawing on white paper, or a picture with a white or see-through background. The white disappears on the skin.</p>}
       </div>
       <div className="compose-panel">
@@ -235,8 +244,20 @@ export function Compose({
         )}
         {body && at && (
           <div className="part part--place">
-            <PlacementSliders at={at} onMove={(next) => setAt(chosen, next)} />
-            <small>Drag a design to move it. Pull a corner to make it bigger, or the round arrow to turn it. On a phone, two fingers do both.</small>
+            {!ruler && <PlacementSliders at={at} onMove={(next) => setAt(chosen, next)} />}
+            <Measure
+              key={body.id}
+              body={body}
+              at={at}
+              size={onSkin}
+              photoCm={photoCm}
+              ruler={ruler}
+              onRuler={setRuler}
+              onMeasured={(cm) => { setMeasured({ bodyId: body.id, cm }); setSize(undefined); }}
+              onWidth={(width) => setAt(chosen, { ...at, width })}
+              onAsk={async () => void (await act("/messages", "POST", { text: "How many cm wide is the spot in your photo, for example straight across your wrist? Then I can show the tattoo in its real size." }))}
+            />
+            {!ruler && <small>Drag a design to move it. Pull a corner to make it bigger, or the round arrow to turn it. On a phone, two fingers do both.</small>}
           </div>
         )}
         <div className="part part--add">
@@ -255,7 +276,7 @@ export function Compose({
           {places.length > 1 && (
             <div className="thumbs" role="group" aria-label="Choose the body photo">
               {places.map((photo, index) => (
-                <button key={photo.id} type="button" aria-pressed={photo.id === bodyId} aria-label={`Photo ${index + 1}`} onClick={() => setBodyId(photo.id)}>
+                <button key={photo.id} type="button" aria-pressed={photo.id === bodyId} aria-label={`Photo ${index + 1}`} onClick={() => { setBodyId(photo.id); setRuler(undefined); }}>
                   <img src={url(photo.id)} alt="" draggable={false} />
                 </button>
               ))}
@@ -266,7 +287,7 @@ export function Compose({
         {body && at && <div className="part part--ink"><LookOptions at={at} onMove={(next) => setAt(chosen, next)} /></div>}
         <div className="part part--send">
           <div className="pair">
-            <Field label="Real size" placeholder="e.g. 8 cm wide" maxLength={40} value={size} onChange={(event) => setSize(event.target.value)} />
+            <Field label="Real size" placeholder="e.g. 8 cm wide" maxLength={40} value={ownSize ?? onSkin} onChange={(event) => setSize(event.target.value)} />
             <Field label="Price in ₹" type="number" inputMode="numeric" min={1} max={1_000_000} step={1} value={price} onChange={(event) => setPrice(event.target.value)} />
           </div>
           <details className="work-details" open={Boolean(work.style || work.needles || work.sessions || work.hours)}>
@@ -300,7 +321,7 @@ export function Compose({
       </div>
       <div className="compose-tabs" role="group" aria-label="Tools">
         {TABS.map(([name, label, Icon]) => (
-          <button key={name} type="button" aria-pressed={tab === name} disabled={!canOpen(name)} onClick={() => setTab(name)}><Icon size={21} aria-hidden="true" />{label}</button>
+          <button key={name} type="button" aria-pressed={tab === name} disabled={!canOpen(name)} onClick={() => { setTab(name); setRuler(undefined); }}><Icon size={21} aria-hidden="true" />{label}</button>
         ))}
       </div>
     </form>

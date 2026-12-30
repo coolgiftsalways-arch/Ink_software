@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from "react";
-import { Minus, Plus, RotateCw } from "lucide-react";
+import { Minus, MoveHorizontal, Plus, RotateCw } from "lucide-react";
 
-import { darkest, findBody, paintInk, type Pixels, settle } from "./ink.ts";
-import { isPlain, redraw } from "./look.ts";
+import { pixels, redrawn, SMALL, toCanvas } from "./canvas.ts";
+import { crisp, findBody, paintInk, settle } from "./ink.ts";
+import { isPlain } from "./look.ts";
 import type { Age, Layer, Look, Placement, RoomPhoto } from "./types.ts";
 import { onPhoto, pan, WHOLE, zoomAt } from "./zoom.ts";
 
@@ -10,7 +11,6 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const turn = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
 
 const LONGEST = 1400; // Pixels of the drawn photo
-const SMALL = 260; // Enough to find the edges of an arm
 
 /* The photo once it can be drawn. */
 function usePicture(src: string | undefined) {
@@ -26,61 +26,6 @@ function usePicture(src: string | undefined) {
     };
   }, [src]);
   return picture?.getAttribute("src") === src ? picture : undefined;
-}
-
-function pixels(image: HTMLImageElement | HTMLCanvasElement, width: number, height: number, blur = 1) {
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d", { willReadFrequently: true })!;
-  canvas.width = Math.max(2, Math.round(width));
-  canvas.height = Math.max(2, Math.round(height));
-  context.imageSmoothingQuality = "high";
-  // Thin lines break when a picture gets much smaller at once, so it is halved
-  // until it nearly fits.
-  let [from, wide, high] = [image, image.width, image.height];
-  while (blur === 1 && wide > canvas.width * 2 && high > canvas.height * 2) {
-    const half = document.createElement("canvas");
-    [half.width, half.height] = [Math.ceil(wide / 2), Math.ceil(high / 2)];
-    const halfContext = half.getContext("2d")!;
-    halfContext.imageSmoothingQuality = "high";
-    halfContext.drawImage(from, 0, 0, half.width, half.height);
-    [from, wide, high] = [half, half.width, half.height];
-  }
-  if (blur > 1) {
-    // Smaller and back again is a blur that works in every browser.
-    const small = document.createElement("canvas");
-    small.width = Math.max(2, Math.round(width / blur));
-    small.height = Math.max(2, Math.round(height / blur));
-    const smallContext = small.getContext("2d")!;
-    smallContext.imageSmoothingQuality = "high";
-    smallContext.drawImage(image, 0, 0, small.width, small.height);
-    context.drawImage(small, 0, 0, canvas.width, canvas.height);
-  } else context.drawImage(from, 0, 0, canvas.width, canvas.height);
-  return context.getImageData(0, 0, canvas.width, canvas.height);
-}
-
-/* Redrawing takes a moment, and the chat shows the same design many times. */
-const drawn = new Map<string, { color: HTMLCanvasElement; pale?: HTMLCanvasElement }>();
-
-function toCanvas({ data, width, height }: Pixels) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext("2d")!.putImageData(new ImageData(data as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
-  return canvas;
-}
-
-function redrawn(image: HTMLImageElement, design: RoomPhoto, look: Look) {
-  const key = [design.id, look.ink, look.fill, look.line, look.shade].join();
-  let made = drawn.get(key);
-  if (!made) {
-    const zoom = Math.min(1, 900 / Math.max(design.width, design.height));
-    const black = darkest(pixels(image, 160, (160 * design.height) / design.width));
-    const { color, pale } = redraw(pixels(image, design.width * zoom, design.height * zoom), look, black);
-    made = { color: toCanvas(color), ...(pale && { pale: toCanvas(pale) }) };
-    if (drawn.size > 23) drawn.delete(drawn.keys().next().value!);
-    drawn.set(key, made);
-  }
-  return made;
 }
 
 /* The value once it stayed the same for a moment. */
@@ -145,7 +90,7 @@ function Ink({ url, body, design, at, age, zoom: closer, skins }: { url: (id: st
     const { color, pale } = isPlain(look) ? { color: drawing, pale: undefined } : redrawn(drawing, design, look);
     const high = (wide * design.height) / design.width;
     return {
-      design: settle(pixels(color, wide, high), age),
+      design: settle(crisp(pixels(color, wide, high)), age),
       ...(pale && { pale: pixels(pale, wide, high) }),
       ...(age === "fresh" && { halo: pixels(pale ?? color, wide, high, Math.max(4, wide / 16)) }),
     };
@@ -191,7 +136,13 @@ function isOn(at: Layer, design: RoomPhoto, body: RoomPhoto, point: { x: number;
   );
 }
 
-type Grip = { what: "layer" | "size" | "turn"; index: number } | { what: "photo" };
+type Grip = { what: "layer" | "size" | "turn"; index: number } | { what: "photo" | "split" | "from" | "to" };
+
+/* A line over something with a known size, as shares of the photo. */
+export interface Ruler {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+}
 
 /* Designs on a photo. With onMove each can be chosen, dragged, and made bigger
    or turned with its handles or two fingers. With canZoom the photo can be
@@ -201,7 +152,10 @@ export function OnSkin({
   photos,
   body,
   layers,
-  isBare = false,
+  split,
+  onSplit,
+  ruler,
+  onRuler,
   age = "healed",
   canZoom = false,
   chosen = 0,
@@ -212,7 +166,10 @@ export function OnSkin({
   photos: RoomPhoto[];
   body?: RoomPhoto;
   layers: Layer[];
-  isBare?: boolean;
+  split?: number; // Before and after: the tattoo is only left of this place
+  onSplit?: (split: number) => void;
+  ruler?: Ruler; // To measure something on the photo
+  onRuler?: (ruler: Ruler) => void;
   age?: Age;
   canZoom?: boolean;
   chosen?: number;
@@ -267,17 +224,20 @@ export function OnSkin({
   };
   const topAt = (event: { clientX: number; clientY: number }) => newest.current.findLastIndex((_, index) => isLayerAt(index, event));
 
+  const isActive = Boolean(onMove || onSplit || onRuler) || canZoom;
+
   function down(event: PointerEvent) {
-    if (!onMove && !canZoom) return;
+    if (!isActive) return;
     box.current!.setPointerCapture(event.pointerId);
     fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const handle = (event.target as HTMLElement).dataset.handle as "size" | "turn" | undefined;
+    const handle = (event.target as HTMLElement).closest<HTMLElement>("[data-handle]")?.dataset.handle as "size" | "turn" | "split" | "from" | "to" | undefined;
     if (fingers.current.size > 1) {
       if (grip.current?.what === "photo" && onMove && isLayerAt(chosen, event)) grip.current = { what: "layer", index: chosen };
       return;
     }
     wasMoved.current = false;
-    if (!onMove) grip.current = { what: "photo" };
+    if (handle === "split" || handle === "from" || handle === "to") grip.current = { what: handle };
+    else if (!onMove) grip.current = { what: "photo" };
     else if (handle) grip.current = { what: handle, index: chosen };
     else {
       const index = isLayerAt(chosen, event) ? chosen : topAt(event);
@@ -310,6 +270,11 @@ export function OnSkin({
         return zoomAt(moved, middle, far(now, other) / far(old, other));
       });
       return;
+    }
+    if (held.what === "split") return onSplit?.(clamp(inFrame(box.current!, event).x, 0.02, 0.98));
+    if (!("index" in held)) {
+      const point = onPhoto(view, inFrame(box.current!, event));
+      return onRuler?.({ ...ruler!, [held.what]: { x: clamp(point.x, 0, 1), y: clamp(point.y, 0, 1) } });
     }
     const at = newest.current[held.index];
     if (!at || !onMove) return;
@@ -358,7 +323,6 @@ export function OnSkin({
     else setView((old) => pan(old, step[0]! * -0.1, step[1]! * -0.1));
   }
 
-  const isActive = Boolean(onMove) || canZoom;
   const shape = { ["--shape" as string]: body.width / body.height };
   const frameOf = layers[chosen];
   const frameDesign = frameOf && designOf(frameOf);
@@ -385,11 +349,21 @@ export function OnSkin({
     >
       <div className="skin-view" style={{ transform: `translate(${view.x * 100}%, ${view.y * 100}%) scale(${view.scale})`, ["--zoom" as string]: view.scale }}>
         <img className="skin-photo" src={url(body.id)} alt="Where the tattoo goes" draggable={false} />
-        {!isBare && layers.map((at, index) => {
-          const design = designOf(at);
-          return design && <Ink key={index} url={url} body={body} design={design} at={at} age={age} zoom={zoom} skins={skins} />;
-        })}
-        {!isBare && onMove && frameOf && frameDesign && (
+        <div className="inks" style={split === undefined ? undefined : { clipPath: `inset(0 ${100 - onPhoto(view, { x: split, y: 0 }).x * 100}% 0 0)` }}>
+          {layers.map((at, index) => {
+            const design = designOf(at);
+            return design && <Ink key={index} url={url} body={body} design={design} at={at} age={age} zoom={zoom} skins={skins} />;
+          })}
+        </div>
+        {ruler && (
+          <svg className="ruler" viewBox={`0 0 ${body.width} ${body.height}`} aria-hidden="true">
+            {["ruler-back", "ruler-line"].map((name) => <line key={name} className={name} x1={ruler.from.x * body.width} y1={ruler.from.y * body.height} x2={ruler.to.x * body.width} y2={ruler.to.y * body.height} />)}
+          </svg>
+        )}
+        {ruler && (["from", "to"] as const).map((end) => (
+          <i key={end} className="ruler-end" data-handle={end} style={{ left: `${ruler[end].x * 100}%`, top: `${ruler[end].y * 100}%` }} />
+        ))}
+        {onMove && frameOf && frameDesign && (
           <span
             className="skin-frame"
             style={{
@@ -405,6 +379,32 @@ export function OnSkin({
           </span>
         )}
       </div>
+      {split !== undefined && (
+        <>
+          <span className="split-word">With the tattoo</span>
+          <span className="split-word split-word--bare">Without</span>
+          <div
+            className="split"
+            style={{ left: `${split * 100}%` }}
+            data-handle="split"
+            role="slider"
+            tabIndex={0}
+            aria-label="How much of the photo shows the tattoo"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(split * 100)}
+            onKeyDown={(event) => {
+              const step = { ArrowLeft: -0.05, ArrowRight: 0.05 }[event.key];
+              if (!step) return;
+              event.preventDefault();
+              event.stopPropagation();
+              onSplit?.(clamp(split + step, 0.02, 0.98));
+            }}
+          >
+            <i><MoveHorizontal size={20} aria-hidden="true" /></i>
+          </div>
+        </>
+      )}
     </div>
   );
   if (!canZoom) return picture;
