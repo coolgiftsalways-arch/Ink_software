@@ -1516,3 +1516,30 @@
           max-height: 430px;
      }
 }
+
+/* Own phone and page rules for this theme only (no shared CSS needed). */
+.artist[data-look="modern-studio"] { overflow: visible; overflow-x: clip; }
+
+@media (max-width: 600px) {
+  .artist[data-look="modern-studio"] .aw5-hero-img {
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    width: 100% !important; height: 100% !important; max-width: 100% !important;
+    margin: 0 auto !important; translate: 0 0 !important; transform: none !important; scale: 1 !important;
+    object-fit: contain !important; object-position: center center !important;
+  }
+  .artist[data-look="modern-studio"] .aw5-halo { display: none !important; }
+}
+
+/* accent-override: this theme's own accent replaces the shared red highlights. */
+.artist[data-look="modern-studio"] .booking-intro .eyebrow { color: #36e4cf !important; }
+.artist[data-look="modern-studio"] .booking-intro img { border-left-color: #36e4cf !important; }
+.artist[data-look="modern-studio"] .request { border-top-color: #36e4cf !important; }
+.artist[data-look="modern-studio"] .work { border-top-color: #36e4cf !important; }
+.artist[data-look="modern-studio"] .about-split { border-top-color: #36e4cf !important; }
+.artist[data-look="modern-studio"] .about-img { border-left-color: #36e4cf !important; }
+.artist[data-look="modern-studio"] .know-more { color: #36e4cf !important; }
+.artist[data-look="modern-studio"] .gallery button:hover { border-color: #36e4cf !important; }
+.artist[data-look="modern-studio"] .button--coral { background: #36e4cf !important; }
+.artist[data-look="modern-studio"] .site-nav-links button:last-child { background: #36e4cf !important; }
+.artist[data-look="modern-studio"] .work .filters button[aria-pressed="true"] { background: #36e4cf !important; }
+.artist[data-look="modern-studio"] img.site-brand-logo { border-color: #36e4cf !important; }

@@ -66,6 +66,8 @@ export const studios = pgTable("studios", {
   upiId: text("upi_id").notNull().default(""), // Where deposits go
   depositPaise: integer("deposit_paise").notNull().default(0), // Asked by itself after a yes. 0: by hand
   theme: text().notNull().default("ink-split-left"), // One of the 20 looks in web/src/themes.ts
+  heroSize: text("hero_size").notNull().default("medium"), // small | medium | large
+  heroPosition: text("hero_position").notNull().default("center"), // left | center | right
   createdAt: createdAt(),
 });
 

@@ -183,6 +183,7 @@ function PhotoCard({
   );
 }
 
+
 export default function MyPage() {
   const { studio, setStudio } = useStudio();
   const [portfolio, setPortfolio] = useState<Portfolio>();

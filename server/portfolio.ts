@@ -49,6 +49,8 @@ export async function findStudio(db: Database, slug: unknown) {
     address: studios.address,
     slug: studios.slug,
     theme: studios.theme,
+    heroSize: studios.heroSize,
+    heroPosition: studios.heroPosition,
   };
   const isThis = eq(studios.slug, String(slug).toLowerCase());
   // The page of a blocked artist is gone for everybody.
@@ -125,6 +127,8 @@ export async function publicPage(db: Database, slug: unknown) {
     city: studio.city,
     slug: studio.slug,
     theme: studio.theme,
+    heroSize: studio.heroSize,
+    heroPosition: studio.heroPosition,
     address: showAddress ? studio.address : "",
     ...details,
     photos: portfolio.photos,

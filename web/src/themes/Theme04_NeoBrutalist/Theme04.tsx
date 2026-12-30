@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Award, Camera, Clock, Diamond, Mai
 
 import type { Photo } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import "./Theme04.css";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
@@ -55,6 +56,8 @@ export default function Theme04(props: Props) {
   ];
   const matching = filter === "All" ? photos : photos.filter((photo) => photo.style.toLowerCase() === filter.toLowerCase());
   const work = (matching.length > 0 ? matching : photos).slice(0, 10);
+  const loop = work.length > 1 ? [...work, ...work] : work;
+  useEndlessScroll(track, work.length);
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
   const aboutPhoto = aboutPhotoId ?? photos[1]?.id ?? photos[0]?.id ?? null;
   const shownAwards = awards.filter((award) => award.title.trim() !== "");
@@ -268,8 +271,8 @@ export default function Theme04(props: Props) {
             </div>
           </div>
           <div className="aw4-track" ref={track}>
-            {work.map((photo) => (
-              <figure key={photo.id} className="aw4-tile">
+            {loop.map((photo, index) => (
+              <figure key={`${photo.id}-${index}`} aria-hidden={index >= work.length ? true : undefined} className="aw4-tile">
                 <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo artwork"} loading="lazy" />
               </figure>
             ))}

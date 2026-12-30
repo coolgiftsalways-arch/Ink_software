@@ -25,6 +25,7 @@ import {
 import type { Photo } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
 
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import "./Theme02.css";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
@@ -110,6 +111,8 @@ export default function Theme02(props: Props) {
         );
 
   const work = matching.length > 0 ? matching : photos;
+  const loop = work.length > 1 ? [...work, ...work] : work;
+  useEndlessScroll(track, work.length);
 
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
 
@@ -568,10 +571,10 @@ export default function Theme02(props: Props) {
 
           <div className="aw-track" ref={track}>
 
-            {work.map((photo) => (
+            {loop.map((photo, index) => (
 
               <figure
-                key={photo.id}
+                key={`${photo.id}-${index}`} aria-hidden={index >= work.length ? true : undefined}
                 className="aw-tile"
               >
 

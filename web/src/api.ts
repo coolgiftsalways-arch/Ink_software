@@ -44,6 +44,8 @@ export interface Studio {
   upiId: string;
   depositPaise: number;
   theme: string;
+  heroSize?: string;
+  heroPosition?: string;
 }
 
 /* The artist's own plan. Missing while everything is free. */

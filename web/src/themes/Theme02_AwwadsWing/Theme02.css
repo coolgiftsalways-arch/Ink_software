@@ -3,7 +3,77 @@
 /* ========================================
    THEME 02 — AWWWARDS WING
 ======================================== */
+/* MOBILE HERO — IMAGE FIRST, TEXT BELOW */
+@media (max-width: 600px) {
 
+  .artist .aw-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: auto;
+    padding: 85px 20px 45px;
+    gap: 0;
+  }
+
+  /* Artist image at the top */
+  .artist .aw-hero-art {
+    order: 1;
+    width: 100%;
+    height: 440px;
+    min-height: 0;
+    margin: 0 auto 25px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .artist .aw-disc {
+    width: 85%;
+    top: 45%;
+  }
+
+  .artist .aw-hero-img {
+    width: 100%;
+    height: 100%;
+    bottom: 0;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+
+  /* Text below image */
+  .artist .aw-hero-copy {
+    order: 2;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+
+  .artist .aw-hero h1 {
+    font-size: clamp(75px, 19vw, 105px);
+    line-height: .85;
+  }
+
+  .artist .aw-lead {
+    font-size: 23px;
+    margin-top: 15px;
+  }
+
+  .artist .aw-red-line {
+    margin-top: 18px;
+  }
+
+  /* Buttons below text */
+  .artist .aw-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .artist .aw-actions .aw-btn {
+    width: 100%;
+    min-height: 58px;
+  }
+}
 .artist .aw {
   --aw-red: #c8102e;
   --aw-black: #0b0b0b;
@@ -1054,3 +1124,88 @@
   }
 }
 
+
+/* Phones: the hero picture is centred. The desktop left, centre and right setting does not apply here. */
+@media (max-width: 600px) {
+  .artist .aw-hero-img {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    translate: 0 0 !important;
+  }
+}
+
+
+/* THEME 02 — FINAL MOBILE PORTRAIT ALIGNMENT */
+
+@media (max-width: 600px) {
+
+  .artist .aw-hero-art {
+    position: relative !important;
+    width: 100% !important;
+    height: 430px !important;
+    margin: 0 auto 25px !important;
+    overflow: hidden !important;
+  }
+
+  /* Centre red circle */
+  .artist .aw-disc {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    width: 80% !important;
+    aspect-ratio: 1 / 1 !important;
+    transform: translate(-50%, -50%) !important;
+  }
+
+  /* Centre artist */
+  .artist .aw-hero-img {
+    position: absolute !important;
+    left: calc(50% + 20px) !important;
+    right: auto !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 88% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    transform: translateX(-50%) !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .artist .aw-hero-art {
+    height: 390px !important;
+  }
+
+  .artist .aw-hero-img {
+    left: calc(50% + 15px) !important;
+    width: 92% !important;
+  }
+}
+
+/* Own phone and page rules for this theme only (no shared CSS needed). */
+.artist[data-look="awwads-wing"] { overflow: visible; overflow-x: clip; }
+
+@media (max-width: 600px) {
+  .artist[data-look="awwads-wing"] .aw-hero-img {
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    width: 100% !important; height: 100% !important; max-width: 100% !important;
+    margin: 0 auto !important; translate: 0 0 !important; transform: none !important; scale: 1 !important;
+    object-fit: contain !important; object-position: center center !important;
+  }
+}
+
+/* accent-override: this theme's own accent replaces the shared red highlights. */
+.artist[data-look="awwads-wing"] .booking-intro .eyebrow { color: #c8102e !important; }
+.artist[data-look="awwads-wing"] .booking-intro img { border-left-color: #c8102e !important; }
+.artist[data-look="awwads-wing"] .request { border-top-color: #c8102e !important; }
+.artist[data-look="awwads-wing"] .work { border-top-color: #c8102e !important; }
+.artist[data-look="awwads-wing"] .about-split { border-top-color: #c8102e !important; }
+.artist[data-look="awwads-wing"] .about-img { border-left-color: #c8102e !important; }
+.artist[data-look="awwads-wing"] .know-more { color: #c8102e !important; }
+.artist[data-look="awwads-wing"] .gallery button:hover { border-color: #c8102e !important; }
+.artist[data-look="awwads-wing"] .button--coral { background: #c8102e !important; }
+.artist[data-look="awwads-wing"] .site-nav-links button:last-child { background: #c8102e !important; }
+.artist[data-look="awwads-wing"] .work .filters button[aria-pressed="true"] { background: #c8102e !important; }
+.artist[data-look="awwads-wing"] img.site-brand-logo { border-color: #c8102e !important; }

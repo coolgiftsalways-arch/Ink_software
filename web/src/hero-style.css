@@ -1,0 +1,61 @@
+/* Hero picture size and position, chosen by the artist on My Page.
+   Each theme keeps its own hero layout. These rules only scale and shift the picture.
+   The scale and translate properties are separate from transform, so each theme's animation still runs. */
+.artist[data-hero-size="small"], .hero-preview[data-hero-size="small"] { --hero-scale: 0.7; }
+.artist[data-hero-size="medium"], .hero-preview[data-hero-size="medium"] { --hero-scale: 1; }
+.artist[data-hero-size="large"], .hero-preview[data-hero-size="large"] { --hero-scale: 1.25; }
+.artist[data-hero-pos="left"], .hero-preview[data-hero-pos="left"] { --hero-shift: -12%; }
+.artist[data-hero-pos="center"], .hero-preview[data-hero-pos="center"] { --hero-shift: 0%; }
+.artist[data-hero-pos="right"], .hero-preview[data-hero-pos="right"] { --hero-shift: 12%; }
+
+:is(.hero-img, .dl-hero-img, .aw-hero-img, .aw3-hero-img, .aw4-hero-img, .aw5-hero-img, .aw6-hero-img, .aw7-hero-img, .hero-preview img) {
+  scale: var(--hero-scale, 1) !important;
+  translate: var(--hero-shift, 0%) 0 !important;
+}
+
+.hero-style { display: grid; gap: 6px; margin: 8px 0 16px; }
+.hero-style > strong { font-size: 15px; }
+.hero-style > small { color: #777; }
+.hero-seg { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.hero-seg button { padding: 8px 14px; border: 1px solid #bbb; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.hero-seg button[aria-pressed="true"] { background: #111; border-color: #111; color: #fff; }
+.hero-preview { position: relative; aspect-ratio: 16 / 9; overflow: hidden; margin-top: 12px; border-radius: 12px; background: #161616; display: grid; place-items: center; color: #bbb; font-size: 14px; }
+.hero-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Phones: every theme shows the whole artist picture, centred, without cropping the face.
+   The desktop left, centre and right layout is not changed by these rules. */
+@media (max-width: 600px) {
+  :is(.hero-img, .dl-hero-img, .aw-hero-img, .aw3-hero-img, .aw4-hero-img, .aw5-hero-img, .aw6-hero-img, .aw7-hero-img) {
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    translate: 0 0 !important;
+    transform: none !important;
+    scale: 1 !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+  }
+  /* Themes 04 and 05 show no decorative circle on phones. */
+  :is(.aw4-ring, .aw5-halo) {
+    display: none !important;
+  }
+  /* The decorative circle behind the artist sits in the middle of the screen. */
+  :is(.dl-halo, .aw3-ring, .aw4-ring, .aw5-halo) {
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 auto !important;
+    translate: 0 0 !important;
+  }
+}
+
+/* Artist pages: the global .artist rule in Bookings.css clips everything at the box edge.
+   Each theme places its own decorations and pictures, so the page only stops sideways scrolling. */
+.artist[data-look] {
+  overflow: visible;
+  overflow-x: clip;
+}

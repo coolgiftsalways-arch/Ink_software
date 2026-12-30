@@ -52,6 +52,8 @@ const studioFields = {
   upiId: studios.upiId,
   depositPaise: studios.depositPaise,
   theme: studios.theme,
+  heroSize: studios.heroSize,
+  heroPosition: studios.heroPosition,
 };
 
 /* The 20 looks. Keep in step with web/src/themes.ts. */
@@ -251,6 +253,23 @@ export function studioRoutes(
     const [studio] = await withStudio(db, studioId, async (tx) => {
       await tx.insert(auditLog).values({ studioId, userId, action: "changed_theme" });
       return tx.update(studios).set({ theme }).where(eq(studios.id, studioId)).returning(studioFields);
+    });
+    res.json({ studio });
+  });
+
+  /* How big the hero picture is, and where it sits on the page. */
+  router.put("/studio/hero", async (req, res) => {
+    const { studioId, userId } = req.session;
+    const { heroSize, heroPosition } = parse(
+      z.object({
+        heroSize: z.enum(["small", "medium", "large"]),
+        heroPosition: z.enum(["left", "center", "right"]),
+      }),
+      req.body,
+    );
+    const [studio] = await withStudio(db, studioId, async (tx) => {
+      await tx.insert(auditLog).values({ studioId, userId, action: "changed_hero_style" });
+      return tx.update(studios).set({ heroSize, heroPosition }).where(eq(studios.id, studioId)).returning(studioFields);
     });
     res.json({ studio });
   });

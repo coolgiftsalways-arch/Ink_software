@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Award, Camera, Clock, Diamond, Mai
 
 import type { Photo } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import "./Theme06.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -52,6 +53,8 @@ export default function Theme06(props: Props) {
     { id: "contact", label: "Contact" },
   ];
   const work = photos.slice(0, 10);
+  const loop = work.length > 1 ? [...work, ...work] : work;
+  useEndlessScroll(track, work.length);
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
   const studioPhoto = contactImageId ?? photos[2]?.id ?? photos[0]?.id ?? null;
   const shownAwards = awards.filter((award) => award.title.trim() !== "");
@@ -249,8 +252,8 @@ export default function Theme06(props: Props) {
           </div>
           <div className="aw6-track-wrap">
             <div className="aw6-track" ref={track}>
-              {work.map((photo) => (
-                <figure key={photo.id} className="aw6-tile">
+              {loop.map((photo, index) => (
+                <figure key={`${photo.id}-${index}`} aria-hidden={index >= work.length ? true : undefined} className="aw6-tile">
                   <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo artwork"} loading="lazy" />
                 </figure>
               ))}

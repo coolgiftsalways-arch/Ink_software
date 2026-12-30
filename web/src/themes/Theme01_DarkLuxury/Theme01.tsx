@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Brush, Camera, ChevronDown, Clock,
 import "./Theme01.css";
 import type { Photo } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 
@@ -106,7 +107,6 @@ export default function DarkHome(props: Props) {
       }
 
       /* Intro: the title rises line by line, then the picture and halo arrive. */
-      gsap.set(".dl-hero-img", { yPercent: -50 });
       const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
       intro
         .from(".dl-coords", { y: 20, opacity: 0, duration: 0.8 })
@@ -118,7 +118,10 @@ export default function DarkHome(props: Props) {
 
       /* Scroll: the picture drifts, the halo turns and the copy fades as you leave the hero. */
       const heroScroll = { trigger: ".dl-hero", start: "top top", end: "bottom top", scrub: true };
-      gsap.to(".dl-hero-img", { yPercent: -40, ease: "none", scrollTrigger: heroScroll });
+      /* On phones the statue stays in place; the drift is for the side-by-side layout only. */
+      if (window.matchMedia("(min-width: 601px)").matches) {
+        gsap.to(".dl-hero-img", { yPercent: -40, ease: "none", scrollTrigger: heroScroll });
+      }
       gsap.to(".dl-halo", { rotate: 70, ease: "none", scrollTrigger: heroScroll });
       gsap.to(".dl-hero-copy", { yPercent: -12, opacity: 0.35, ease: "none", scrollTrigger: heroScroll });
 
@@ -183,13 +186,6 @@ export default function DarkHome(props: Props) {
         scrollTrigger: { trigger: ".dl-award-row", start: "top 85%", once: true },
       });
 
-      /* Contact: the picture drifts while you scroll. */
-      gsap.to(".dl-contact-img", {
-        yPercent: 8,
-        ease: "none",
-        scrollTrigger: { trigger: ".dl-contact", start: "top bottom", end: "bottom top", scrub: true },
-      });
-
       /* Menu: the bar darkens once you leave the top of the page. */
       ScrollTrigger.create({
         start: 40,
@@ -210,34 +206,7 @@ export default function DarkHome(props: Props) {
   }, []);
 
   /* The work strip moves on its own and never stops. A finger on it pauses it for a moment. */
-  useEffect(() => {
-    const list = row.current;
-    if (!list || work.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    let paused = false;
-    let frame = 0;
-    const step = () => {
-      if (!paused) {
-        const half = list.scrollWidth / 2;
-        list.scrollLeft += 1;
-        if (list.scrollLeft >= half) list.scrollLeft -= half;
-      }
-      frame = requestAnimationFrame(step);
-    };
-    const pause = () => {
-      paused = true;
-    };
-    const resume = () => {
-      paused = false;
-    };
-    list.addEventListener("touchstart", pause, { passive: true });
-    list.addEventListener("touchend", resume);
-    frame = requestAnimationFrame(step);
-    return () => {
-      cancelAnimationFrame(frame);
-      list.removeEventListener("touchstart", pause);
-      list.removeEventListener("touchend", resume);
-    };
-  }, [work.length]);
+  useEndlessScroll(row, work.length);
 
   /* The side index and the top menu show the section in view in red. */
   useEffect(() => {
@@ -281,30 +250,61 @@ export default function DarkHome(props: Props) {
         </button>
       </header>
 
-      <section className="dl-hero" id="sec-home">
-        <div className="dl-hero-copy">
-          {city && <p className="dl-coords">{city}</p>}
-          <h1 className="dl-h1">
-            <span className="dl-line">{heroTitle.trim() || "Tattoos that speak"}</span>
-            <span className="dl-line dl-line-2">Your story</span>
-          </h1>
-          {styles.length > 0 && <p className="dl-tags">{styles.join(" / ")}</p>}
-          {heroText.trim() && <p className="dl-desc">{heroText}</p>}
-          <div className="dl-actions">
-            <button type="button" className="dl-btn" onClick={onBook}>
-              Book a session <ArrowUpRight size={16} aria-hidden="true" />
-            </button>
-            {work.length > 0 && (
-              <button type="button" className="dl-watch" onClick={() => go("work")}>
-                <span><Play size={14} aria-hidden="true" /></span> Watch our work
-              </button>
+      <section className="dl-hero dl-hero-editorial" id="sec-home">
+        <div className="dl-hero-meta dl-coords">
+          <span>{city || "TATTOO ATELIER"}</span>
+          <span className="dl-meta-dot" />
+          <span>CUSTOM INK</span>
+        </div>
+
+        <div className="dl-hero-quote">
+          <span className="dl-quote-mark">“</span>
+          <p>{heroText.trim() || bio || "Every tattoo tells a story. Make yours unforgettable."}</p>
+          <small>{name}</small>
+        </div>
+
+        <div className="dl-hero-title-back dl-h1" aria-hidden="true">
+          <span className="dl-line">{(heroTitle.trim() || name || "INK").toUpperCase()}</span>
+        </div>
+
+        <div className="dl-hero-number" aria-hidden="true">
+          <span>0{Math.max(1, Math.min(9, years || 1))}</span>
+        </div>
+
+        <div className="dl-hero-art dl-hero-art-editorial">
+          <div className="dl-hero-orbit dl-halo" aria-hidden="true" />
+          <img
+            className="dl-hero-img"
+            src={heroImageId ? photoUrl(slug, heroImageId, "large") : "/hero-statue.png"}
+            alt={name ? `${name}, tattoo artist` : "Tattoo artist portrait"}
+            fetchPriority="high"
+          />
+        </div>
+
+        <div className="dl-hero-bottom">
+          <div className="dl-hero-feature">
+            {work[0] && (
+              <img src={photoUrl(slug, work[0].id)} alt={work[0].title || "Featured tattoo"} />
             )}
+            <div>
+              <span className="dl-feature-kicker">SELECTED WORK</span>
+              <strong>Explore the portfolio</strong>
+              <button type="button" onClick={() => go("work")}>
+                VIEW MY WORK <ArrowUpRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="dl-hero-booking-card">
+            <span className="dl-booking-pill">BOOKING OPEN</span>
+            <strong>Make your next idea real.</strong>
+            <span>{city || "Custom tattoo sessions"}{hours ? ` · ${hours}` : ""}</span>
+            <button type="button" onClick={onBook}>
+              BOOK A SESSION <ArrowUpRight size={15} aria-hidden="true" />
+            </button>
           </div>
         </div>
-        <div className="dl-hero-art">
-          <div className="dl-halo" aria-hidden="true" />
-          <img className="dl-hero-img" src={heroImageId ? photoUrl(slug, heroImageId, "large") : "/hero-statue.png"} alt="" />
-        </div>
+
         <nav className="dl-index" aria-label="Sections">
           {sections.map((item) => (
             <button key={item.id} type="button" className={active === item.id ? "is-active" : ""} onClick={() => go(item.id)} aria-label={item.label}>
@@ -312,7 +312,6 @@ export default function DarkHome(props: Props) {
             </button>
           ))}
         </nav>
-        <p className="dl-scroll"><ChevronDown size={16} aria-hidden="true" /> Scroll<br />to explore</p>
       </section>
 
       {work.length > 0 && (

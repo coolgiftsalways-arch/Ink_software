@@ -25,6 +25,9 @@ import Theme03 from "../themes/Theme03_MinimalEditorial/Theme03.tsx";
 import Theme04 from "../themes/Theme04_NeoBrutalist/Theme04.tsx";
 import Theme05 from "../themes/Theme05_ModernStudio/Theme05.tsx";
 import Theme06 from "../themes/Theme06_Monochrome/Theme06.tsx";
+import Theme07 from "../themes/Theme07_VintageCraft/Theme07.tsx";
+import Theme08 from "../themes/Theme08_InkJournal/Theme08.tsx";
+import Theme09 from "../themes/Theme09_ArtisticCollage/Theme09.tsx";
 import { TATTOO_THEMES, findTattooTheme } from "../../../server/tattooThemes.ts";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -56,6 +59,8 @@ function Select({ label, name, options }: { label: string; name: string; options
 
 export interface Artist extends PortfolioDetails {
   theme: string;
+  heroSize?: string;
+  heroPosition?: string;
   name: string;
   city: string;
   slug: string;
@@ -368,7 +373,7 @@ export default function Booking({ example }: { example?: Artist }) {
     ? `${list.format(artist.styles.slice(0, 3))} tattoo artist`
     : "Tattoo artist";
   const darkHome = look.id === "dark-luxury";
-  const customHome = darkHome || look.id === "awwads-wing" || look.id === "minimal-editorial" || look.id === "neo-brutalist" || look.id === "modern-studio" || look.id === "monochrome";
+  const customHome = darkHome || look.id === "awwads-wing" || look.id === "minimal-editorial" || look.id === "neo-brutalist" || look.id === "modern-studio" || look.id === "monochrome" || look.id === "vintage-craft" || look.id === "ink-journal" || look.id === "artistic-collage";
   const styleImages = artist.styleImages ?? {};
   const homeProps = {
     slug: artist.slug,
@@ -411,8 +416,115 @@ export default function Booking({ example }: { example?: Artist }) {
     <span className="face" aria-hidden="true">{[...name][0]}</span>
   );
 
+  /* The style picker and the booking request, shared by the default layout and Theme 07. */
+  const stylePick = (
+          <section className="tt-pick" id="sec-styles" hidden={!show("home")}>
+            <p className="look1-label">Choose a style</p>
+            <h2>Pick your tattoo style</h2>
+            <div className="tt-grid">
+              {TATTOO_THEMES.map((item) => {
+                const picture = styleImages[item.id];
+                return (
+                  <button key={item.id} type="button" className={`tt-card${styleId === item.id ? " is-active" : ""}`} aria-pressed={styleId === item.id} onClick={() => setStyleId(item.id)}>
+                    <span className="tt-img">
+                      {picture && <img src={photoUrl(artist.slug, picture, "large")} alt="" loading="lazy" />}
+                    </span>
+                    <strong>{item.title}</strong>
+                    <small>{item.description}</small>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="tt-actions">
+              <span>{findTattooTheme(styleId) ? `Selected: ${findTattooTheme(styleId)!.title}` : "No style selected yet"}</span>
+              <button type="button" className="look1-link" onClick={goToForm}>Book now</button>
+            </div>
+          </section>
+  );
+  const bookingBlock = (
+          <section className="booking" id="booking" hidden={!show(["home", "booking", "contact"])}>
+            <aside className="booking-intro">
+              <p className="eyebrow">Booking</p>
+              <h2>Book your tattoo</h2>
+              <p>Share your idea, placement and details. I'll get back to you shortly.</p>
+              {artist.slots?.contact && <img src={photoUrl(artist.slug, artist.slots.contact, "large")} alt="" />}
+            </aside>
+            <main className="card request" ref={request}>
+            {sent ? (
+              <div className="book-sent" role="status">
+                <DrawnCheck size={58} />
+                <h2>Request sent</h2>
+                <p>{name} will reply to you on WhatsApp with a price and a date.</p>
+                {room && (
+                  <>
+                    <p><strong>Want to see it on you first?</strong> Add a photo of the spot, and chat with {name} about the design.</p>
+                    <Link className="button button--coral" to={`/room/${room}`}>Open your Design Room</Link>
+                    <small>To come back later, open this page again in this browser.</small>
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                <h2>Tell me about your tattoo</h2>
+                <div className="fill">
+                  <p><strong>Don’t like forms?</strong> Answer by voice or text, and the form fills itself in.</p>
+                  <button type="button" onClick={() => chat.current?.fillForm()}>
+                    <Sparkles size={19} aria-hidden="true" /> Fill with AI
+                  </button>
+                </div>
+                <form className="form" ref={form} onSubmit={(event) => {
+                  event.preventDefault();
+                  void deliver(event.currentTarget);
+                }}>
+                  {like && (
+                    <div className="like">
+                      <img src={photoUrl(artist.slug, like.id)} alt="" />
+                      <p><strong>Something like this</strong>{like.title}</p>
+                      <button type="button" className="round" aria-label="Remove this photo" onClick={() => setLike(undefined)}>
+                        <X size={18} aria-hidden="true" />
+                      </button>
+                      <input type="hidden" name="photoId" value={like.id} />
+                    </div>
+                  )}
+                  {findTattooTheme(styleId) && <p className="tt-chosen">Style: {findTattooTheme(styleId)!.title}</p>}
+                  <input type="hidden" name="themeId" value={styleId} />
+                  <Field label="Your tattoo idea">
+                    {(props) => (
+                      <textarea {...props} name="idea" rows={4} maxLength={1500} placeholder="e.g. Black and grey fern" required />
+                    )}
+                  </Field>
+                  <Field label="Where on your body" name="placement" maxLength={60} placeholder="e.g. Inner forearm" required />
+                  <div className="pair">
+                    <Select label="Size" name="size" options={SIZES} />
+                    <Select label="Budget" name="budget" options={BUDGETS} />
+                  </div>
+                  <Field label="Preferred date (optional)" name="preferredDate" type="date" min={indiaDay()} />
+                  <div className="pair">
+                    <Field label="Your name" name="name" autoComplete="name" maxLength={80} required />
+                    <Field label="WhatsApp number" name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" required />
+                  </div>
+                  {/* A trap for bots. People never see it. */}
+                  <div className="trap" aria-hidden="true">
+                    <label>Website <input name="website" tabIndex={-1} autoComplete="off" /></label>
+                  </div>
+                  <label className="check">
+                    <input type="checkbox" name="adult" required /> I am 18 or older
+                  </label>
+                  <Notice>{error}</Notice>
+                  <Button type="submit" kind="coral" busy={busy}>Send request</Button>
+                  <small>
+                    Your details are shared only with {artist.name}, so they can reply to you.{" "}
+                    <a href="/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a>
+                  </small>
+                </form>
+              </>
+            )}
+            </main>
+          </section>
+  );
+
   return (
-    <div className="artist" data-look={look.id} data-nav={look.nav} data-gallery={look.gallery} data-page={current} ref={scope} style={themeStyle(look)}>
+    <div className="artist" data-look={look.id} data-nav={look.nav} data-gallery={look.gallery} data-page={current} data-hero-size={artist.heroSize ?? "medium"} data-hero-pos={artist.heroPosition ?? "center"} ref={scope} style={themeStyle(look)}>
       {!customHome && (
       <nav className="site-nav" aria-label="Page">
         <a className="site-brand" href={`/book/${artist.slug}`} onClick={(event) => { event.preventDefault(); goPage("home"); }}>
@@ -444,7 +556,9 @@ export default function Booking({ example }: { example?: Artist }) {
       </nav>
       )}
       {customHome ? (
-        darkHome ? <DarkHome {...homeProps} /> : look.id === "minimal-editorial" ? <Theme03 {...homeProps} /> : look.id === "neo-brutalist" ? <Theme04 {...homeProps} /> : look.id === "modern-studio" ? <Theme05 {...homeProps} /> : look.id === "monochrome" ? <Theme06 {...homeProps} /> : <Theme02 {...homeProps} />
+        <>
+        {darkHome ? <DarkHome {...homeProps} /> : look.id === "minimal-editorial" ? <Theme03 {...homeProps} /> : look.id === "neo-brutalist" ? <Theme04 {...homeProps} /> : look.id === "modern-studio" ? <Theme05 {...homeProps} /> : look.id === "monochrome" ? <Theme06 {...homeProps} /> : look.id === "vintage-craft" ? <Theme07 {...homeProps} /> : look.id === "ink-journal" ? <Theme08 {...homeProps} /> : look.id === "artistic-collage" ? <Theme09 {...homeProps} /> : <Theme02 {...homeProps} />}
+        </>
       ) : (
         <>
       <section className="hero" ref={hero} data-layout={look.layout} hidden={!show("home")}>
@@ -715,108 +829,9 @@ export default function Booking({ example }: { example?: Artist }) {
             </section>
           )}
 
-          <section className="tt-pick" id="sec-styles" hidden={!show("home")}>
-            <p className="look1-label">Choose a style</p>
-            <h2>Pick your tattoo style</h2>
-            <div className="tt-grid">
-              {TATTOO_THEMES.map((item) => {
-                const picture = styleImages[item.id];
-                return (
-                  <button key={item.id} type="button" className={`tt-card${styleId === item.id ? " is-active" : ""}`} aria-pressed={styleId === item.id} onClick={() => setStyleId(item.id)}>
-                    <span className="tt-img">
-                      {picture && <img src={photoUrl(artist.slug, picture, "large")} alt="" loading="lazy" />}
-                    </span>
-                    <strong>{item.title}</strong>
-                    <small>{item.description}</small>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="tt-actions">
-              <span>{findTattooTheme(styleId) ? `Selected: ${findTattooTheme(styleId)!.title}` : "No style selected yet"}</span>
-              <button type="button" className="look1-link" onClick={goToForm}>Book now</button>
-            </div>
-          </section>
+          {stylePick}
 
-          <section className="booking" id="booking" hidden={!show(["home", "booking", "contact"])}>
-            <aside className="booking-intro">
-              <p className="eyebrow">Booking</p>
-              <h2>Book your tattoo</h2>
-              <p>Share your idea, placement and details. I'll get back to you shortly.</p>
-              {artist.slots?.contact && <img src={photoUrl(artist.slug, artist.slots.contact, "large")} alt="" />}
-            </aside>
-            <main className="card request" ref={request}>
-            {sent ? (
-              <div className="book-sent" role="status">
-                <DrawnCheck size={58} />
-                <h2>Request sent</h2>
-                <p>{name} will reply to you on WhatsApp with a price and a date.</p>
-                {room && (
-                  <>
-                    <p><strong>Want to see it on you first?</strong> Add a photo of the spot, and chat with {name} about the design.</p>
-                    <Link className="button button--coral" to={`/room/${room}`}>Open your Design Room</Link>
-                    <small>To come back later, open this page again in this browser.</small>
-                  </>
-                )}
-              </div>
-            ) : (
-              <>
-                <h2>Tell me about your tattoo</h2>
-                <div className="fill">
-                  <p><strong>Don’t like forms?</strong> Answer by voice or text, and the form fills itself in.</p>
-                  <button type="button" onClick={() => chat.current?.fillForm()}>
-                    <Sparkles size={19} aria-hidden="true" /> Fill with AI
-                  </button>
-                </div>
-                <form className="form" ref={form} onSubmit={(event) => {
-                  event.preventDefault();
-                  void deliver(event.currentTarget);
-                }}>
-                  {like && (
-                    <div className="like">
-                      <img src={photoUrl(artist.slug, like.id)} alt="" />
-                      <p><strong>Something like this</strong>{like.title}</p>
-                      <button type="button" className="round" aria-label="Remove this photo" onClick={() => setLike(undefined)}>
-                        <X size={18} aria-hidden="true" />
-                      </button>
-                      <input type="hidden" name="photoId" value={like.id} />
-                    </div>
-                  )}
-                  {findTattooTheme(styleId) && <p className="tt-chosen">Style: {findTattooTheme(styleId)!.title}</p>}
-                  <input type="hidden" name="themeId" value={styleId} />
-                  <Field label="Your tattoo idea">
-                    {(props) => (
-                      <textarea {...props} name="idea" rows={4} maxLength={1500} placeholder="e.g. Black and grey fern" required />
-                    )}
-                  </Field>
-                  <Field label="Where on your body" name="placement" maxLength={60} placeholder="e.g. Inner forearm" required />
-                  <div className="pair">
-                    <Select label="Size" name="size" options={SIZES} />
-                    <Select label="Budget" name="budget" options={BUDGETS} />
-                  </div>
-                  <Field label="Preferred date (optional)" name="preferredDate" type="date" min={indiaDay()} />
-                  <div className="pair">
-                    <Field label="Your name" name="name" autoComplete="name" maxLength={80} required />
-                    <Field label="WhatsApp number" name="phone" type="tel" autoComplete="tel" placeholder="98765 43210" required />
-                  </div>
-                  {/* A trap for bots. People never see it. */}
-                  <div className="trap" aria-hidden="true">
-                    <label>Website <input name="website" tabIndex={-1} autoComplete="off" /></label>
-                  </div>
-                  <label className="check">
-                    <input type="checkbox" name="adult" required /> I am 18 or older
-                  </label>
-                  <Notice>{error}</Notice>
-                  <Button type="submit" kind="coral" busy={busy}>Send request</Button>
-                  <small>
-                    Your details are shared only with {artist.name}, so they can reply to you.{" "}
-                    <a href="/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a>
-                  </small>
-                </form>
-              </>
-            )}
-            </main>
-          </section>
+          {bookingBlock}
         </div>
 
         {facts.length > 0 && (

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { Photo } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import "./Theme03.css";
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
@@ -68,6 +69,11 @@ export default function Theme03(props: Props) {
     ? photos
     : photos.filter((photo) => photo.style?.toLowerCase() === filter.toLowerCase());
   const work = matching.slice(0, 12);
+  /* The strip only repeats its photos, and only moves on its own, when there are enough
+     to fill the screen. With fewer, the same picture would show twice side by side. */
+  const endless = work.length >= 8;
+  const loop = endless ? [...work, ...work] : work;
+  useEndlessScroll(track, endless ? work.length : 0);
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
   const aboutPhoto = aboutPhotoId ?? photos[1]?.id ?? photos[0]?.id ?? null;
   const shownAwards = awards.filter((award) => award.title.trim());
@@ -406,9 +412,9 @@ export default function Theme03(props: Props) {
 
             <div className="aw3-track-wrap">
               <div className="aw3-track" ref={track}>
-                {work.length ? work.map((photo) => (
-                  <figure key={photo.id} className="aw3-tile">
-                    <img src={photoUrl(slug, photo.id, "large")} alt={photo.title || `${photo.style || "Tattoo"} artwork`} loading="lazy" />
+                {loop.length ? loop.map((photo, index) => (
+                  <figure key={`${photo.id}-${index}`} aria-hidden={index >= work.length ? true : undefined} className="aw3-tile">
+                    <img src={photoUrl(slug, photo.id, "small")} alt={photo.title || `${photo.style || "Tattoo"} artwork`} loading="lazy" />
                     <figcaption><span>{photo.style || "Tattoo artwork"}</span><ArrowUpRight size={17} /></figcaption>
                   </figure>
                 )) : (
