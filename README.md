@@ -16,7 +16,7 @@ You need Node.js 22.12 or newer.
 5. `npm run db:setup` creates the tables and fills in the rest of `.env`.
 6. `npm run dev`, then open http://localhost:3000.
 
-`npm run dev` is test mode: no SMS is sent and the OTP is always 123456.
+`npm run dev` is test mode: no SMS is sent and the code is always 123456.
 
 ## Commands
 
@@ -313,7 +313,7 @@ want to be in it.
 4. Set `DATABASE_URL`, `APP_SECRET`, `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID` and
    `MSG91_WIDGET_TOKEN` there, and the Interakt settings.
    Then `RAZORPAY_…`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `PHOTO_FOLDER` (see `.env.example`). Do **not** set
-   `DATABASE_ADMIN_URL`. Without the MSG91 settings the site works, but nobody can
+   `DATABASE_ADMIN_URL`. Without `MAIL_USER` and `MAIL_PASSWORD` or the MSG91 settings nobody can
    sign up or reset a password. The host sets `PORT` itself.
 5. The host must keep the app running all day, or messages go out late.
 6. `https://your-domain/api/health` should show `{"ok":true}`.

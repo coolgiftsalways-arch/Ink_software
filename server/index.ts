@@ -6,6 +6,7 @@ import express from "express";
 import { createPool } from "../database/connect.ts";
 import { createApp } from "./app.ts";
 import { hasOtp, loadConfig } from "./config.ts";
+import { checkMailbox, hasMail, mailProblem } from "./mail.ts";
 import { TEST_CODE } from "./otp.ts";
 import { startQueue } from "./queue.ts";
 import { hasPlans, isReady } from "./db.ts";
@@ -74,10 +75,17 @@ async function start() {
       console.log(`   Payments: ${keys ? (keys.keyId.startsWith("rzp_live_") ? "on" : "test mode") : "off, everything is free"}`);
     }).catch((error: Error) => console.error("Payments:", error.message));
     console.log(`   AI assistant: ${config.ai.apiKey ? `on (${config.ai.model})` : "off, fixed answers only"}`);
-    if (!config.isDev && !hasOtp(config)) {
-      console.warn("   ⚠ Sign-up is off: add the MSG91 keys in the admin panel, under Connections.");
+    if (!config.isDev && !hasOtp(config) && !hasMail(config)) {
+      console.warn("   ⚠ Sign-up is off: add MAIL_USER and MAIL_PASSWORD to the host's settings, or the MSG91 keys in the admin panel.");
     }
-    if (config.isDev) console.log(`   Test mode: the OTP is always ${TEST_CODE}`);
+    if (hasMail(config)) {
+      checkMailbox(config.mail)
+        .then(() => console.log(`   Codes by email: on, from ${config.mail.from || config.mail.user}`))
+        .catch((error: Error) => console.warn(`   ⚠ Codes by email don't work: ${mailProblem(error)}`));
+    }
+    if (config.isDev) {
+      console.log(hasMail(config) ? `   Test mode: the code by SMS is always ${TEST_CODE}. Emails are real.` : `   Test mode: the code is always ${TEST_CODE}`);
+    }
   });
 
   // Finish the message being sent before the host restarts the app.

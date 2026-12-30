@@ -40,10 +40,12 @@ const Terms = lazy(() => import("./cover/Legal.tsx").then((file) => ({ default: 
 
 interface Account {
   phone: string;
+  email: string | null;
   since: string;
 }
 interface StudioContext {
   account?: Account;
+  setAccount: (account: Account) => void;
   studio: Studio;
   setStudio: (studio: Studio) => void;
   testMode: boolean;
@@ -195,7 +197,7 @@ function StudioApp() {
             <Link to="/billing">{plan.state === "trial" ? "See the plan" : "Pay now"}</Link>
           </p>
         )}
-        <Outlet context={{ account, studio, setStudio, testMode, setUnread, plan, setPlan, hasForms, isAdmin } satisfies StudioContext} />
+        <Outlet context={{ account, setAccount, studio, setStudio, testMode, setUnread, plan, setPlan, hasForms, isAdmin } satisfies StudioContext} />
     </Shell>
   );
 }

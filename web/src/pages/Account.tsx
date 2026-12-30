@@ -94,6 +94,72 @@ function EditRow({ part, name, hint, max, isOptional = false }: {
   );
 }
 
+/* The email for a forgotten password. A new one is proven with a code. */
+function EmailRow() {
+  const { account, setAccount } = useStudio();
+  const [step, setStep] = useState<"closed" | "email" | "code">("closed");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [sent, setSent] = useState({ id: "", isTest: false });
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!account) return null;
+
+  const close = () => {
+    setStep("closed");
+    setPassword("");
+    setCode("");
+    setError("");
+  };
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      if (step === "email") {
+        setSent(await api("/auth/email", { method: "POST", body: { email, password } }));
+        setStep("code");
+      } else {
+        const saved = await api<{ email: string }>("/auth/email/confirm", { method: "POST", body: { id: sent.id, code } });
+        setAccount({ ...account!, email: saved.email });
+        close();
+      }
+    } catch (saveError) {
+      setError((saveError as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (step === "closed") {
+    return (
+      <Row name="Email" value={account.email || "Not added yet. You need it if you forget your password"}>
+        <button type="button" className="row-button" aria-label="Change: Email" onClick={() => { setEmail(account.email ?? ""); setStep("email"); }}><Pencil size={16} aria-hidden="true" /></button>
+      </Row>
+    );
+  }
+  return (
+    <li>
+      <form className="form" onSubmit={submit} onKeyDown={(event) => event.key === "Escape" && close()}>
+        {step === "email" ? (
+          <>
+            <Field label="Email" hint="We send a code to it. Clients never see it" type="email" autoComplete="email" maxLength={200} value={email} onChange={(event) => setEmail(event.target.value)} required autoFocus />
+            <Field label="Your password" type="password" autoComplete="current-password" maxLength={200} value={password} onChange={(event) => setPassword(event.target.value)} required />
+          </>
+        ) : (
+          <Field key="code" label="Code" hint={sent.isTest ? "Test mode: 123456" : `Sent to ${email}. Look in spam too`} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} required autoFocus />
+        )}
+        <Notice>{error}</Notice>
+        <div className="actions">
+          <Button type="submit" busy={busy}>{step === "email" ? "Email me the code" : "Save"}</Button>
+          <Button kind="light" disabled={busy} onClick={close}>Cancel</Button>
+        </div>
+      </form>
+    </li>
+  );
+}
+
 export function AccountRows() {
   const { studio, account, plan } = useStudio();
   return (
@@ -106,6 +172,7 @@ export function AccountRows() {
       </Rows>
       <Rows icon={Settings2} title="Account settings">
         {account && <Row name="Mobile number" value={`${showPhone(account.phone)}. You log in with it`} />}
+        <EmailRow />
         <Row name="Password" value="••••••••••••"><GoTo to="/settings/security" label="Change your password" /></Row>
         {plan && <Row name="Your plan" value={planText(plan)}><GoTo to="/billing" label="See your plan" /></Row>}
         <Row name="Deposit by UPI" value={!studio.upiId ? "Not set up yet" : studio.depositPaise ? `${rupees(studio.depositPaise)} to ${studio.upiId}` : studio.upiId}>

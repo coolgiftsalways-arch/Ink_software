@@ -14,6 +14,7 @@ export interface Config {
   isDev: boolean;
   appSecret: string;
   msg91: { authKey: string; widgetId: string; widgetToken: string };
+  mail: { host: string; user: string; password: string; from: string }; // The owner's mailbox. From: an alias, or empty
   ai: { apiKey: string; model: string };
   razorpay: { keyId: string; keySecret: string }; // Empty: everything is free
   admin: { email: string; password: string }; // The login for /admin
@@ -37,7 +38,8 @@ export interface Config {
   };
 }
 
-/* Without these nobody can sign up or reset a password. Logging in still works. */
+/* Codes by SMS. Without these and without a mailbox nobody can sign up or
+   reset a password. Logging in still works. */
 export const hasOtp = ({ msg91 }: Config) =>
   Boolean(msg91.authKey && msg91.widgetId && msg91.widgetToken);
 
@@ -56,6 +58,12 @@ export function loadConfig(): Config & { databaseUrl: string; port: number } {
       authKey: read("MSG91_AUTH_KEY"),
       widgetId: read("MSG91_WIDGET_ID"),
       widgetToken: read("MSG91_WIDGET_TOKEN"),
+    },
+    mail: {
+      host: read("MAIL_HOST") || "smtp.hostinger.com",
+      user: read("MAIL_USER"),
+      password: read("MAIL_PASSWORD"),
+      from: read("MAIL_FROM"),
     },
     ai: {
       apiKey: read("ANTHROPIC_API_KEY"),

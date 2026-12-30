@@ -54,6 +54,7 @@ const ready = new WeakSet<Database>();
 export const isReady = hasTable("reviews", ready);
 export const hasPlans = hasTable("autopays"); // Everything about paying
 export const hasSettings = hasTable("owner_settings");
+export const hasEmail = hasTable("email_codes"); // An artist's email and codes sent to it
 export const hasNotes = hasTable("calendar_notes");
 // The column and the right to change it: some databases had only the column.
 export const hasTheme = remember(sql`SELECT EXISTS (

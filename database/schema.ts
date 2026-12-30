@@ -70,7 +70,7 @@ export const studios = pgTable("studios", {
 
 export const users = pgTable("users", {
   id: id(),
-  phone: text().notNull().unique(), // 91XXXXXXXXXX, proven by OTP
+  phone: text().notNull().unique(), // 91XXXXXXXXXX. Not always proven: see server/email-codes.ts
   passwordHash: text("password_hash").notNull(),
   createdAt: createdAt(),
 });

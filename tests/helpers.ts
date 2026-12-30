@@ -11,6 +11,7 @@ import type { Alert, Push } from "../server/alerts.ts";
 import { createApp } from "../server/app.ts";
 import { createAutomations } from "../server/automations.ts";
 import type { Config } from "../server/config.ts";
+import type { Mail } from "../server/mail.ts";
 import type { MessageJob, Schedule } from "../server/queue.ts";
 
 export const WEBHOOK_SECRET = "webhook-secret";
@@ -28,6 +29,7 @@ function oldMigrations(steps: number) {
 
 /* The real app on a real, empty Postgres that lives in memory. */
 export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<Config> = {}, steps?: number) {
+  const mails: Mail[] = [];
   const pglite = new PGlite();
   await pglite.exec("CREATE ROLE ink_app");
   const db = drizzle(pglite);
@@ -39,6 +41,7 @@ export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<C
     isDev: true,
     appSecret: "test-secret",
     msg91: { authKey: "", widgetId: "", widgetToken: "" },
+    mail: { host: "", user: "", password: "", from: "" },
     ai: { apiKey: "", model: "claude-opus-5-6", ...ai },
     interakt: {
       apiKey: "test-key",
@@ -62,7 +65,10 @@ export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<C
   const jobs: { job: MessageJob; at: Date }[] = [];
   const schedule: Schedule = async (_tx, job, at) => void jobs.push({ job, at });
 
-  const { app, automations, files, billing, settings } = createApp(db, config, schedule, push);
+  const { app, automations, files, billing, settings } = createApp(db, config, schedule, push, async ({ password }, mail) => {
+    if (password === "wrong") throw Object.assign(new Error("535"), { code: "EAUTH" });
+    mails.push(mail);
+  });
   await settings.load();
   const server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
@@ -110,6 +116,7 @@ export async function startApp(ai: Partial<Config["ai"]> = {}, change: Partial<C
     base,
     jobs,
     pushed,
+    mails,
     files,
     automations,
     billing,

@@ -27,6 +27,7 @@ import {
 import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
 import { hasNotes, hasPlans, hasTheme, isReady, wasReady, withStudio, type Database } from "../db.ts";
+import { userEmail } from "../email-codes.ts";
 import { roomFolder, type Files } from "../files.ts";
 import { pageSteps } from "../finished.ts";
 import { HttpError, parse } from "../http.ts";
@@ -138,7 +139,7 @@ export function studioRoutes(
       .from(studios)
       .where(eq(studios.id, req.session.studioId));
     const { studioId, userId } = req.session;
-    const [account] = await db.select({ phone: users.phone, since: users.createdAt }).from(users).where(eq(users.id, userId));
+    const [account] = await db.select({ phone: users.phone, email: userEmail, since: users.createdAt }).from(users).where(eq(users.id, userId));
     res.json({
       studio,
       account,

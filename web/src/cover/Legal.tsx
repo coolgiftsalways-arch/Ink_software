@@ -42,7 +42,7 @@ export function Privacy() {
         <Part title="What we collect">
           <h3>From tattoo artists</h3>
           <ul>
-            <li>Mobile number and password. The password is only stored in a scrambled form.</li>
+            <li>Mobile number, email and password. The password is only stored in a scrambled form.</li>
             <li>Studio name, city, address, opening hours, prices, Instagram name and UPI ID.</li>
             <li>Photos and texts on the artist’s page.</li>
             <li>Quotes, bookings, messages and settings.</li>
@@ -70,7 +70,7 @@ export function Privacy() {
           <ul>
             <li>To bring a client’s request to the artist they chose.</li>
             <li>To run the chat, designs, quotes, bookings and reminders.</li>
-            <li>To check a mobile number with an OTP, and to keep accounts safe.</li>
+            <li>To check a mobile number or email with a code, and to keep accounts safe.</li>
             <li>To help when you contact us, and to follow the law.</li>
           </ul>
           <p>We do not sell or rent your personal information.</p>
@@ -94,6 +94,7 @@ export function Privacy() {
               Expo, to deliver alerts to artists. An alert has the client’s first name, but not
               what they wrote.
             </li>
+            <li>Our email provider, Hostinger, which delivers codes to artists.</li>
             <li>MSG91, which sends and checks OTPs, and hCaptcha, which keeps robots out when an OTP is asked for.</li>
             <li>WhatsApp (Meta) and our messaging provider, for messages on WhatsApp.</li>
             <li>

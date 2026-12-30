@@ -290,7 +290,7 @@ const PHOTOS = {
 };
 
 export const setupItems = ({ payments, photos, otp, whatsapp, ai }: AdminPage["setup"]): SetupItem[] => [
-  { name: "Sign-up by OTP", icon: ShieldCheck, isReady: otp, text: otp ? "New artists can sign up." : "Nobody can sign up. Add the MSG91 keys below." },
+  { name: "Sign-up with a code", icon: ShieldCheck, isReady: otp, text: otp ? "New artists can sign up." : "Nobody can sign up. Add MAIL_USER and MAIL_PASSWORD to the host’s settings." },
   { name: "Payments", icon: CreditCard, isReady: payments === "on", text: PAYMENTS[payments] },
   { name: "Photo storage", icon: Images, isReady: photos === "on", text: PHOTOS[photos] },
   { name: "WhatsApp messages", icon: MessageCircle, isReady: whatsapp, text: whatsapp ? "Interakt sends them by itself." : "Nothing is sent by itself. Add the Interakt key below." },

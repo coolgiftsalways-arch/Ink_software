@@ -363,8 +363,8 @@ export function Connections({ page: { connections: { whatsapp, ai, otp, login } 
 
       <SettingsCard
         icon={ShieldCheck}
-        title="OTP for sign-up"
-        about="MSG91 sends the code to new artists. With a wrong key nobody can sign up, so try it once after a change."
+        title="Codes by SMS"
+        about="MSG91 sends the code by SMS. Each one costs money. With email on, SMS is the second choice."
         badge={otp.isReady ? "On" : "Off"}
         isReady={otp.isReady}
         path="settings/otp"

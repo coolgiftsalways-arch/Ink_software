@@ -14,6 +14,7 @@ import type { Config } from "./config.ts";
 import type { Database } from "./db.ts";
 import { createFiles } from "./files.ts";
 import { HttpError, limiter } from "./http.ts";
+import { sendMail, type SendMail } from "./mail.ts";
 import { needsPlan } from "./plan.ts";
 import type { Schedule } from "./queue.ts";
 import { adminOnly, adminRoutes } from "./routes/admin.ts";
@@ -60,7 +61,7 @@ const allowExpo: RequestHandler = (req, res, next) => {
   next();
 };
 
-export function createApp(db: Database, config: Config, schedule: Schedule, push?: Push) {
+export function createApp(db: Database, config: Config, schedule: Schedule, push?: Push, send: SendMail = sendMail) {
   const app = express();
   const automations = createAutomations(db, config, schedule);
   const login = createSessions(db, config);
@@ -127,7 +128,7 @@ export function createApp(db: Database, config: Config, schedule: Schedule, push
   api.use("/rooms", inside, artistRoomRoutes(db, automations, files, alerts));
   api.use(express.json({ limit: "50kb" }));
   api.use("/artists", artistsRoutes(db));
-  api.use("/auth", authRoutes(db, config, login));
+  api.use("/auth", authRoutes(db, config, login, send));
   api.use("/book", bookingRoutes(db, config, automations, ai, alerts));
   api.use("/admin", adminLoginRoutes(config), adminRoutes(db, config, files, login, settings));
   api.use("/portfolio", inside, portfolioRoutes(db, files));

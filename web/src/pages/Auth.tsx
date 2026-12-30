@@ -8,9 +8,13 @@ import { api, rupees } from "../api.ts";
 import { resendOtp, sendOtp, startWidget, verifyOtp } from "../msg91.ts";
 import { Button, Field, Logo, Notice, useReveal } from "../ui.tsx";
 
-type OtpSettings =
-  | { testMode: true }
-  | { testMode: false; widgetId: string; widgetToken: string };
+interface OtpSettings {
+  testMode: boolean;
+  email: boolean;
+  sms: boolean;
+  widgetId: string;
+  widgetToken: string;
+}
 
 /* Runs one action at a time and shows its error. */
 function useAction() {
@@ -59,10 +63,11 @@ function AuthPage({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function PhoneField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function PhoneField({ value, onChange, hint }: { value: string; onChange: (value: string) => void; hint?: string }) {
   return (
     <Field
       label="Mobile number"
+      hint={hint}
       type="tel"
       autoComplete="tel"
       placeholder="98765 43210"
@@ -92,25 +97,44 @@ function PasswordField({ isNew, value, onChange }: {
   );
 }
 
-/* Mobile number, then OTP. Hands over a ticket that proves the number. */
-function VerifyPhone({ onVerified }: {
-  onVerified: (result: { ticket: string; hasAccount: boolean }) => void;
+/* A code by email or SMS. Hands over a ticket that proves it. */
+interface Verified { ticket: string; hasAccount: boolean; phone: string }
+
+function Verify({ purpose, onVerified }: {
+  purpose: "signup" | "reset";
+  onVerified: (result: Verified) => void;
 }) {
   const [settings, setSettings] = useState<OtpSettings>();
+  const [way, setWay] = useState<"email" | "sms">("email");
+  const [isTestMail, setIsTestMail] = useState(false);
+  const [isWidgetReady, setIsWidgetReady] = useState(false);
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [codeId, setCodeId] = useState("");
   const [otp, setOtp] = useState("");
   const [sent, setSent] = useState(false);
   const [wait, setWait] = useState(0);
   const { busy, error, setError, run } = useAction();
+  const isEmail = way === "email";
+  const isTest = isEmail ? isTestMail : Boolean(settings?.testMode);
+  const isReady = Boolean(settings) && (isEmail || isTest || isWidgetReady);
 
   useEffect(() => {
     api<OtpSettings>("/auth/otp-settings")
-      .then(async (loaded) => {
-        if (!loaded.testMode) await startWidget(loaded.widgetId, loaded.widgetToken);
+      .then((loaded) => {
         setSettings(loaded);
+        if (!loaded.email) setWay("sms");
       })
       .catch((loadError: Error) => setError(loadError.message));
   }, [setError]);
+
+  // MSG91 is only loaded when somebody wants an SMS.
+  useEffect(() => {
+    if (!settings || isEmail || isTest) return;
+    startWidget(settings.widgetId, settings.widgetToken)
+      .then(() => setIsWidgetReady(true))
+      .catch((loadError: Error) => setError(loadError.message));
+  }, [settings, isEmail, isTest, setError]);
 
   useEffect(() => {
     if (!wait) return undefined;
@@ -120,38 +144,73 @@ function VerifyPhone({ onVerified }: {
 
   const digits = phone.replace(/\D/g, "").slice(-10);
 
-  const send = () =>
-    run(async () => {
-      if (!/^[6-9]\d{9}$/.test(digits)) {
-        throw new Error("Enter a valid 10-digit mobile number.");
-      }
-      if (!settings?.testMode) await sendOtp(`91${digits}`);
-      setSent(true);
-      setOtp("");
-      setWait(45);
-    });
+  const requestCode = async (isAgain: boolean) => {
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      throw new Error("Enter a valid 10-digit mobile number.");
+    }
+    if (isEmail) {
+      const body = purpose === "signup" ? { purpose, phone: digits, email } : { purpose, phone: digits };
+      const answer = await api<{ id: string; isTest: boolean }>("/auth/email-code", { method: "POST", body });
+      setCodeId(answer.id);
+      setIsTestMail(answer.isTest);
+    } else if (!isTest) {
+      await (isAgain ? resendOtp() : sendOtp(`91${digits}`));
+    }
+    setSent(true);
+    setOtp("");
+    setWait(45);
+  };
+  const send = (isAgain = false) => run(() => requestCode(isAgain));
 
   const verify = () =>
     run(async () => {
-      const proof = settings?.testMode ? otp : await verifyOtp(otp);
-      onVerified(
-        await api("/auth/verify-phone", {
-          method: "POST",
-          body: { phone: digits, proof },
-        }),
-      );
+      const result = isEmail
+        ? await api<Omit<Verified, "phone">>("/auth/verify-email", { method: "POST", body: { id: codeId, code: otp } })
+        : await api<Omit<Verified, "phone">>("/auth/verify-phone", {
+            method: "POST",
+            body: { phone: digits, proof: isTest ? otp : await verifyOtp(otp) },
+          });
+      onVerified({ ...result, phone: digits });
     });
+
+  const change = (next: "email" | "sms") => {
+    setWay(next);
+    setSent(false);
+    setOtp("");
+    setWait(0);
+    setError("");
+  };
+  const otherWay = settings?.email && settings.sms && (
+    <button type="button" className="link" disabled={busy} onClick={() => change(isEmail ? "sms" : "email")}>
+      {isEmail ? "Send it by SMS instead" : "Send it by email instead"}
+    </button>
+  );
 
   if (!sent) {
     return (
-      <form className="form" onSubmit={onSubmit(send)}>
-        <PhoneField value={phone} onChange={setPhone} />
+      <form className="form" onSubmit={onSubmit(() => void send())}>
+        <PhoneField value={phone} onChange={setPhone} hint={purpose === "signup" ? "You log in with this number" : undefined} />
+        {isEmail && settings && purpose === "signup" && (
+          <Field
+            label="Email"
+            hint="We send a code to it"
+            type="email"
+            autoComplete="email"
+            placeholder="you@gmail.com"
+            maxLength={200}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        )}
+        {isEmail && settings && purpose === "reset" && <p>We send a code to the email of your account.</p>}
         <Notice>{error}</Notice>
-        <Button type="submit" busy={busy || (!settings && !error)} disabled={!settings}>
-          Send OTP
+        <Button type="submit" busy={busy || (!isReady && !error)} disabled={!isReady}>
+          {isEmail ? "Email me the code" : "Send OTP"}
         </Button>
+        {otherWay}
         {/* hCaptcha asks for this text when its box isn't shown. */}
-        {settings && !settings.testMode && (
+        {!isEmail && !isTest && isWidgetReady && (
           <small className="auth-check">
             <ShieldCheck size={16} aria-hidden="true" />
             <span>
@@ -166,17 +225,21 @@ function VerifyPhone({ onVerified }: {
   return (
     <form className="form" onSubmit={onSubmit(verify)}>
       <p>
-        {settings?.testMode ? (
-          <>Test mode: no SMS is sent. The OTP is <strong>123456</strong>.</>
-        ) : (
+        {isTest ? (
+          <>Test mode: nothing is sent. The code is <strong>123456</strong>.</>
+        ) : !isEmail ? (
           <>OTP sent to <strong>+91 {digits}</strong>.</>
+        ) : purpose === "signup" ? (
+          <>Code sent to <strong className="auth-email">{email.trim()}</strong>. Not there? Look in spam too.</>
+        ) : (
+          <>If <strong>+91 {digits}</strong> has an account with an email, the code is on its way there. Look in spam too.</>
         )}{" "}
-        <button type="button" className="link" onClick={() => setSent(false)}>
-          Change number
+        <button type="button" className="link" onClick={() => change(way)}>
+          {isEmail && purpose === "signup" ? "Change number or email" : "Change number"}
         </button>
       </p>
       <Field
-        label="OTP"
+        label={isEmail ? "Code" : "OTP"}
         inputMode="numeric"
         autoComplete="one-time-code"
         maxLength={6}
@@ -186,19 +249,15 @@ function VerifyPhone({ onVerified }: {
         required
       />
       <Notice>{error}</Notice>
-      <Button type="submit" busy={busy} disabled={otp.length < 4}>
+      <Button type="submit" busy={busy} disabled={otp.length < (isEmail ? 6 : 4)}>
         Verify
       </Button>
-      {!settings?.testMode && (
-        <button
-          type="button"
-          className="link"
-          disabled={wait > 0 || busy}
-          onClick={() => run(async () => { await resendOtp(); setWait(45); })}
-        >
+      {!isTest && (
+        <button type="button" className="link" disabled={wait > 0 || busy} onClick={() => void send(true)}>
           {wait > 0 ? `Send again in ${wait}s` : "Send again"}
         </button>
       )}
+      {otherWay}
     </form>
   );
 }
@@ -233,8 +292,8 @@ export function Login() {
 
 export function SignUp() {
   const navigate = useNavigate();
-  const [ticket, setTicket] = useState("");
-  const [hasAccount, setHasAccount] = useState(false);
+  const [verified, setVerified] = useState<Verified>();
+  const ticket = verified && !verified.hasAccount ? verified.ticket : "";
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [password, setPassword] = useState("");
@@ -257,10 +316,10 @@ export function SignUp() {
       </AuthPage>
     );
   }
-  if (hasAccount) {
+  if (verified?.hasAccount) {
     return (
       <AuthPage title="You already have an account">
-        <p>This number is registered. Log in with your password.</p>
+        <p>This number or email is registered. Log in with your mobile number and password.</p>
         <p className="auth-links">
           <Link to="/login">Log in</Link>
           <Link to="/reset-password">Forgot password?</Link>
@@ -273,6 +332,7 @@ export function SignUp() {
       <p>Free for {trialDays()} {trialDays() === 1 ? "day" : "days"}, without a card. After that, {rupees(PRICES.month)} a month or {rupees(PRICES.year)} a year.</p>
       {ticket ? (
         <form className="form" onSubmit={onSubmit(signUp)}>
+          <p>You log in with <strong>+91 {verified?.phone}</strong>.</p>
           <Field
             label="Artist or studio name"
             hint="Clients see this on your booking page"
@@ -301,12 +361,7 @@ export function SignUp() {
           </small>
         </form>
       ) : (
-        <VerifyPhone
-          onVerified={(result) => {
-            if (result.hasAccount) setHasAccount(true);
-            else setTicket(result.ticket);
-          }}
-        />
+        <Verify purpose="signup" onVerified={setVerified} />
       )}
       <p className="auth-links">
         <span>Have an account? <Link to="/login">Log in</Link></span>
@@ -317,7 +372,7 @@ export function SignUp() {
 
 export function ResetPassword() {
   const navigate = useNavigate();
-  const [verified, setVerified] = useState<{ ticket: string; hasAccount: boolean }>();
+  const [verified, setVerified] = useState<Verified>();
   const [password, setPassword] = useState("");
   const { busy, error, run } = useAction();
 
@@ -333,7 +388,7 @@ export function ResetPassword() {
   return (
     <AuthPage title="Reset password">
       {!verified ? (
-        <VerifyPhone onVerified={setVerified} />
+        <Verify purpose="reset" onVerified={setVerified} />
       ) : verified.hasAccount ? (
         <form className="form" onSubmit={onSubmit(save)}>
           <PasswordField isNew value={password} onChange={setPassword} />

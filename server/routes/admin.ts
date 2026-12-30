@@ -7,8 +7,10 @@ import { isAdminLogin, isAdminPassword, MIN_PASSWORD, startAdmin } from "../admi
 import { knowsAutopays, stopAllAutopays, stopAutopay } from "../autopay.ts";
 import { lastPlans, lastReminders } from "../billing.ts";
 import { hasOtp, type Config } from "../config.ts";
-import { asAdmin, hasPlans, withStudio, type Database } from "../db.ts";
+import { asAdmin, hasEmail, hasPlans, withStudio, type Database } from "../db.ts";
+import { isPhoneTrusted } from "../email-codes.ts";
 import type { Files } from "../files.ts";
+import { hasMail } from "../mail.ts";
 import { HttpError, limiter, parse } from "../http.ts";
 import { checkKeys, LIVE, planState, readPlan } from "../plan.ts";
 import { PLANS, PRICES } from "../prices.ts";
@@ -22,8 +24,9 @@ import { studioDetails } from "./auth.ts";
 
 export async function isAdmin(db: Database, config: Config, userId: string) {
   if (!config.adminPhones.length) return false;
-  const [user] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, userId));
-  return Boolean(user && config.adminPhones.includes(user.phone));
+  const [user] = await db.select({ phone: users.phone, isTrusted: isPhoneTrusted }).from(users).where(eq(users.id, userId));
+  // With a code by email anybody could have typed the owner’s number.
+  return Boolean(user?.isTrusted && config.adminPhones.includes(user.phone));
 }
 
 const change = z.discriminatedUnion("action", [
@@ -173,7 +176,7 @@ export function adminRoutes(db: Database, config: Config, files: Files, login: S
       perMonthPaise: Object.fromEntries(Object.entries(PLANS).map(([name, plan]) => [name, Math.round(plan.pricePaise / plan.months)])),
       setup: {
         payments: !keys ? "off" : keys.keyId.startsWith("rzp_live_") ? "on" : "test",
-        otp: config.isDev || hasOtp(config),
+        otp: config.isDev || hasOtp(config) || (hasMail(config) && (await hasEmail(db))),
         whatsapp: Boolean(config.interakt.apiKey),
         ai: Boolean(config.ai.apiKey),
         photos: files.state(),

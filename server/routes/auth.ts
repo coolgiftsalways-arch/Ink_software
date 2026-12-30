@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, gt, ne } from "drizzle-orm";
+import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 
@@ -12,8 +12,10 @@ import {
   users,
 } from "../../database/schema.ts";
 import { hasOtp, type Config } from "../config.ts";
-import { errorCode, isReady, withStudio, type Database } from "../db.ts";
+import { errorCode, hasEmail, isReady, withStudio, type Database } from "../db.ts";
+import { createEmailCodes, createEmailTicket, readEmailTicket, userEmail } from "../email-codes.ts";
 import { HttpError, limiter, parse } from "../http.ts";
+import { hasMail, mailProblem, type SendMail } from "../mail.ts";
 import { isPhoneProven } from "../otp.ts";
 import { indianMobile } from "../phone.ts";
 import { trialEnd } from "../plan.ts";
@@ -30,6 +32,13 @@ const phone = z
   .unknown()
   .transform(indianMobile)
   .refine(Boolean, "Enter a valid 10-digit mobile number.");
+const email = z
+  .string("Enter your email address.")
+  .trim()
+  .toLowerCase()
+  .max(200, "That email address is too long.")
+  .pipe(z.email("Enter your email address, for example name@gmail.com."));
+const emailCode = z.object({ id: z.uuid("Ask for a new code."), code: z.string("Enter the code.").trim().regex(/^\d{6}$/, "The code has 6 digits.") });
 const newPassword = z
   .string("Choose a password.")
   .min(8, "Use at least 8 characters for your password.")
@@ -58,8 +67,9 @@ function toSlug(name: string): string {
   return slug || "artist";
 }
 
-export function authRoutes(db: Database, config: Config, login: Sessions) {
+export function authRoutes(db: Database, config: Config, login: Sessions, sendMail: SendMail) {
   const router = Router();
+  const codes = createEmailCodes(db, config, sendMail);
 
   // Mobile networks share one IP between many people, so the limits per IP
   // are generous. Guessing one person's password has its own strict limit.
@@ -77,24 +87,109 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
     return proven;
   };
 
+  const hasSms = () => config.isDev || hasOtp(config);
+  const canEmail = async () => (config.isDev || hasMail(config)) && (await hasEmail(db));
+
   const needOtp = () => {
-    if (!config.isDev && !hasOtp(config)) {
+    if (!hasSms()) {
       throw new HttpError(503, "New accounts and new passwords aren’t open yet. Please try again later.");
     }
   };
 
   /* What the browser needs to show the right OTP screen. */
-  router.get("/otp-settings", (_req, res) => {
-    needOtp();
-    res.json(
-      config.isDev
-        ? { testMode: true }
-        : {
-            testMode: false,
-            widgetId: config.msg91.widgetId,
-            widgetToken: config.msg91.widgetToken,
-          },
-    );
+  router.get("/otp-settings", async (_req, res) => {
+    const byEmail = await canEmail();
+    if (!byEmail) needOtp();
+    res.json({
+      testMode: config.isDev,
+      email: byEmail,
+      sms: hasSms(),
+      widgetId: config.isDev ? "" : config.msg91.widgetId,
+      widgetToken: config.isDev ? "" : config.msg91.widgetToken,
+    });
+  });
+
+  /* ---------- Codes by email ---------- */
+
+  // A mailbox can only send so many emails in a day, and nobody may use it to
+  // bother somebody else.
+  const sendPerIp = limiter(20, 15);
+  const sendPerPhone = limiter(6, 60, { keyGenerator: (req) => indianMobile(req.body?.phone) || "invalid" });
+  const sendPerEmail = limiter(6, 60, {
+    keyGenerator: (req) => String(req.body?.email ?? "").trim().toLowerCase(),
+    skip: (req) => !req.body?.email,
+  });
+  const sendInTotal = limiter(150, 60, { keyGenerator: () => "all", message: { message: "We’re sending a lot of codes right now. Please try again in an hour." } });
+  const needEmail = async () => {
+    if (!(await canEmail())) throw new HttpError(503, "Codes by email aren’t available right now.");
+  };
+  const mailFailed = (error: Error) => {
+    console.error("Mail:", mailProblem(error));
+    throw new HttpError(502, "The email couldn’t be sent. Check the address and try again.");
+  };
+
+  router.post("/email-code", sendPerIp, sendPerPhone, sendPerEmail, sendInTotal, async (req, res) => {
+    await needEmail();
+    const { purpose } = parse(z.object({ purpose: z.enum(["signup", "reset"]) }), req.body);
+    if (purpose === "signup") {
+      if (!site.signUp.isOpen) throw new HttpError(403, site.signUp.text || "New accounts aren’t open right now. Please try again later.");
+      const body = parse(z.object({ phone, email }), req.body);
+      return void res.json({ id: await codes.send("signup", body.phone, body.email).catch(mailFailed), isTest: codes.isTest() });
+    }
+    // Only to the address of the account. The answer is always the same, so
+    // nobody learns who has an account.
+    const body = parse(z.object({ phone }), req.body);
+    const [user] = await db.select({ email: userEmail }).from(users).where(eq(users.phone, body.phone));
+    const id = await codes.save("reset", body.phone, user?.email ?? "");
+    res.json({ id, isTest: codes.isTest() });
+  });
+
+  router.post("/verify-email", perIp, async (req, res) => {
+    await needEmail();
+    const body = parse(emailCode, req.body);
+    const proven = await codes.check(body.id, body.code, ["signup", "reset"]);
+    const [byPhone] = await db.select({ id: users.id }).from(users).where(eq(users.phone, proven.phone));
+    const [byEmail] = await db.select({ id: users.id }).from(users).where(eq(userEmail, proven.email));
+    res.json({
+      ticket: createEmailTicket(proven, config.appSecret),
+      hasAccount: Boolean(byPhone || byEmail),
+    });
+  });
+
+  /* An artist adds or changes their own email. */
+  const perAccount = limiter(8, 60, { keyGenerator: (req) => req.session.userId });
+  router.post("/email", login.require, perAccount, sendPerEmail, sendInTotal, async (req, res) => {
+    await needEmail();
+    const body = parse(z.object({ email, password: z.string("Enter your password.").max(200) }), req.body);
+    const [user] = await db.select().from(users).where(eq(users.id, req.session.userId));
+    if (!user || !(await checkPassword(body.password, user.passwordHash))) throw new HttpError(400, "The password is wrong.");
+    res.json({ id: await codes.send("change", user.phone, body.email).catch(mailFailed), isTest: codes.isTest() });
+  });
+  router.post("/email/confirm", login.require, perIp, async (req, res) => {
+    await needEmail();
+    const body = parse(emailCode, req.body);
+    const proven = await codes.check(body.id, body.code, ["change"]);
+    const { userId, studioId } = req.session;
+    const [user] = await db.select({ phone: users.phone, email: userEmail }).from(users).where(eq(users.id, userId));
+    if (user?.phone !== proven.phone) throw new HttpError(400, "Ask for a new code.");
+    try {
+      await withStudio(db, studioId, async (tx) => {
+        await tx.execute(sql`UPDATE users SET email = ${proven.email} WHERE id = ${userId}`);
+        await tx.insert(auditLog).values({ studioId, userId, action: "changed_email" });
+      });
+    } catch (error) {
+      if (errorCode(error) === "23505") throw new HttpError(409, "Another account already uses this email.");
+      throw error;
+    }
+    // The old address hears about it, in case it wasn't the artist.
+    if (!codes.isTest() && user.email && user.email !== proven.email) {
+      void sendMail(config.mail, {
+        to: user.email,
+        subject: "Your Ink Convention email was changed",
+        text: `Your account now uses another email address.\n\nWasn’t this you? Write to ${site.contact.email} right away.`,
+      }).catch((error: Error) => console.error("Mail:", mailProblem(error)));
+    }
+    res.json({ email: proven.email });
   });
 
   router.post("/verify-phone", perIp, perPhone, async (req, res) => {
@@ -127,7 +222,8 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
       z.object({ ticket: z.string(), password: newPassword, ...studioDetails }),
       req.body,
     );
-    const verified = provenPhone(body.ticket);
+    const byEmail = readEmailTicket(body.ticket, "signup", config.appSecret);
+    const verified = byEmail?.phone ?? provenPhone(body.ticket);
     const passwordHash = await hashPassword(body.password);
     const studioId = randomUUID();
     const userId = randomUUID();
@@ -137,6 +233,7 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
     try {
       await withStudio(db, studioId, async (tx) => {
         await tx.insert(users).values({ id: userId, phone: verified, passwordHash });
+        if (byEmail) await tx.execute(sql`UPDATE users SET email = ${byEmail.email}, phone_proven = false WHERE id = ${userId}`);
 
         // First free link: black-lotus, black-lotus-2, ... then a random one.
         for (let attempt = 1; ; attempt += 1) {
@@ -162,7 +259,7 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
       });
     } catch (error) {
       if (errorCode(error) === "23505") {
-        throw new HttpError(409, "This number already has an account. Please log in.");
+        throw new HttpError(409, byEmail ? "This number or email already has an account. Please log in." : "This number already has an account. Please log in.");
       }
       throw error;
     }
@@ -206,14 +303,21 @@ export function authRoutes(db: Database, config: Config, login: Sessions) {
       z.object({ ticket: z.string(), password: newPassword }),
       req.body,
     );
-    const verified = provenPhone(body.ticket);
+    const byEmail = readEmailTicket(body.ticket, "reset", config.appSecret);
+    const verified = byEmail?.phone ?? provenPhone(body.ticket);
     const passwordHash = await hashPassword(body.password);
     const [user] = await db
       .update(users)
       .set({ passwordHash })
-      .where(eq(users.phone, verified))
+      .where(and(eq(users.phone, verified), byEmail && eq(userEmail, byEmail.email)))
       .returning({ id: users.id });
     if (!user) throw new HttpError(404, "This number has no account yet.");
+
+    // An SMS proves whose number it is. If somebody else made the account with
+    // this number, their email must not open it any longer.
+    if (!byEmail && (await hasEmail(db))) {
+      await db.execute(sql`UPDATE users SET email = NULL, phone_proven = true WHERE id = ${user.id} AND NOT phone_proven`);
+    }
 
     // Whoever knew the old password is logged out everywhere.
     await db.delete(sessions).where(eq(sessions.userId, user.id));
