@@ -23,8 +23,9 @@ import {
 import { rupees } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
 
-import { callLink, instagramLink, OpenPhoto, photoStyles, toTop, whatsappLink, type HomeProps } from "../home.tsx";
+import { callLink, endless, instagramLink, OpenPhoto, photoStyles, toTop, whatsappLink, type HomeProps } from "../home.tsx";
 import { useMotion } from "../motion.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import "./Theme02.css";
 
 /* The parts marked aw-reveal rise as they come into view. */
@@ -64,6 +65,8 @@ export default function AwwadsWing(props: HomeProps) {
   ];
   const usedStyles = photoStyles(photos);
   const work = filter === "All" ? photos : photos.filter((photo) => photo.style === filter);
+  const { loop, count } = endless(work);
+  const move = useEndlessScroll(track, count);
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
   const whatsapp = whatsappLink(contactPhone);
 
@@ -76,10 +79,7 @@ export default function AwwadsWing(props: HomeProps) {
 
   // Gallery navigation
   function slide(direction: number) {
-    track.current?.scrollBy({
-      left: direction * 350,
-      behavior: "smooth",
-    });
+    move(direction * 350);
   }
 
   const scrollTo = useMotion(root, (page) => {
@@ -449,10 +449,10 @@ export default function AwwadsWing(props: HomeProps) {
 
           <div className="aw-track" ref={track}>
 
-            {work.map((photo) => (
+            {loop.map((photo, index) => (
 
               <figure
-                key={photo.id}
+                key={index} aria-hidden={(count > 0 && index >= count) || undefined}
                 className="aw-tile"
               >
 
@@ -462,7 +462,7 @@ export default function AwwadsWing(props: HomeProps) {
                   loading="lazy"
                 />
 
-                <OpenPhoto photo={photo} onPhoto={onPhoto} />
+                <OpenPhoto photo={photo} isCopy={count > 0 && index >= count} onPhoto={onPhoto} />
 
                 <figcaption>
                   {photo.title || "Tattoo Artwork"}

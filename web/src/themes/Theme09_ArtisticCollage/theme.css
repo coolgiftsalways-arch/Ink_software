@@ -1,30 +1,19 @@
-/* 09 Artistic Collage: a red sun behind the photo, taped photos. */
+/* 09 Artistic Collage: black and red with silver letters. Its home page is in Theme09.tsx and Theme09.css; this is the rest. */
+@import "@fontsource/yellowtail/400.css";
+@import "@fontsource-variable/playfair-display/index.css";
+@import "@fontsource-variable/inter/index.css";
 
 .artist[data-look="artistic-collage"] {
-  --t-font: "Manrope Variable", system-ui, sans-serif;
-  --t-weight: 700;
-  --t-caps: none;
-  --t-track: -0.03em;
-  --t-frame: 6px solid #fff;
-  --t-glow: 0 8px 24px rgba(0,0,0,.18);
-  --t-nav-bg: #ffffff;
-  --t-nav-border: 1px solid #dddddd;
+  --t-font: "Playfair Display Variable", Georgia, serif;
+  --t-weight: 600;
+  --t-caps: uppercase;
+  --t-track: 0.01em;
+  --t-frame: none;
+  --t-glow: none;
+  --t-nav-bg: var(--t-bg);
+  --t-nav-border: 1px solid rgb(255 255 255 / 0.12);
   --t-nav-caps: uppercase;
-  --t-nav-track: 0.12em;
-  --t-radius: 2px;
-  --photo-mask: var(--melt);
-  --wide: 0.62;
+  --t-nav-track: 0.06em;
+  --t-radius: 0;
 }
-
-/* The top */
-.artist[data-look="artistic-collage"] .look-cover-back { background: var(--t-bg); }
-.artist[data-look="artistic-collage"] .look-cover-back::after { content: ""; position: absolute; right: 37%; top: 7%; width: min(24%, 330px); aspect-ratio: 1; border-radius: 50%; background: var(--t-accent); }
-.artist[data-look="artistic-collage"] .look-cover-photos { width: 58%; }
-.artist[data-look="artistic-collage"] .look-cover-photo { inset: 0; mix-blend-mode: multiply; }
-.artist[data-look="artistic-collage"] .look-cover-photo img { filter: grayscale(1) contrast(1.25) brightness(1.08); }
-
-@media (max-width: 900px) {
-  .artist[data-look="artistic-collage"] .look-cover[data-photos="0"] { visibility: hidden; height: 12px; }
-  .artist[data-look="artistic-collage"] .look-cover-photos { width: 100%; }
-  .artist[data-look="artistic-collage"] .look-cover-back::after { right: 68%; top: 4%; width: 28%; }
-}
+.artist[data-look="artistic-collage"][data-page="home"] .booking { padding-top: 40px; }

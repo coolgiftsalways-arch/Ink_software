@@ -1,0 +1,435 @@
+/* Theme 08, light marble. Own styles only: no shared stylesheet is needed for the home page. */
+.artist[data-look="ink-journal"] .t8 {
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, .9), transparent 55%),
+    radial-gradient(ellipse at 85% 80%, rgba(255, 255, 255, .8), transparent 50%),
+    #f1f0ee;
+}
+
+/* Header */
+.artist[data-look="ink-journal"] .t8-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px clamp(20px, 5vw, 72px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(244, 243, 241, .92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(0, 0, 0, .06);
+}
+
+.artist[data-look="ink-journal"] .t8-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  border: 0;
+  color: #161616;
+  cursor: pointer;
+  text-align: left;
+}
+
+.artist[data-look="ink-journal"] .t8-brand img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.artist[data-look="ink-journal"] .t8-brand strong {
+  display: block;
+  font-family: "Playfair Display Variable", Georgia, serif;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.artist[data-look="ink-journal"] .t8-brand small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  color: #b00012;
+}
+
+.artist[data-look="ink-journal"] .t8-links {
+  display: flex;
+  gap: clamp(20px, 3.4vw, 48px);
+}
+
+.artist[data-look="ink-journal"] .t8-links button {
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  color: #161616;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.artist[data-look="ink-journal"] .t8-links button:first-child {
+  color: #b00012;
+  border-bottom: 2px solid #b00012;
+}
+
+.artist[data-look="ink-journal"] .t8-burger {
+  display: none;
+  background: none;
+  border: 0;
+  color: #161616;
+  cursor: pointer;
+}
+
+/* Hero */
+.artist[data-look="ink-journal"] .t8-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: 40px;
+  min-height: min(86vh, 820px);
+  padding: 0 clamp(20px, 5vw, 72px) 40px;
+}
+
+.artist[data-look="ink-journal"] .t8-eyebrow {
+  margin: 0 0 14px;
+  font-size: 13px;
+  letter-spacing: .4em;
+  text-transform: uppercase;
+  color: #333;
+}
+
+.artist[data-look="ink-journal"] .t8-title {
+  margin: 0;
+  font-family: "Playfair Display Variable", Georgia, serif;
+  font-weight: 800;
+  font-size: min(clamp(64px, 11vw, 170px) * var(--big, 1), 46vw / (var(--long, 6) * 0.8));
+  line-height: .9;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.artist[data-look="ink-journal"] .t8-script {
+  margin: -6px 0 0 clamp(40px, 8vw, 130px);
+  font-family: "Yellowtail", "Brush Script MT", cursive;
+  font-size: min(clamp(56px, 8vw, 120px) * var(--big, 1), 34vw / (var(--long, 6) * 0.5));
+  line-height: 1;
+  color: #b00012;
+}
+
+.artist[data-look="ink-journal"] .t8-lede {
+  max-width: 480px;
+  margin: 22px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: #3a3a3a;
+}
+
+.artist[data-look="ink-journal"] .t8-hero-cta {
+  margin-top: 28px;
+}
+
+.artist[data-look="ink-journal"] .t8-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 26px;
+  background: #b00012;
+  border: 0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.artist[data-look="ink-journal"] .t8-hero-art {
+  position: relative;
+  height: min(86vh, 860px);
+}
+
+.artist[data-look="ink-journal"] .t8-hero-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  mix-blend-mode: multiply;
+}
+
+/* Section headings */
+.artist[data-look="ink-journal"] .t8-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin: 0 0 36px;
+  font-family: "Playfair Display Variable", Georgia, serif;
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.artist[data-look="ink-journal"] .t8-heading::before,
+.artist[data-look="ink-journal"] .t8-heading::after {
+  content: "";
+  width: clamp(40px, 9vw, 150px);
+  height: 2px;
+  background: #b00012;
+}
+
+.artist[data-look="ink-journal"] .t8-heading.t8-left {
+  justify-content: flex-start;
+}
+
+.artist[data-look="ink-journal"] .t8-heading.t8-left::before {
+  display: none;
+}
+
+/* Work row */
+.artist[data-look="ink-journal"] .t8-work {
+  padding: 40px clamp(20px, 3vw, 40px) 40px;
+}
+
+.artist[data-look="ink-journal"] .t8-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.artist[data-look="ink-journal"] .t8-grid figure {
+  margin: 0;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #111;
+}
+
+.artist[data-look="ink-journal"] .t8-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .4s ease;
+}
+
+.artist[data-look="ink-journal"] .t8-grid figure:hover img {
+  transform: scale(1.04);
+}
+
+.artist[data-look="ink-journal"] .t8-center {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.artist[data-look="ink-journal"] .t8-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 26px;
+  background: transparent;
+  border: 1px solid #b00012;
+  color: #161616;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* About */
+.artist[data-look="ink-journal"] .t8-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+  padding: 40px clamp(20px, 5vw, 72px);
+  border-top: 1px solid rgba(0, 0, 0, .08);
+}
+
+.artist[data-look="ink-journal"] .t8-about-photo img {
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: cover;
+  display: block;
+}
+
+.artist[data-look="ink-journal"] .t8-about-copy p {
+  font-size: 17px;
+  line-height: 1.7;
+  color: #2a2a2a;
+}
+
+.artist[data-look="ink-journal"] .t8-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 36px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.artist[data-look="ink-journal"] .t8-points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #161616;
+}
+
+.artist[data-look="ink-journal"] .t8-points li svg {
+  color: #b00012;
+}
+
+/* Contact */
+.artist[data-look="ink-journal"] .t8-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 36px clamp(20px, 5vw, 72px) 60px;
+}
+
+.artist[data-look="ink-journal"] .t8-contact-title {
+  margin: 0;
+  font-family: "Playfair Display Variable", Georgia, serif;
+  font-size: clamp(36px, 4.6vw, 56px);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.artist[data-look="ink-journal"] .t8-contact-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  color: #2a2a2a;
+}
+
+.artist[data-look="ink-journal"] .t8-contact-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Phones */
+@media (max-width: 900px) {
+  .artist[data-look="ink-journal"] .t8-links {
+    position: absolute;
+    top: 72px;
+    right: 20px;
+    left: 20px;
+    z-index: 6;
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    background: #f4f3f1;
+    border: 1px solid rgba(0, 0, 0, .1);
+  }
+
+  .artist[data-look="ink-journal"] .t8-links.is-open {
+    display: flex;
+  }
+
+  .artist[data-look="ink-journal"] .t8-links button {
+    padding: 16px 20px;
+    text-align: left;
+  }
+
+  .artist[data-look="ink-journal"] .t8-burger {
+    display: block;
+  }
+
+  .artist[data-look="ink-journal"] .t8-hero,
+  .artist[data-look="ink-journal"] .t8-about {
+    grid-template-columns: 1fr;
+  }
+
+  .artist[data-look="ink-journal"] .t8-hero {
+    min-height: 0;
+    padding-top: 24px;
+  }
+
+  .artist[data-look="ink-journal"] .t8-hero-art {
+    order: -1;
+    height: 56vh;
+    min-height: 320px;
+  }
+
+  .artist[data-look="ink-journal"] .t8-script {
+    margin-left: 0;
+  }
+
+  .artist[data-look="ink-journal"] .t8-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .artist[data-look="ink-journal"] .t8-grid figure:last-child {
+    grid-column: span 2;
+  }
+}
+
+/* Let the sticky navbar work: the page wrapper must not clip its scroll. */
+.artist[data-look="ink-journal"] { overflow: visible; overflow-x: clip; }
+
+/* Theme 08 match to the marble reference: lighter serif title, red script overlapping it, solid red buttons. */
+.artist[data-look="ink-journal"] .t8-title {
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.artist[data-look="ink-journal"] .t8-script {
+  margin-left: clamp(60px, 9vw, 150px);
+  margin-top: -40px;
+}
+.artist[data-look="ink-journal"] .t8-btn {
+  background: #b00012;
+  border-radius: 0;
+}
+.artist[data-look="ink-journal"] .t8-contact .t8-btn {
+  background: #8f0f17;
+}
+
+/* ---------- After the merge ---------- */
+.artist[data-look="ink-journal"] .t8 { font-family: "Inter Variable", Arial, sans-serif; }
+.artist[data-look="ink-journal"] .t8 button { font-family: inherit; }
+.artist[data-look="ink-journal"] .t8 h1 { margin: 0; font-size: inherit; line-height: 1; text-transform: none; }
+.artist[data-look="ink-journal"] .t8-title { display: block; width: fit-content; position: relative; padding-bottom: 0.06em; overflow-wrap: break-word; }
+.artist[data-look="ink-journal"] .t8-script { display: block; position: relative; z-index: 1; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.artist[data-look="ink-journal"] .t8-hero-copy { position: relative; z-index: 2; min-width: 0; }
+.artist[data-look="ink-journal"] .t8-grid figure { position: relative; }
+.artist[data-look="ink-journal"] .t8-links button { min-height: 44px; }
+.artist[data-look="ink-journal"] .t8-brand { min-width: 0; padding: 0; }
+.artist[data-look="ink-journal"] .t8-brand strong { overflow-wrap: anywhere; line-height: 1.1; }
+.artist[data-look="ink-journal"] .t8 :is(.t8-brand small, .t8-eyebrow) { font-size: 13px; letter-spacing: 0.24em; }
+.artist[data-look="ink-journal"] .t8 :is(.t8-btn, .t8-outline) { min-height: 48px; }
+.artist[data-look="ink-journal"] .t8-contact-list a { display: inline-block; padding: 8px 0; color: inherit; overflow-wrap: anywhere; }
+/* The edges of the photo run out into the page, so that any photo fits */
+.artist[data-look="ink-journal"] .t8-hero-art img { object-fit: cover; object-position: center top; -webkit-mask: var(--melt); mask: var(--melt); -webkit-mask-composite: source-in; mask-composite: intersect; }
+@media (max-width: 900px) {
+  .artist[data-look="ink-journal"] .t8-burger { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -10px; padding: 0; }
+  .artist[data-look="ink-journal"] .t8-title { font-size: min(24vw * var(--big, 1), (100vw - 44px) / (var(--long, 6) * 0.8)); }
+  .artist[data-look="ink-journal"] .t8-script { margin: -0.18em 0 0; font-size: min(20vw * var(--big, 1), (100vw - 44px) / (var(--long, 6) * 0.5)); }
+  .artist[data-look="ink-journal"] .t8-grid figure:last-child:nth-child(even) { grid-column: auto; }
+  .artist[data-look="ink-journal"] .t8-grid figure:last-child:nth-child(odd) { aspect-ratio: 3 / 2; }
+  .artist[data-look="ink-journal"] .t8-contact { display: grid; }
+  .artist[data-look="ink-journal"] .t8-contact-list { display: grid; gap: 4px; }
+  .artist[data-look="ink-journal"] .t8-contact .t8-btn { justify-content: center; }
+}

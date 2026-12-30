@@ -5,8 +5,9 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Award, Camera, Clock, Diamond, Ind
 
 import { rupees } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
-import { callLink, instagramLink, OpenPhoto, toTop, whatsappLink, type HomeProps } from "../home.tsx";
+import { callLink, endless, instagramLink, OpenPhoto, toTop, whatsappLink, type HomeProps } from "../home.tsx";
 import { useMotion } from "../motion.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import "./Theme06.css";
 
 /* 06 Monochrome, by Ahmad: a dark studio with an amber accent. A round hero portrait, a skewed
@@ -25,6 +26,8 @@ export default function Monochrome(props: HomeProps) {
     { id: "contact", label: "Contact" },
   ];
   const work = photos.slice(0, 10);
+  const { loop, count } = endless(work);
+  const move = useEndlessScroll(track, count);
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
   const studioPhoto = contactImageId ?? photos[2]?.id ?? photos[0]?.id ?? null;
   const shownAwards = awards.filter((award) => award.title.trim() !== "");
@@ -40,7 +43,7 @@ export default function Monochrome(props: HomeProps) {
   }
 
   function slide(direction: number) {
-    track.current?.scrollBy({ left: direction * 320, behavior: "smooth" });
+    move(direction * 320);
   }
 
   const scrollTo = useMotion(root, (page) => {
@@ -187,9 +190,9 @@ export default function Monochrome(props: HomeProps) {
           </div>
           <div className="aw6-track-wrap">
             <div className="aw6-track" ref={track}>
-              {work.map((photo) => (
-                <figure key={photo.id} className="aw6-tile">
-                  <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo artwork"} loading="lazy" /><OpenPhoto photo={photo} onPhoto={onPhoto} />
+              {loop.map((photo, index) => (
+                <figure key={index} aria-hidden={(count > 0 && index >= count) || undefined} className="aw6-tile">
+                  <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo artwork"} loading="lazy" /><OpenPhoto photo={photo} isCopy={count > 0 && index >= count} onPhoto={onPhoto} />
                 </figure>
               ))}
             </div>

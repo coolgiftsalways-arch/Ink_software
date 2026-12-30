@@ -5,8 +5,9 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Award, Camera, Clock, IndianRupee,
 
 import { rupees } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
-import { callLink, instagramLink, OpenPhoto, toTop, whatsappLink, type HomeProps } from "../home.tsx";
+import { callLink, endless, instagramLink, OpenPhoto, toTop, whatsappLink, type HomeProps } from "../home.tsx";
 import { useMotion } from "../motion.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import "./Theme05.css";
 
 /* 05 Modern Studio, by Ahmad. Deep teal-black, ivory type and a bright teal accent.
@@ -25,6 +26,8 @@ export default function ModernStudio(props: HomeProps) {
     { id: "contact", label: "Contact" },
   ];
   const work = photos.slice(0, 10);
+  const { loop, count } = endless(work);
+  const move = useEndlessScroll(track, count);
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
   const aboutPhoto = aboutPhotoId ?? photos[1]?.id ?? photos[0]?.id ?? null;
   const studioPhoto = contactImageId ?? photos[2]?.id ?? photos[0]?.id ?? null;
@@ -42,7 +45,7 @@ export default function ModernStudio(props: HomeProps) {
   }
 
   function slide(direction: number) {
-    track.current?.scrollBy({ left: direction * 320, behavior: "smooth" });
+    move(direction * 320);
   }
 
   const scrollTo = useMotion(root, (page) => {
@@ -188,9 +191,9 @@ export default function ModernStudio(props: HomeProps) {
           </div>
           <div className="aw5-track-wrap">
             <div className="aw5-track" ref={track}>
-              {work.map((photo) => (
-                <figure key={photo.id} className="aw5-tile">
-                  <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo artwork"} loading="lazy" /><OpenPhoto photo={photo} onPhoto={onPhoto} />
+              {loop.map((photo, index) => (
+                <figure key={index} aria-hidden={(count > 0 && index >= count) || undefined} className="aw5-tile">
+                  <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo artwork"} loading="lazy" /><OpenPhoto photo={photo} isCopy={count > 0 && index >= count} onPhoto={onPhoto} />
                 </figure>
               ))}
             </div>

@@ -7,8 +7,9 @@ import {
 } from "lucide-react";
 import { rupees } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
-import { callLink, instagramLink, OpenPhoto, photoStyles, startOf, toTop, whatsappLink, type HomeProps } from "../home.tsx";
+import { callLink, endless, instagramLink, OpenPhoto, photoStyles, startOf, toTop, whatsappLink, type HomeProps } from "../home.tsx";
 import { useMotion } from "../motion.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import "./Theme03.css";
 
 /* 03 Minimal Editorial, by Ahmad. Dark green, ivory and teal, one long page. Only the
@@ -39,6 +40,8 @@ export default function MinimalEditorial(props: HomeProps) {
     ? photos
     : photos.filter((photo) => photo.style === filter);
   const work = matching.slice(0, 12);
+  const { loop, count } = endless(work, 8);
+  const move = useEndlessScroll(track, count);
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
   const aboutPhoto = aboutPhotoId ?? photos[1]?.id ?? photos[0]?.id ?? null;
   const shownAwards = awards.filter((award) => award.title.trim());
@@ -55,7 +58,7 @@ export default function MinimalEditorial(props: HomeProps) {
   }
 
   function slide(direction: number) {
-    track.current?.scrollBy({ left: direction * 360, behavior: "smooth" });
+    move(direction * 360);
   }
 
   const scrollTo = useMotion(root, (page) => {
@@ -332,10 +335,10 @@ export default function MinimalEditorial(props: HomeProps) {
 
             <div className="aw3-track-wrap">
               <div className="aw3-track" ref={track}>
-                {work.map((photo) => (
-                  <figure key={photo.id} className="aw3-tile">
+                {loop.map((photo, index) => (
+                  <figure key={index} aria-hidden={(count > 0 && index >= count) || undefined} className="aw3-tile">
                     <img src={photoUrl(slug, photo.id, "large")} alt={photo.title || `${photo.style || "Tattoo"} artwork`} loading="lazy" />
-                    <OpenPhoto photo={photo} onPhoto={onPhoto} />
+                    <OpenPhoto photo={photo} isCopy={count > 0 && index >= count} onPhoto={onPhoto} />
                     <figcaption><span>{photo.style || "Tattoo artwork"}</span><ArrowUpRight size={17} /></figcaption>
                   </figure>
                 ))}

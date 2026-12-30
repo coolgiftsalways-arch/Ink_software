@@ -5,8 +5,9 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Award, Camera, Clock, Diamond, Mai
 
 import { rupees } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
-import { callLink, instagramLink, OpenPhoto, photoStyles, startOf, toTop, whatsappLink, type HomeProps } from "../home.tsx";
+import { callLink, endless, instagramLink, OpenPhoto, photoStyles, startOf, toTop, whatsappLink, type HomeProps } from "../home.tsx";
 import { useMotion } from "../motion.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import "./Theme04.css";
 
 /* 04 Neo Brutalist, by Ahmad. Black, ivory and red: a red-accented hero, a full-bleed
@@ -27,6 +28,8 @@ export default function NeoBrutalist(props: HomeProps) {
   ];
   const usedStyles = photoStyles(photos);
   const work = (filter === "All" ? photos : photos.filter((photo) => photo.style === filter)).slice(0, 10);
+  const { loop, count } = endless(work);
+  const move = useEndlessScroll(track, count);
   const heroPhoto = heroImageId ?? photos[0]?.id ?? null;
   const aboutPhoto = aboutPhotoId ?? photos[1]?.id ?? photos[0]?.id ?? null;
   const shownAwards = awards.filter((award) => award.title.trim() !== "");
@@ -48,7 +51,7 @@ export default function NeoBrutalist(props: HomeProps) {
   }
 
   function slide(direction: number) {
-    track.current?.scrollBy({ left: direction * 360, behavior: "smooth" });
+    move(direction * 360);
   }
 
   const scrollTo = useMotion(root, (page) => {
@@ -204,9 +207,9 @@ export default function NeoBrutalist(props: HomeProps) {
             </div>
           </div>
           <div className="aw4-track" ref={track}>
-            {work.map((photo) => (
-              <figure key={photo.id} className="aw4-tile">
-                <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo artwork"} loading="lazy" /><OpenPhoto photo={photo} onPhoto={onPhoto} />
+            {loop.map((photo, index) => (
+              <figure key={index} aria-hidden={(count > 0 && index >= count) || undefined} className="aw4-tile">
+                <img src={photoUrl(slug, photo.id)} alt={photo.title || "Tattoo artwork"} loading="lazy" /><OpenPhoto photo={photo} isCopy={count > 0 && index >= count} onPhoto={onPhoto} />
               </figure>
             ))}
           </div>

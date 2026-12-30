@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Brush, Camera, ChevronDown, Clock, Infinity as InfinityIcon, Mail, Menu, MapPin, Phone, Play, Trophy, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Brush, Camera, Clock, Infinity as InfinityIcon, Mail, Menu, MapPin, Phone, Trophy, X } from "lucide-react";
 
 import "./Theme01.css";
 import type { Photo } from "../../api.ts";
 import { photoUrl } from "../../photo.ts";
+import { useEndlessScroll } from "../../useEndlessScroll.ts";
 import { isTouch, smoothWheel } from "../motion.ts";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -41,7 +42,7 @@ interface Props {
    Menu links scroll smoothly within the page; GSAP drives the intro, the
    scroll parallax and the reveals. */
 export default function DarkLuxury(props: Props) {
-  const { slug, name, city, bio, photos, reviews, years, heroTitle, heroText, heroImageId, logoId, aboutPhotoId, styles, awards, contactPhone, contactEmail, address, instagram, hours, onBook, onPhoto, onPage } = props;
+  const { slug, name, city, bio, photos, reviews, years, heroTitle, heroText, heroImageId, logoId, aboutPhotoId, awards, contactPhone, contactEmail, address, instagram, hours, onBook, onPhoto, onPage } = props;
   const root = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLUListElement>(null);
   const wheel = useRef<ReturnType<typeof smoothWheel>>(undefined);
@@ -96,17 +97,14 @@ export default function DarkLuxury(props: Props) {
       const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
       intro
         .from(".dl-coords", { y: 20, opacity: 0, duration: 0.8 })
-        .from(".dl-h1 .dl-line", { yPercent: 110, opacity: 0, duration: 1.1, stagger: 0.14 }, "-=0.4")
-        .from(".dl-tags, .dl-desc, .dl-actions", { y: 30, opacity: 0, duration: 0.9, stagger: 0.12 }, "-=0.6")
+        .from(".dl-hero-quote, .dl-hero-feature, .dl-hero-booking-card", { y: 30, opacity: 0, duration: 0.9, stagger: 0.12 }, "-=0.4")
         .fromTo(".dl-hero-img", { scale: 1.12, opacity: 0, ...(!isTouch() && { filter: "blur(12px)" }) }, { scale: 1, opacity: 1, ...(!isTouch() && { filter: "blur(0px)" }), duration: 2 }, 0) // Blur is slow on phones
-        .from(".dl-halo", { scale: 0.6, rotate: -90, opacity: 0, duration: 1.8 }, 0.2)
-        .from(".dl-index button, .dl-scroll", { opacity: 0, x: 20, stagger: 0.08, duration: 0.6 }, 0.8);
+        .from(".dl-index button", { opacity: 0, x: 20, stagger: 0.08, duration: 0.6 }, 0.8);
 
-      /* Scroll: the picture drifts, the halo turns and the copy fades as you leave the hero. */
-      const heroScroll = { trigger: ".dl-hero", start: "top top", end: "bottom top", scrub: true };
-      gsap.to(".dl-hero-img", { yPercent: 8, ease: "none", scrollTrigger: heroScroll });
-      gsap.to(".dl-halo", { rotate: 70, ease: "none", scrollTrigger: heroScroll });
-      gsap.to(".dl-hero-copy", { yPercent: -12, opacity: 0.35, ease: "none", scrollTrigger: heroScroll });
+      /* Scroll: beside the words, the picture drifts as you leave the top. */
+      if (matchMedia("(min-width: 601px)").matches) {
+        gsap.to(".dl-hero-img", { yPercent: 8, ease: "none", scrollTrigger: { trigger: ".dl-hero", start: "top top", end: "bottom top", scrub: true } });
+      }
 
       /* Reveals for each section, once. */
       gsap.utils.toArray<HTMLElement>(".dl-block").forEach((block) => {
@@ -169,13 +167,6 @@ export default function DarkLuxury(props: Props) {
         scrollTrigger: { trigger: ".dl-award-row", start: "top 85%", once: true },
       });
 
-      /* Contact: the picture drifts while you scroll. */
-      gsap.to(".dl-contact-img", {
-        yPercent: 8,
-        ease: "none",
-        scrollTrigger: { trigger: ".dl-contact", start: "top bottom", end: "bottom top", scrub: true },
-      });
-
       /* Menu: the bar darkens once you leave the top of the page. */
       ScrollTrigger.create({
         start: 40,
@@ -193,62 +184,8 @@ export default function DarkLuxury(props: Props) {
     };
   }, []);
 
-  /* The work strip moves on its own, only while it is on the screen. It waits
-     while a finger or the mouse is on it, and until a swipe has come to rest. */
-  useEffect(() => {
-    const list = row.current;
-    if (!list || work.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    let isHeld = false;
-    let isVisible = false;
-    let frame = 0;
-    let last = 0;
-    let half = 0;
-    let moved = 0; // Safari rounds scrollLeft, so the exact place is kept here
-    let waiting: ReturnType<typeof setTimeout>;
-    const step = (now: number) => {
-      moved += Math.min(now - last, 50) * 0.06; // The same speed on every screen
-      last = now;
-      if (moved >= half) moved -= half;
-      list.scrollLeft = moved;
-      frame = requestAnimationFrame(step);
-    };
-    const update = () => {
-      cancelAnimationFrame(frame);
-      if (isHeld || !isVisible) return;
-      half = list.scrollWidth / 2;
-      moved = list.scrollLeft;
-      last = performance.now();
-      frame = requestAnimationFrame(step);
-    };
-    const pause = () => {
-      clearTimeout(waiting);
-      isHeld = true;
-      update();
-    };
-    const resume = () => {
-      clearTimeout(waiting);
-      waiting = setTimeout(() => {
-        isHeld = false;
-        update();
-      }, 1800);
-    };
-    const observer = new IntersectionObserver(([entry]) => {
-      isVisible = entry!.isIntersecting;
-      update();
-    });
-    observer.observe(list);
-    const stop = ["touchstart", "pointerenter", "focusin"];
-    const go = ["touchend", "touchcancel", "pointerleave", "focusout"];
-    for (const name of stop) list.addEventListener(name, pause, { passive: true });
-    for (const name of go) list.addEventListener(name, resume);
-    return () => {
-      clearTimeout(waiting);
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      for (const name of stop) list.removeEventListener(name, pause);
-      for (const name of go) list.removeEventListener(name, resume);
-    };
-  }, [work.length]);
+  /* The work strip moves on its own and never stops. */
+  const move = useEndlessScroll(row, work.length);
 
   /* The side index and the top menu show the section in view in red. */
   useEffect(() => {
@@ -267,7 +204,7 @@ export default function DarkLuxury(props: Props) {
   }, [work.length, shownAwards.length]);
 
   function slide(direction: number) {
-    row.current?.scrollBy({ left: direction * 280, behavior: "smooth" });
+    move(direction * 280);
   }
 
   return (
@@ -292,30 +229,49 @@ export default function DarkLuxury(props: Props) {
         </button>
       </header>
 
-      <section className="dl-hero" id="sec-home">
-        <div className="dl-hero-copy">
-          {city && <p className="dl-coords">{city}</p>}
-          <h1 className="dl-h1">
-            <span className="dl-line">{heroTitle.trim() || "Tattoos that speak"}</span>
-            <span className="dl-line dl-line-2">{heroTitle.trim() ? name : "Your story"}</span>
-          </h1>
-          {styles.length > 0 && <p className="dl-tags">{styles.join(" / ")}</p>}
-          {heroText.trim() && <p className="dl-desc">{heroText}</p>}
-          <div className="dl-actions">
-            <button type="button" className="dl-btn" onClick={onBook}>
-              Book a session <ArrowUpRight size={16} aria-hidden="true" />
-            </button>
-            {work.length > 0 && (
-              <button type="button" className="dl-watch" onClick={() => go("work")}>
-                <span><Play size={14} aria-hidden="true" /></span> See my work
-              </button>
-            )}
+      <section className="dl-hero dl-hero-editorial" id="sec-home">
+        <h1 className="sr">{heroTitle.trim() || name}</h1>
+        <div className="dl-hero-meta dl-coords">
+          <span>{city || "Tattoo atelier"}</span>
+          <span className="dl-meta-dot" />
+          <span>Custom ink</span>
+        </div>
+
+        <div className="dl-hero-quote">
+          <span className="dl-quote-mark" aria-hidden="true">“</span>
+          <p>{heroText.trim() || heroTitle.trim() || "Every tattoo tells a story. Make yours unforgettable."}</p>
+          <small>{name}</small>
+        </div>
+
+        {years > 0 && (
+          <div className="dl-hero-number" aria-hidden="true">
+            <span>{String(years).padStart(2, "0")}</span>
+          </div>
+        )}
+
+        <div className="dl-hero-art dl-hero-art-editorial">
+          <img className="dl-hero-img" src={heroImageId ? photoUrl(slug, heroImageId, "large") : "/looks/art/statue.webp"} alt={heroImageId ? name : ""} fetchPriority="high" />
+        </div>
+
+        <div className="dl-hero-bottom">
+          {work[0] && (
+            <div className="dl-hero-feature">
+              <img src={photoUrl(slug, work[0].id)} alt={work[0].title || "Tattoo"} />
+              <div>
+                <span className="dl-feature-kicker">Selected work</span>
+                <strong>Explore the portfolio</strong>
+                <button type="button" onClick={() => go("work")}>View my work <ArrowUpRight size={14} aria-hidden="true" /></button>
+              </div>
+            </div>
+          )}
+          <div className="dl-hero-booking-card">
+            <span className="dl-booking-pill">Booking open</span>
+            <strong>Make your next idea real.</strong>
+            <span>{[city, hours].filter(Boolean).join(" · ") || "Custom tattoo sessions"}</span>
+            <button type="button" onClick={onBook}>Book a session <ArrowUpRight size={15} aria-hidden="true" /></button>
           </div>
         </div>
-        <div className="dl-hero-art">
-          <div className="dl-halo" aria-hidden="true" />
-          <img className="dl-hero-img" src={heroImageId ? photoUrl(slug, heroImageId, "large") : "/looks/art/statue.webp"} alt="" />
-        </div>
+
         <nav className="dl-index" aria-label="Sections">
           {sections.map((item) => (
             <button key={item.id} type="button" className={active === item.id ? "is-active" : ""} onClick={() => go(item.id)} aria-label={item.label}>
@@ -323,7 +279,6 @@ export default function DarkLuxury(props: Props) {
             </button>
           ))}
         </nav>
-        <p className="dl-scroll"><ChevronDown size={16} aria-hidden="true" /> Scroll<br />to explore</p>
       </section>
 
       {work.length > 0 && (

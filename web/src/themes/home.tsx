@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import type { Photo } from "../api.ts";
 import { clientPhone } from "../../../server/phone.ts";
 
@@ -54,9 +56,22 @@ export const callLink = (phone: string) => `tel:${phone.replace(/[^+0-9]/g, "")}
 /* The styles that have a photo, for the buttons above the work. */
 export const photoStyles = (photos: Photo[]) => [...new Set(photos.map((photo) => photo.style).filter(Boolean))];
 
-/* Covers a photo of the work. A tap opens it. */
-export function OpenPhoto({ photo, onPhoto }: { photo: Photo; onPhoto: (photo: Photo) => void }) {
-  return <button type="button" className="home-open" aria-label={`Open ${photo.title || "this tattoo"}`} onClick={() => onPhoto(photo)} />;
+/* For a big title: --long is its longest word in letters, and a long title gets smaller. */
+export function fitting(title: string) {
+  const long = Math.max(4, ...title.split(/\s+/).map((word) => word.length));
+  return { "--long": long, "--big": title.length > 32 ? 0.5 : title.length > 18 ? 0.7 : 1 } as CSSProperties;
+}
+
+/* The photos of a strip that moves by itself hold every photo twice. Only with
+   enough of them, or the same photo would show twice side by side. */
+export function endless(work: Photo[], enough = 5) {
+  const isEndless = work.length >= enough;
+  return { loop: isEndless ? [...work, ...work] : work, count: isEndless ? work.length : 0 };
+}
+
+/* Covers a photo of the work. A tap opens it. The second one of a strip is left out for the keyboard. */
+export function OpenPhoto({ photo, isCopy, onPhoto }: { photo: Photo; isCopy?: boolean; onPhoto: (photo: Photo) => void }) {
+  return <button type="button" className="home-open" tabIndex={isCopy ? -1 : undefined} aria-label={`Open ${photo.title || "this tattoo"}`} onClick={() => onPhoto(photo)} />;
 }
 
 export function toTop() {

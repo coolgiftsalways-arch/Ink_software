@@ -483,6 +483,8 @@
   object-fit: cover;
   object-position: center top;
   filter: saturate(.92) contrast(1.04);
+  -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 74%, transparent 100%);
 }
 
 .artist .aw3-hero-side-note {
@@ -495,6 +497,8 @@
   font-weight: 600;
   letter-spacing: .34em;
   line-height: 2.5;
+  opacity: .55;
+  pointer-events: none;
 }
 
 .artist .aw3-dots {
@@ -1488,3 +1492,450 @@
     min-height: 55px;
   }
 }
+
+/* =========================================
+   THEME 03 — MOBILE RESPONSIVE IMPROVEMENT
+   ========================================= */
+
+@media (max-width: 600px) {
+
+  .artist .aw3 {
+    width: 100%;
+    overflow: clip;
+  }
+
+  /* NAVIGATION */
+  .artist .aw3-nav {
+    min-height: 64px;
+    padding: 10px 18px;
+    gap: 10px;
+  }
+
+  .artist .aw3-brand img {
+    max-width: 125px;
+    height: 34px;
+  }
+
+  .artist .aw3-menu {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+  }
+
+  /* HERO */
+  .artist .aw3-hero {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+    padding: 75px 20px 55px;
+    gap: 0;
+  }
+
+  .artist .aw3-hero-art {
+    order: 1;
+    width: 100%;
+    height: 105vw;
+    min-height: 330px;
+    max-height: 430px;
+    margin: 0 0 25px;
+  }
+
+  .artist .aw3-ring {
+    width: 82%;
+    left: 5%;
+    top: 5%;
+  }
+
+  .artist .aw3-hero-img {
+    width: 90%;
+    height: 100%;
+    right: 5%;
+    top: 0;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+
+  .artist .aw3-hero-copy {
+    order: 2;
+    width: 100%;
+    max-width: none;
+  }
+
+  .artist .aw3-eyebrow {
+    font-size: 9px;
+    letter-spacing: .15em;
+    margin-bottom: 15px;
+  }
+
+  .artist .aw3-l1 {
+    font-size: clamp(65px, 19vw, 100px);
+  }
+
+  .artist .aw3-l2 {
+    font-size: clamp(48px, 14vw, 75px);
+  }
+
+  .artist .aw3-lead {
+    max-width: 100%;
+    font-size: 20px;
+    line-height: 1.4;
+    margin-top: 16px;
+  }
+
+  .artist .aw3-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 25px;
+  }
+
+  .artist .aw3-btn {
+    width: 100%;
+    min-height: 54px;
+    font-size: 11px;
+  }
+
+  .artist .aw3-hero-side-note {
+    font-size: 8px;
+    right: 0;
+  }
+
+  /* MY WORK */
+  .artist .aw3-work {
+    padding: 65px 20px 55px;
+  }
+
+  .artist .aw3-work-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 25px;
+  }
+
+  .artist .aw3-work-title h2 {
+    font-size: clamp(48px, 14vw, 65px);
+  }
+
+  .artist .aw3-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    gap: 8px;
+    padding-bottom: 12px;
+    scrollbar-width: none;
+  }
+
+  .artist .aw3-tabs button {
+    flex: 0 0 auto;
+    padding: 9px 13px;
+    font-size: 9px;
+  }
+
+  .artist .aw3-arrows {
+    display: none;
+  }
+
+  /* Large swipeable portfolio cards */
+  .artist .aw3-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 82%;
+    gap: 13px;
+    width: 100%;
+    overflow-x: auto;
+    padding: 5px 0 15px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .artist .aw3-tile {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border-radius: 10px;
+    scroll-snap-align: center;
+  }
+
+  .artist .aw3-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .artist .aw3-tile figcaption {
+    opacity: 1;
+    transform: none;
+  }
+
+  .artist .aw3-gallery-note {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ABOUT */
+  .artist .aw3-about {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+    padding: 65px 20px;
+  }
+
+  .artist .aw3-about-art {
+    width: 100%;
+    height: 85vw;
+    min-height: 280px;
+    max-height: 400px;
+  }
+
+  .artist .aw3-about-art img {
+    width: 88%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .artist .aw3-disc {
+    width: 70%;
+  }
+
+  .artist .aw3-about-copy {
+    width: 100%;
+  }
+
+  .artist .aw3-about-copy h2 {
+    font-size: clamp(48px, 14vw, 70px);
+    line-height: .98;
+  }
+
+  .artist .aw3-about-columns {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    margin-top: 20px;
+  }
+
+  .artist .aw3-bio {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .artist .aw3-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 25px;
+  }
+
+  .artist .aw3-stat strong {
+    font-size: 29px;
+  }
+
+  .artist .aw3-stat small {
+    font-size: 8px;
+    letter-spacing: .08em;
+  }
+
+  .artist .aw3-features {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 22px 0 0;
+    border: 0;
+    border-top: 1px solid rgba(16, 32, 29, .2);
+  }
+
+  /* AWARDS */
+  .artist .aw3-awards {
+    gap: 12px;
+  }
+
+  .artist .aw3-awards li {
+    font-size: 11px;
+    gap: 12px;
+  }
+
+  /* CONTACT */
+  .artist .aw3-contact {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 30px;
+    padding: 65px 20px 25px;
+  }
+
+  .artist .aw3-contact-heading h2 {
+    font-size: clamp(52px, 15vw, 72px);
+  }
+
+  .artist .aw3-contact-intro {
+    max-width: 100%;
+    font-size: 13px;
+  }
+
+  .artist .aw3-contact-stamp {
+    margin-top: 20px;
+  }
+
+  /* CONTACT FORM */
+  .artist .aw3-form {
+    width: 100%;
+    gap: 15px;
+  }
+
+  .artist .aw3-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .artist .aw3-field {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .artist .aw3-field input,
+  .artist .aw3-field textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 13px;
+    font-size: 14px;
+  }
+
+  .artist .aw3-field textarea {
+    min-height: 115px;
+  }
+
+  .artist .aw3-send {
+    width: 100%;
+    min-height: 54px;
+  }
+
+  /* CONTACT DETAILS */
+  .artist .aw3-details {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 17px;
+    padding: 22px 0 0;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid rgba(243, 239, 232, .2);
+  }
+
+  .artist .aw3-details li {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  /* FOOTER */
+  .artist .aw3-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    margin-top: 25px;
+    padding-top: 20px;
+    font-size: 9px;
+    line-height: 1.7;
+  }
+
+  .artist .aw3-cursor {
+    display: none;
+  }
+}
+
+/* EXTRA SMALL PHONES */
+@media (max-width: 380px) {
+
+  .artist .aw3-hero {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .artist .aw3-work,
+  .artist .aw3-about,
+  .artist .aw3-contact {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .artist .aw3-track {
+    grid-auto-columns: 88%;
+  }
+
+  .artist .aw3-about-copy h2 {
+    font-size: 48px;
+  }
+
+  .artist .aw3-contact-heading h2 {
+    font-size: 52px;
+  }
+}
+
+/* TABLET */
+@media (min-width: 601px) and (max-width: 900px) {
+
+  .artist .aw3-hero {
+    padding: 110px 6vw 60px;
+  }
+
+  .artist .aw3-hero-art {
+    min-height: 380px;
+  }
+
+  .artist .aw3-work {
+    padding: 75px 5vw;
+  }
+
+  .artist .aw3-track {
+    grid-auto-columns: 38vw;
+  }
+
+  .artist .aw3-about {
+    padding: 80px 6vw;
+  }
+
+  .artist .aw3-contact {
+    padding: 80px 6vw 30px;
+  }
+}
+/* Remove decorative turquoise shape behind hero image */
+.artist .aw3-stroke,
+.artist .aw3-ring-inner {
+  display: none !important;
+}
+
+/* Own phone and page rules for this theme only (no shared CSS needed). */
+.artist[data-look="minimal-editorial"] { overflow: visible; overflow-x: clip; }
+
+@media (max-width: 600px) {
+  .artist[data-look="minimal-editorial"] .aw3-hero-img {
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    width: 100% !important; height: 100% !important; max-width: 100% !important;
+    margin: 0 auto !important; translate: 0 0 !important; transform: none !important; scale: 1 !important;
+    object-fit: contain !important; object-position: center center !important;
+  }
+  .artist[data-look="minimal-editorial"] .aw3-ring {
+    left: 0 !important; right: 0 !important; margin: 0 auto !important; translate: 0 0 !important;
+  }
+}
+
+
+/* Laptop and tablet: the hero picture sits a little higher and further left. Phones are unchanged. */
+@media (min-width: 601px) {
+  .artist[data-look="minimal-editorial"] .aw3-hero-img {
+    top: -40px !important;
+    right: 2% !important;
+    width: 96% !important;
+    height: 110% !important;
+  }
+}
+
+/* The thin circle behind the hero picture is removed on all screens. */
+.artist[data-look="minimal-editorial"] .aw3-ring {
+  display: none !important;
+}
+

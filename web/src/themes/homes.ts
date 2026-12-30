@@ -38,9 +38,18 @@ const LOOKS: Record<ThemeId, { styles: () => Promise<unknown>; home?: () => Prom
     styles: () => import("./Theme06_Monochrome/theme.css"),
     home: () => import("./Theme06_Monochrome/Theme06.tsx").then((file) => ({ Home: file.default, End: file.MonochromeEnd })),
   },
-  "vintage-craft": { styles: () => import("./Theme07_VintageCraft/theme.css") },
-  "ink-journal": { styles: () => import("./Theme08_InkJournal/theme.css") },
-  "artistic-collage": { styles: () => import("./Theme09_ArtisticCollage/theme.css") },
+  "vintage-craft": {
+    styles: () => import("./Theme07_VintageCraft/theme.css"),
+    home: () => import("./Theme07_VintageCraft/Theme07.tsx").then((file) => ({ Home: file.default, End: file.VintageCraftEnd })),
+  },
+  "ink-journal": {
+    styles: () => import("./Theme08_InkJournal/theme.css"),
+    home: () => import("./Theme08_InkJournal/Theme08.tsx").then((file) => ({ Home: file.default })),
+  },
+  "artistic-collage": {
+    styles: () => import("./Theme09_ArtisticCollage/theme.css"),
+    home: () => import("./Theme09_ArtisticCollage/Theme09.tsx").then((file) => ({ Home: file.default })),
+  },
   "cinematic-photo": { styles: () => import("./Theme10_CinematicPhoto/theme.css") },
   "minimal-dark": { styles: () => import("./Theme11_MinimalDark/theme.css") },
   "clean-white": { styles: () => import("./Theme12_CleanWhite/theme.css") },

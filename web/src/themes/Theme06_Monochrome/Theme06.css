@@ -362,3 +362,16 @@
   .artist .aw6 .aw6-about-art:not(:has(img)) { display: none; }
   .artist .aw6 .aw6-hero-art:not(:has(img)) { height: 200px; min-height: 0; }
 }
+
+/* Own phone and page rules for this theme only (no shared CSS needed). */
+.artist[data-look="monochrome"] { overflow: visible; overflow-x: clip; }
+
+@media (max-width: 600px) {
+  .artist[data-look="monochrome"] .aw6-hero-img {
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    width: 100% !important; height: 100% !important; max-width: 100% !important;
+    margin: 0 auto !important; translate: 0 0 !important; transform: none !important; scale: 1 !important;
+    object-fit: contain !important; object-position: center center !important;
+  }
+}
+

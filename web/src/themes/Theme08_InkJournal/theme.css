@@ -1,34 +1,19 @@
-/* 08 Ink Journal: black paper and handwriting. */
+/* 08 Ink Journal: light marble with red ink. Its home page is in Theme08.tsx and Theme08.css; this is the rest. */
 @import "@fontsource/yellowtail/400.css";
+@import "@fontsource-variable/playfair-display/index.css";
+@import "@fontsource-variable/inter/index.css";
 
 .artist[data-look="ink-journal"] {
-  --t-font: Georgia, "Times New Roman", serif;
-  --t-weight: 400;
-  --t-caps: none;
-  --t-track: -0.02em;
+  --t-font: "Playfair Display Variable", Georgia, serif;
+  --t-weight: 600;
+  --t-caps: uppercase;
+  --t-track: 0.01em;
   --t-frame: none;
   --t-glow: none;
   --t-nav-bg: var(--t-bg);
-  --t-nav-border: 1px solid rgb(255 255 255 / 0.12);
-  --t-nav-caps: none;
-  --t-nav-track: 0.01em;
+  --t-nav-border: 1px solid rgb(0 0 0 / 0.1);
+  --t-nav-caps: uppercase;
+  --t-nav-track: 0.06em;
   --t-radius: 0;
-  --photo-mask: var(--melt);
-  --wide: 0.46;
 }
-.artist[data-look="ink-journal"] .web { background: repeating-linear-gradient(transparent 0 39px, rgb(60 80 140 / 0.1) 39px 40px); }
-
-/* The top */
-@media (min-width: 901px) {
-  .artist[data-look="ink-journal"][data-page] .hero[data-layout="cover"] .hero-name { font-size: min(clamp(60px, 7.6vw, 120px), var(--fit)); }
-}
-.artist[data-look="ink-journal"] .look-cover-back { background: radial-gradient(ellipse 50% 70% at 72% 45%, #3a2a1f, transparent); }
-.artist[data-look="ink-journal"] .look-cover-photos { width: 58%; }
-.artist[data-look="ink-journal"] .look-cover-photo { inset: 0; }
-.artist[data-look="ink-journal"] .look-cover-photo img { filter: sepia(0.35) contrast(1.15) brightness(0.72); }
-.artist[data-look="ink-journal"][data-page] .hero[data-layout="cover"] .hero-name { font-family: "Yellowtail", cursive; font-weight: 400; letter-spacing: 0; line-height: 1.1; rotate: -4deg; }
-
-@media (max-width: 900px) {
-  .artist[data-look="ink-journal"] .look-cover[data-photos="0"] { height: 12px; }
-  .artist[data-look="ink-journal"] .look-cover-photos { width: 100%; }
-}
+.artist[data-look="ink-journal"][data-page="home"] .booking { padding-top: 40px; }

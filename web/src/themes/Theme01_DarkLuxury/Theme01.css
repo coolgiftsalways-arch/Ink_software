@@ -1,10 +1,12 @@
 /* ==========================================
-   INK STUDIO — THEME 01 DARK LUXURY
-   Responsive Awwwards-inspired design
+   INK STUDIO, THEME 01 DARK LUXURY
+   Desktop is the original composition. Tablet and phone are recomposed below.
+   Order: desktop base, large laptop, very large screen, tablet, phone, small phone, landscape.
+   Every selector sits under .artist[data-look="dark-luxury"] so no other theme is affected.
 ========================================== */
 
 .artist[data-look="dark-luxury"] {
-  --red: #c91425;
+  --red: #7c3aed;
   --bg: #070707;
   --text: #f2f0ed;
   --muted: #aaa39e;
@@ -26,7 +28,7 @@
   font-family: "Manrope", Arial, sans-serif;
 }
 
-/* NAVIGATION */
+/* ---------- Navigation (desktop) ---------- */
 
 .artist[data-look="dark-luxury"] .dl-nav {
   position: absolute;
@@ -108,6 +110,11 @@
   transform: scaleX(1);
 }
 
+.artist[data-look="dark-luxury"] .dl-links .dl-menu-book,
+.artist[data-look="dark-luxury"] .dl-burger {
+  display: none;
+}
+
 .artist[data-look="dark-luxury"] .dl-cta,
 .artist[data-look="dark-luxury"] .dl-btn {
   display: inline-flex;
@@ -139,7 +146,7 @@
   transform: translateY(-3px);
 }
 
-/* HERO SECTION */
+/* ---------- Hero (desktop) ---------- */
 
 .artist[data-look="dark-luxury"] .dl-hero {
   position: relative;
@@ -223,6 +230,7 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: white;
@@ -250,15 +258,16 @@
   pointer-events: none;
 }
 
+/* The statue fills the art panel; object-fit centres it vertically, so no transform is needed here.
+   GSAP owns the transform for the intro and scroll drift, and the shared hero rules own scale and translate. */
 .artist[data-look="dark-luxury"] .dl-hero-img {
   position: absolute;
-  top: 50%;
+  top: 0;
   right: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
   object-position: right center;
-  transform: translateY(-50%);
   filter: contrast(1.08) saturate(.8);
 }
 
@@ -309,12 +318,14 @@
   letter-spacing: .2em;
   text-transform: uppercase;
 }
-/* SHARED SECTIONS */
+
+/* ---------- Shared sections ---------- */
 
 .artist[data-look="dark-luxury"] .dl-block {
   position: relative;
   border-top: 1px solid var(--line);
   overflow: hidden;
+  scroll-margin-top: 70px;
 }
 
 .artist[data-look="dark-luxury"] .dl-h2 {
@@ -348,7 +359,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--red);
   background: transparent;
@@ -363,7 +374,7 @@
   background: var(--red);
 }
 
-/* PORTFOLIO */
+/* ---------- Portfolio ---------- */
 
 .artist[data-look="dark-luxury"] .dl-work {
   display: grid;
@@ -385,8 +396,9 @@
   padding: 0 0 8px;
   overflow-x: auto;
   list-style: none;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: none;
   scrollbar-width: none;
+  touch-action: pan-x pan-y;
 }
 
 .artist[data-look="dark-luxury"] .dl-work-row ul::-webkit-scrollbar {
@@ -396,7 +408,6 @@
 .artist[data-look="dark-luxury"] .dl-work-row li {
   flex: 0 0 230px;
   overflow: hidden;
-  scroll-snap-align: start;
   background: #151515;
 }
 
@@ -422,8 +433,8 @@
 
 .artist[data-look="dark-luxury"] .dl-arrows button {
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid #777;
   border-radius: 50%;
@@ -432,7 +443,7 @@
   cursor: pointer;
 }
 
-/* ABOUT */
+/* ---------- About ---------- */
 
 .artist[data-look="dark-luxury"] .dl-about {
   display: grid;
@@ -483,7 +494,7 @@
 }
 
 .artist[data-look="dark-luxury"] .dl-stats li:last-child {
-  border: 0;
+  border-right: 0;
 }
 
 .artist[data-look="dark-luxury"] .dl-stats strong {
@@ -500,7 +511,7 @@
   text-transform: uppercase;
 }
 
-/* AWARDS */
+/* ---------- Awards ---------- */
 
 .artist[data-look="dark-luxury"] .dl-awards {
   padding: 55px 5.5%;
@@ -513,7 +524,7 @@
 
 .artist[data-look="dark-luxury"] .dl-award-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -530,7 +541,7 @@
 }
 
 .artist[data-look="dark-luxury"] .dl-award:first-child {
-  border: 0;
+  border-left: 0;
 }
 
 .artist[data-look="dark-luxury"] .dl-award:hover {
@@ -547,6 +558,7 @@
   font-size: 11px;
   letter-spacing: .12em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .artist[data-look="dark-luxury"] .dl-award small {
@@ -554,7 +566,7 @@
   letter-spacing: .15em;
 }
 
-/* CONTACT */
+/* ---------- Contact ---------- */
 
 .artist[data-look="dark-luxury"] .dl-contact {
   display: grid;
@@ -570,15 +582,6 @@
 .artist[data-look="dark-luxury"] .dl-contact-copy {
   align-self: center;
   padding: 65px 7%;
-}
-
-.artist[data-look="dark-luxury"] .dl-contact-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 550px;
-  object-fit: cover;
-  filter: grayscale(90%);
 }
 
 .artist[data-look="dark-luxury"] .dl-details {
@@ -606,267 +609,549 @@
 .artist[data-look="dark-luxury"] .dl-details a:hover {
   color: #ef5360;
 }
-/* TABLET */
 
-@media (max-width: 900px) {
+/* ---------- Booking form (shared booking block) ---------- */
 
+.artist[data-look="dark-luxury"] .booking {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: start;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: clamp(56px, 8vw, 110px) clamp(18px, 4vw, 64px);
+}
+
+.artist[data-look="dark-luxury"] .booking .booking-intro {
+  min-width: 0;
+}
+
+.artist[data-look="dark-luxury"] .booking .booking-intro img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(70vh, 620px);
+  object-fit: cover;
+  border-radius: 4px;
+  border-left: 2px solid #b00012;
+}
+
+.artist[data-look="dark-luxury"] .booking .request {
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  padding: clamp(22px, 3vw, 44px);
+}
+
+.artist[data-look="dark-luxury"] .booking .request input:not([type="checkbox"]),
+.artist[data-look="dark-luxury"] .booking .request select,
+.artist[data-look="dark-luxury"] .booking .request textarea {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* =========================================================
+   LARGE LAPTOP (1101px to 1599px): slightly more room
+========================================================= */
+
+@media (min-width: 1101px) and (max-width: 1599px) {
   .artist[data-look="dark-luxury"] .dl-nav {
-    grid-template-columns: 1fr auto;
-    padding: 12px 22px;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-links {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: flex-start;
-    width: 100%;
-    gap: 25px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-cta {
-    grid-column: 2;
-    grid-row: 1;
+    padding: 18px 4vw;
   }
 
   .artist[data-look="dark-luxury"] .dl-hero {
-    min-height: 760px;
-    padding-top: 175px;
+    min-height: 92vh;
+  }
+}
+
+/* =========================================================
+   VERY LARGE SCREENS (1600px and wider)
+========================================================= */
+
+@media (min-width: 1600px) {
+  .artist[data-look="dark-luxury"] .dl-nav {
+    padding: 22px 6vw;
   }
 
-  .artist[data-look="dark-luxury"] .dl-hero-copy {
-    width: 65%;
+  .artist[data-look="dark-luxury"] .dl-hero {
+    padding-left: 6vw;
+    padding-right: 6vw;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-h1 {
+    font-size: clamp(96px, 7vw, 150px);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-h2 {
+    font-size: clamp(80px, 6vw, 120px);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-block {
+    padding: 110px 6vw;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-desc,
+  .artist[data-look="dark-luxury"] .dl-sub,
+  .artist[data-look="dark-luxury"] .dl-bio {
+    max-width: 620px;
+    font-size: 19px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-work-row li {
+    flex-basis: 280px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-about-copy,
+  .artist[data-look="dark-luxury"] .dl-contact-copy {
+    padding: 90px 6vw;
+  }
+}
+
+/* =========================================================
+   TABLET AND NARROW LAPTOP (up to 1100px)
+   The links become a menu; the hero keeps its side-by-side composition.
+========================================================= */
+
+@media (max-width: 1100px) {
+  .artist[data-look="dark-luxury"] .dl-nav {
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    padding: 14px 4vw;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-burger {
+    display: inline-grid;
+    place-items: center;
+    justify-self: end;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 11px;
+    border: 0;
+    background: none;
+    color: #f2f2f2;
+    cursor: pointer;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-cta {
+    display: none;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 0;
+    padding: 8px 20px 18px;
+    background: rgba(5, 5, 5, .97);
+    border-top: 1px solid rgba(255, 255, 255, .08);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-links.is-open {
+    display: flex;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-links button {
+    padding: 14px 0;
+    text-align: left;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-links .dl-menu-book {
+    display: block;
+    margin-top: 16px;
+    padding: 15px 18px;
+    border: 0;
+    background: #b00012;
+    color: #fff;
+    text-align: center;
+    font-size: 13px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    border-radius: 2px;
   }
 
   .artist[data-look="dark-luxury"] .dl-index {
     display: none;
   }
 
+  .artist[data-look="dark-luxury"] .dl-hero {
+    min-height: 760px;
+    padding: 150px 5% 90px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-copy {
+    width: 46%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art {
+    width: 48%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-halo {
+    width: min(36vw, 380px);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-block {
+    padding: 64px 5%;
+  }
+
   .artist[data-look="dark-luxury"] .dl-work {
     grid-template-columns: 1fr;
-    gap: 25px;
+    gap: 28px;
+    padding: 64px 5%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-work-row li {
+    flex-basis: clamp(220px, 34vw, 300px);
   }
 
   .artist[data-look="dark-luxury"] .dl-about {
-    min-height: 0;
+    min-height: 480px;
   }
 
   .artist[data-look="dark-luxury"] .dl-about-photo,
   .artist[data-look="dark-luxury"] .dl-about-photo img {
-    min-height: 430px;
+    min-height: 480px;
   }
 
-  .artist[data-look="dark-luxury"] .dl-contact-img {
-    min-height: 430px;
+  .artist[data-look="dark-luxury"] .dl-about-copy {
+    padding: 56px 6%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-contact {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-contact-copy {
+    padding: 70px 6%;
   }
 }
 
-/* MOBILE */
+/* =========================================================
+   TABLET PORTRAIT (601px to 900px)
+========================================================= */
 
-@media (max-width: 600px) {
-
-  /* MOBILE NAV */
-
-  .artist[data-look="dark-luxury"] .dl-nav {
-    position: absolute;
-    grid-template-columns: 1fr auto;
-    gap: 10px;
-    min-height: 60px;
-    padding: 9px 16px;
+@media (max-width: 900px) {
+  .artist[data-look="dark-luxury"] .dl-h2 {
+    font-size: clamp(40px, 9vw, 72px);
   }
 
-  .artist[data-look="dark-luxury"] .dl-nav.is-scrolled {
-    position: fixed;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-brand {
-    font-size: 17px;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-brand img {
-    height: 34px;
-    max-width: 130px;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-links {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    gap: 22px;
-    padding-bottom: 5px;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-links button {
-    font-size: 8px;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-cta {
-    min-height: 35px;
-    padding: 0 10px;
-    font-size: 8px;
-  }
-
-  /* MOBILE HERO */
-
-  .artist[data-look="dark-luxury"] .dl-hero {
-    display: block;
-    min-height: 690px;
-    height: 100svh;
-    max-height: 820px;
-    padding: 205px 21px 70px;
-    background:
-      linear-gradient(90deg, rgba(0, 0, 0, .94), rgba(0, 0, 0, .45)),
-      linear-gradient(0deg, #070707, transparent 60%);
+  .artist[data-look="dark-luxury"] .dl-hero-copy {
+    width: 58%;
   }
 
   .artist[data-look="dark-luxury"] .dl-hero-art {
-    inset: 90px -12px auto auto;
+    width: 48%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-stats {
+    gap: 18px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-stats li {
+    padding-right: 18px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-award-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .artist[data-look="dark-luxury"] .booking {
+    grid-template-columns: 1fr;
+  }
+
+  .artist[data-look="dark-luxury"] .booking .booking-intro img {
+    max-height: 46vh;
+  }
+}
+
+/* Tablet portrait: the hero stacks, with the statue large above the headline. */
+@media (max-width: 900px) {
+  .artist[data-look="dark-luxury"] .dl-hero {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+    height: auto;
+    padding: 0 6% 80px;
+    background: linear-gradient(180deg, #050505, #070707);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art {
+    order: -1;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-copy {
+    order: 1;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art {
+    position: relative;
+    inset: auto;
     width: 100%;
-    height: 430px;
-    opacity: .85;
+    height: 62svh;
+    min-height: 440px;
+    margin: 0 -6%;
+    opacity: .9;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(7, 7, 7, 0) 60%, #070707 100%);
   }
 
   .artist[data-look="dark-luxury"] .dl-hero-img {
     top: 0;
-    right: -3%;
+    right: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    object-position: right top;
-    transform: none;
+    object-fit: cover;
+    object-position: center 20%;
   }
 
   .artist[data-look="dark-luxury"] .dl-halo {
-    top: 15%;
-    right: 13%;
-    width: 62vw;
+    top: 8%;
+    right: 10%;
+    width: min(50vw, 360px);
   }
 
   .artist[data-look="dark-luxury"] .dl-hero-copy {
-    z-index: 4;
+    position: relative;
+    z-index: 2;
     width: 100%;
-    max-width: 360px;
-    padding-top: 55px;
+    max-width: 640px;
+    margin-top: 28px;
   }
 
   .artist[data-look="dark-luxury"] .dl-h1 {
-    font-size: clamp(54px, 15vw, 76px);
-    line-height: .84;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-coords {
-    font-size: 8px;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-tags {
-    max-width: 300px;
-    font-size: 8px;
-    line-height: 1.8;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-desc {
-    max-width: 290px;
-    font-size: 11px;
+    font-size: clamp(56px, 11vw, 96px);
   }
 
   .artist[data-look="dark-luxury"] .dl-actions {
+    gap: 18px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-scroll {
+    display: none;
+  }
+}
+
+/* =========================================================
+   PHONE (up to 600px): the statue sits behind the top of the page,
+   the headline and buttons follow below it, and the work strip swipes.
+========================================================= */
+
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-nav {
+    grid-template-columns: 1fr auto;
+    min-height: 60px;
+    padding: 12px 16px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-brand {
+    font-size: 20px;
+    letter-spacing: .16em;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-brand img {
+    height: 36px;
+    max-width: 150px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-links button {
+    font-size: 14px;
+  }
+
+  /* Hero: stacked. The statue fills the top area and fades into the page. */
+  .artist[data-look="dark-luxury"] .dl-hero {
+    display: block;
+    min-height: 100svh;
+    height: auto;
+    padding: 0 18px 64px;
+    background: linear-gradient(180deg, #050505, #070707);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art {
+    position: absolute;
+    inset: 0 0 auto 0;
+    width: 100%;
+    margin: 0;
+    height: 74svh;
+    min-height: 440px;
+    opacity: .9;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(7, 7, 7, 0) 40%, rgba(7, 7, 7, .9) 76%, #070707 100%);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-img {
+    top: 0;
+    right: -4%;
+    width: 96%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-halo {
+    top: 5%;
+    right: 6%;
+    width: 78vw;
+    border-width: 2px;
+    box-shadow: 0 0 40px rgba(224, 38, 43, .7);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-copy {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: none;
+    margin-top: 80svh;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-h1 {
+    font-size: clamp(44px, 13vw, 64px);
+    line-height: .86;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-h1 .dl-line-2 {
+    font-size: .95em;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-coords {
+    font-size: 9px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-tags {
+    max-width: 320px;
+    font-size: 9px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-desc {
+    max-width: none;
+    font-size: 14px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-actions {
+    flex-direction: column;
+    align-items: stretch;
     gap: 14px;
     margin-top: 22px;
   }
 
   .artist[data-look="dark-luxury"] .dl-btn {
-    min-height: 42px;
-    padding: 0 13px;
-    font-size: 8px;
+    width: 100%;
+    padding: 0 14px;
   }
 
   .artist[data-look="dark-luxury"] .dl-watch {
-    font-size: 8px;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-watch span {
-    width: 35px;
-    height: 35px;
+    justify-content: flex-start;
   }
 
   .artist[data-look="dark-luxury"] .dl-scroll {
-    bottom: 17px;
-    left: 20px;
-    font-size: 8px;
+    display: none;
   }
 
-  /* MOBILE SECTION HEADINGS */
+  /* Headings and copy */
 
   .artist[data-look="dark-luxury"] .dl-h2 {
-    font-size: clamp(43px, 12vw, 60px);
+    font-size: clamp(42px, 12vw, 60px);
   }
 
   .artist[data-look="dark-luxury"] .dl-label {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .artist[data-look="dark-luxury"] .dl-sub,
   .artist[data-look="dark-luxury"] .dl-bio {
-    font-size: 11px;
+    max-width: none;
+    font-size: 15px;
+    line-height: 1.7;
   }
 
-  /* MOBILE PORTFOLIO */
+  /* Portfolio: a readable heading, then large cards that swipe. */
 
   .artist[data-look="dark-luxury"] .dl-work {
     display: block;
-    padding: 43px 19px 38px;
+    padding: 52px 0 44px 18px;
   }
 
   .artist[data-look="dark-luxury"] .dl-work-head {
+    margin-right: 18px;
     margin-bottom: 22px;
   }
 
+  .artist[data-look="dark-luxury"] .dl-work-head .dl-outline {
+    width: 100%;
+    justify-content: center;
+  }
+
   .artist[data-look="dark-luxury"] .dl-work-row ul {
-    gap: 11px;
-    margin-right: -19px;
-    padding-right: 19px;
+    gap: 12px;
+    margin-right: 0;
+    padding: 0 18px 8px 0;
   }
 
   .artist[data-look="dark-luxury"] .dl-work-row li {
-    flex: 0 0 68vw;
-    max-width: 255px;
+    flex: 0 0 64vw;
+    max-width: 280px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-work-row img {
+    aspect-ratio: 3 / 4;
   }
 
   .artist[data-look="dark-luxury"] .dl-arrows {
-    display: none;
+    margin: 14px 18px 0 0;
   }
 
-  /* MOBILE ABOUT */
+  /* About: photo first, then the copy, with three stats in a row. */
 
   .artist[data-look="dark-luxury"] .dl-about {
     display: flex;
     flex-direction: column;
+    min-height: 0;
   }
 
   .artist[data-look="dark-luxury"] .dl-about-photo {
     width: 100%;
-    height: min(105vw, 410px);
+    height: min(92vw, 440px);
     min-height: 0;
   }
 
   .artist[data-look="dark-luxury"] .dl-about-photo img {
-    width: 100%;
     height: 100%;
     min-height: 0;
-    object-position: center 35%;
+    object-position: center 30%;
   }
 
   .artist[data-look="dark-luxury"] .dl-about-copy {
-    padding: 37px 21px 42px;
+    padding: 34px 18px 44px;
   }
 
   .artist[data-look="dark-luxury"] .dl-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
     margin-top: 24px;
   }
 
   .artist[data-look="dark-luxury"] .dl-stats li {
-    flex: 1 1 0;
-    padding: 0 9px;
+    padding: 0 10px;
+    min-width: 0;
   }
 
   .artist[data-look="dark-luxury"] .dl-stats strong {
@@ -874,92 +1159,148 @@
   }
 
   .artist[data-look="dark-luxury"] .dl-stats small {
-    font-size: 7px;
+    font-size: 9px;
+    letter-spacing: .08em;
+    overflow-wrap: anywhere;
   }
 
-  /* MOBILE AWARDS */
+  /* Awards: three columns that stay readable. */
 
   .artist[data-look="dark-luxury"] .dl-awards {
     padding: 42px 18px;
   }
 
-  .artist[data-look="dark-luxury"] .dl-award-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .artist[data-look="dark-luxury"] .dl-award {
     gap: 7px;
-    padding: 15px 6px;
+    padding: 16px 6px;
   }
 
   .artist[data-look="dark-luxury"] .dl-laurel {
-    font-size: 26px;
+    font-size: 28px;
   }
 
   .artist[data-look="dark-luxury"] .dl-award strong {
-    font-size: 7px;
-    letter-spacing: .05em;
+    font-size: 10px;
+    letter-spacing: .08em;
   }
 
   .artist[data-look="dark-luxury"] .dl-award small {
-    font-size: 8px;
+    font-size: 10px;
   }
 
-  /* MOBILE CONTACT */
-
-  .artist[data-look="dark-luxury"] .dl-contact {
-    display: flex;
-    flex-direction: column;
-  }
+  /* Contact: copy first, then the booking button full width. */
 
   .artist[data-look="dark-luxury"] .dl-contact-copy {
-    order: 1;
-    padding: 42px 21px 34px;
-  }
-
-  .artist[data-look="dark-luxury"] .dl-contact-img {
-    order: 2;
-    width: 100%;
-    height: 360px;
-    min-height: 0;
-    object-position: center 25%;
+    padding: 46px 18px 56px;
   }
 
   .artist[data-look="dark-luxury"] .dl-details li {
-    font-size: 11px;
+    font-size: 14px;
   }
 
-  .artist[data-look="dark-luxury"] .dl-block {
-    scroll-margin-top: 65px;
+  .artist[data-look="dark-luxury"] .dl-contact-copy .dl-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Booking form */
+
+  .artist[data-look="dark-luxury"] .booking {
+    padding: 48px 16px;
+  }
+
+  .artist[data-look="dark-luxury"] .booking .booking-intro img {
+    max-height: 40vh;
+  }
+
+  .artist[data-look="dark-luxury"] .booking .request {
+    padding: 22px 16px;
   }
 }
 
-/* SMALL PHONES */
+/* =========================================================
+   SMALL PHONES (320px to 400px)
+========================================================= */
 
-@media (max-width: 380px) {
+@media (max-width: 400px) {
+  .artist[data-look="dark-luxury"] .dl-nav {
+    padding: 12px 14px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-brand {
+    font-size: 18px;
+    letter-spacing: .14em;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-brand img {
+    height: 32px;
+    max-width: 130px;
+  }
 
   .artist[data-look="dark-luxury"] .dl-hero {
-    min-height: 670px;
-    padding-right: 17px;
-    padding-left: 17px;
+    padding-left: 16px;
+    padding-right: 16px;
   }
 
   .artist[data-look="dark-luxury"] .dl-h1 {
-    font-size: 52px;
+    font-size: clamp(40px, 12.5vw, 52px);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-tags {
+    font-size: 10px;
+    letter-spacing: .12em;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-h2 {
+    font-size: 38px;
   }
 
   .artist[data-look="dark-luxury"] .dl-work-row li {
     flex-basis: 72vw;
   }
 
+  .artist[data-look="dark-luxury"] .dl-stats strong {
+    font-size: 26px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-award strong {
+    font-size: 9px;
+  }
+
   .artist[data-look="dark-luxury"] .dl-about-copy,
   .artist[data-look="dark-luxury"] .dl-contact-copy {
-    padding-right: 17px;
-    padding-left: 17px;
+    padding-left: 16px;
+    padding-right: 16px;
   }
 }
 
-/* REDUCED MOTION ACCESSIBILITY */
+/* =========================================================
+   PHONES TURNED SIDEWAYS: the hero must fit the short screen.
+========================================================= */
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .artist[data-look="dark-luxury"] .dl-hero {
+    min-height: 100svh;
+    height: auto;
+    padding: 90px 5% 40px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-h1 {
+    font-size: 56px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art {
+    height: 100%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-scroll {
+    display: none;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION: no smooth scrolling, no long transitions
+========================================================= */
 
 @media (prefers-reduced-motion: reduce) {
 
@@ -971,280 +1312,971 @@
     animation-duration: .01ms !important;
   }
 }
-/* Tablet and phone: tighter type, full-width buttons and a compact navbar. */
-@media (max-width: 900px) {
-  .artist[data-look="dark-luxury"] .dl-hero { min-height: auto; padding: 150px 20px 80px; }
-  .artist[data-look="dark-luxury"] .dl-h1 { font-size: clamp(52px, 11vw, 96px); }
-  .artist[data-look="dark-luxury"] .dl-h2 { font-size: clamp(40px, 9vw, 72px); }
-  .artist[data-look="dark-luxury"] .dl-hero-art { min-height: 46vh; }
-  .artist[data-look="dark-luxury"] .dl-halo { width: min(70vw, 420px); right: 4%; }
-  .artist[data-look="dark-luxury"] .dl-about-photo img,
-  .artist[data-look="dark-luxury"] .dl-contact-img { min-height: 0; height: 55vh; }
-  .artist[data-look="dark-luxury"] .dl-about-copy,
-  .artist[data-look="dark-luxury"] .dl-contact-copy { padding: 56px 20px; }
-  .artist[data-look="dark-luxury"] .dl-block { padding: 70px 20px; }
-  .artist[data-look="dark-luxury"] .dl-work { gap: 28px; }
-  .artist[data-look="dark-luxury"] .dl-work-row li { flex-basis: 62vw; }
-  .artist[data-look="dark-luxury"] .dl-stats { gap: 18px; }
-  .artist[data-look="dark-luxury"] .dl-stats li { padding-right: 18px; }
-}
 
-/* Phones (up to 600px). */
-@media (max-width: 600px) {
-  .artist[data-look="dark-luxury"] .dl-nav { padding: 12px 16px; gap: 12px; }
-  .artist[data-look="dark-luxury"] .dl-brand { font-size: 20px; letter-spacing: .2em; }
-  .artist[data-look="dark-luxury"] .dl-brand img { height: 40px; }
-  .artist[data-look="dark-luxury"] .dl-cta { padding: 10px 12px; font-size: 11px; letter-spacing: .08em; }
-  .artist[data-look="dark-luxury"] .dl-links { gap: 18px; }
-  .artist[data-look="dark-luxury"] .dl-links button { font-size: 12px; white-space: nowrap; }
-  .artist[data-look="dark-luxury"] .dl-hero { padding: 190px 16px 70px; }
-  .artist[data-look="dark-luxury"] .dl-h1 { font-size: clamp(44px, 13vw, 64px); }
-  .artist[data-look="dark-luxury"] .dl-h1 .dl-line-2 { font-size: .95em; }
-  .artist[data-look="dark-luxury"] .dl-desc,
-  .artist[data-look="dark-luxury"] .dl-sub,
-  .artist[data-look="dark-luxury"] .dl-bio { font-size: 15px; }
-  .artist[data-look="dark-luxury"] .dl-actions { flex-direction: column; align-items: stretch; gap: 16px; }
-  .artist[data-look="dark-luxury"] .dl-btn,
-  .artist[data-look="dark-luxury"] .dl-watch { justify-content: center; }
-  .artist[data-look="dark-luxury"] .dl-hero-art { min-height: 42vh; }
-  .artist[data-look="dark-luxury"] .dl-halo { width: 78vw; top: 0; }
-  .artist[data-look="dark-luxury"] .dl-hero-img { max-height: 60vh; }
-  .artist[data-look="dark-luxury"] .dl-block { padding: 60px 16px; }
-  .artist[data-look="dark-luxury"] .dl-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .artist[data-look="dark-luxury"] .dl-stats li { border-right: none; padding-right: 0; }
-  .artist[data-look="dark-luxury"] .dl-stats strong { font-size: 36px; }
-  .artist[data-look="dark-luxury"] .dl-stats small { font-size: 9px; letter-spacing: .12em; }
-  .artist[data-look="dark-luxury"] .dl-work-row li { flex-basis: 72vw; }
-  .artist[data-look="dark-luxury"] .dl-outline { width: 100%; justify-content: center; }
-  .artist[data-look="dark-luxury"] .dl-about-photo img,
-  .artist[data-look="dark-luxury"] .dl-contact-img { height: 48vh; }
-  .artist[data-look="dark-luxury"] .dl-about-copy,
-  .artist[data-look="dark-luxury"] .dl-contact-copy { padding: 44px 16px; }
-  .artist[data-look="dark-luxury"] .dl-details li { font-size: 15px; overflow-wrap: anywhere; }
-  .artist[data-look="dark-luxury"] .dl-contact-copy .dl-btn { width: 100%; justify-content: center; }
-}
-
-/* Phone layout to match the mobile reference: hamburger menu, statue behind the
-   headline at the top, four work cards in a row, and a full-width red button. */
-.artist[data-look="dark-luxury"] .dl-burger { display: none; background: none; border: 0; color: #f2f2f2; padding: 11px; margin: -5px -5px -5px 0; cursor: pointer; }
-
-@media (max-width: 900px) {
-  .artist[data-look="dark-luxury"] .dl-burger { display: inline-grid; place-items: center; }
-  .artist[data-look="dark-luxury"] .dl-nav { flex-wrap: nowrap; }
-  .artist[data-look="dark-luxury"] .dl-links {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    flex-direction: column;
-    gap: 0;
-    padding: 8px 20px 18px;
-    background: rgba(5, 5, 5, .97);
-    border-top: 1px solid rgba(255, 255, 255, .08);
-  }
-  .artist[data-look="dark-luxury"] .dl-links.is-open { display: flex; }
-  .artist[data-look="dark-luxury"] .dl-links button { padding: 14px 0; text-align: left; font-size: 14px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
-}
-
-@media (max-width: 600px) {
-  .artist[data-look="dark-luxury"] .dl-cta { display: none; }
-  .artist[data-look="dark-luxury"] .dl-nav { padding: 14px 18px; }
-  .artist[data-look="dark-luxury"] .dl-brand span { font-size: 22px; }
-  .artist[data-look="dark-luxury"] .dl-hero { display: block; min-height: 100svh; padding: 110px 18px 90px; overflow: hidden; }
-  .artist[data-look="dark-luxury"] .dl-hero-copy { position: relative; z-index: 2; margin-top: 150px; }
-  .artist[data-look="dark-luxury"] .dl-hero-art { position: absolute; inset: 0; height: auto; min-height: 0; z-index: 0; }
-  .artist[data-look="dark-luxury"] .dl-hero-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(10, 10, 10, .05) 0%, rgba(10, 10, 10, 0) 35%, rgba(10, 10, 10, .85) 72%, #0a0a0a 100%); }
-  .artist[data-look="dark-luxury"] .dl-hero-img { top: 30%; right: -4%; width: 92%; max-height: none; height: auto; }
-  .artist[data-look="dark-luxury"] .dl-halo { top: 6%; left: 5vw; right: auto; width: 90vw; border-width: 3px; box-shadow: 0 0 60px rgba(224, 38, 43, .9), inset 0 0 40px rgba(224, 38, 43, .45); }
-  .artist[data-look="dark-luxury"] .dl-watch { justify-content: flex-start; }
-  .artist[data-look="dark-luxury"] .dl-scroll { left: 18px; bottom: 18px; }
-  .artist[data-look="dark-luxury"] .dl-work-row li { flex: 0 0 30vw; }
-  .artist[data-look="dark-luxury"] .dl-work-row img { aspect-ratio: 3 / 4; }
-  .artist[data-look="dark-luxury"] .dl-about { grid-template-columns: .9fr 1.1fr; align-items: center; min-height: auto; }
-  .artist[data-look="dark-luxury"] .dl-about-photo img { min-height: 340px; height: 100%; }
-  .artist[data-look="dark-luxury"] .dl-about-copy { padding: 36px 14px; }
-  .artist[data-look="dark-luxury"] .dl-about-copy .dl-bio { font-size: 13px; line-height: 1.6; }
-  .artist[data-look="dark-luxury"] .dl-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 10px; }
-  .artist[data-look="dark-luxury"] .dl-stats li { border-right: none; padding-right: 0; }
-  .artist[data-look="dark-luxury"] .dl-stats strong { font-size: 30px; }
-  .artist[data-look="dark-luxury"] .dl-award-row { grid-template-columns: repeat(3, 1fr); }
-  .artist[data-look="dark-luxury"] .dl-award { padding: 18px 6px; }
-  .artist[data-look="dark-luxury"] .dl-award strong { font-size: 10px; letter-spacing: .08em; }
-  .artist[data-look="dark-luxury"] .dl-award small { font-size: 10px; }
-  .artist[data-look="dark-luxury"] .dl-laurel { font-size: 30px; }
-  .artist[data-look="dark-luxury"] .dl-contact-img { height: 52vh; }
-}
-
-/* The work strip moves by itself, so it must not snap to each photo. */
-.artist[data-look="dark-luxury"] .dl-work-row ul { scroll-snap-type: none; }
 
 /* =========================================================
-   RESPONSIVE PASS: every screen size, from small phones to large TVs.
-   Breakpoints: 320-400 · 401-600 · 601-900 · 901-1100 · 1101-1599 · 1600+
+   THEME 01 — PURPLE EDITORIAL HERO
+   Inspired by the supplied athlete-editorial composition,
+   adapted for a tattoo artist portfolio. Other sections remain intact.
 ========================================================= */
-
-/* Narrow tablets and small laptops: the links no longer fit in one row, so use the menu. */
-@media (max-width: 1100px) {
-  .artist[data-look="dark-luxury"] .dl-burger { display: inline-grid; place-items: center; }
-  .artist[data-look="dark-luxury"] .dl-index { display: none; }
-  .artist[data-look="dark-luxury"] .dl-links {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    flex-direction: column;
-    gap: 0;
-    padding: 8px 20px 18px;
-    background: rgba(5, 5, 5, .97);
-    border-top: 1px solid rgba(255, 255, 255, .08);
-  }
-  .artist[data-look="dark-luxury"] .dl-links.is-open { display: flex; }
-  .artist[data-look="dark-luxury"] .dl-links button { padding: 14px 0; text-align: left; font-size: 14px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.artist[data-look="dark-luxury"] .dl-hero-editorial {
+  min-height: min(940px, 100svh);
+  height: min(940px, 100svh);
+  padding: 110px 4.5% 34px;
+  color: #1c1530;
+  background:
+    radial-gradient(ellipse at 52% 42%, rgba(124, 58, 237, .09), transparent 42%),
+    #f7f4fb;
+  overflow: hidden;
 }
 
-/* Large laptops and desktops: a little more room, slightly larger headings. */
-@media (min-width: 1101px) and (max-width: 1599px) {
-  .artist[data-look="dark-luxury"] .dl-nav { padding: 18px 4vw; }
-  .artist[data-look="dark-luxury"] .dl-hero { min-height: 92vh; }
+.artist[data-look="dark-luxury"] .dl-hero-meta {
+  position: absolute;
+  z-index: 8;
+  top: 112px;
+  left: 6%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #4b3b60;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .24em;
+  text-transform: uppercase;
 }
 
-/* Very large screens (TVs, 1600px and wider): keep the page from looking stretched. */
-@media (min-width: 1600px) {
-  .artist[data-look="dark-luxury"] .dl-nav { padding: 22px 6vw; }
-  .artist[data-look="dark-luxury"] .dl-hero { padding-left: 6vw; padding-right: 6vw; }
-  .artist[data-look="dark-luxury"] .dl-h1 { font-size: clamp(96px, 7vw, 150px); }
-  .artist[data-look="dark-luxury"] .dl-h2 { font-size: clamp(80px, 6vw, 120px); }
-  .artist[data-look="dark-luxury"] .dl-block { padding: 110px 6vw; }
-  .artist[data-look="dark-luxury"] .dl-desc,
-  .artist[data-look="dark-luxury"] .dl-sub,
-  .artist[data-look="dark-luxury"] .dl-bio { font-size: 19px; max-width: 620px; }
-  .artist[data-look="dark-luxury"] .dl-work-row li { flex-basis: 280px; }
-  .artist[data-look="dark-luxury"] .dl-about-copy,
-  .artist[data-look="dark-luxury"] .dl-contact-copy { padding: 90px 6vw; }
+.artist[data-look="dark-luxury"] .dl-meta-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7c3aed;
 }
 
-/* Phones and small tablets. */
-@media (max-width: 600px) {
-  .artist[data-look="dark-luxury"] .dl-h1 .dl-line-2 { font-size: .95em; }
-  .artist[data-look="dark-luxury"] .dl-stats li { min-width: 0; }
-  .artist[data-look="dark-luxury"] .dl-award-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .artist[data-look="dark-luxury"] .dl-work { grid-template-columns: 1fr; }
-  .artist[data-look="dark-luxury"] .dl-work-head .dl-sub { max-width: none; }
+.artist[data-look="dark-luxury"] .dl-hero-quote {
+  position: absolute;
+  z-index: 5;
+  top: 29%;
+  left: 6%;
+  width: min(300px, 25%);
+  color: #21182e;
 }
 
-/* Small phones (320px to 400px). */
-@media (max-width: 400px) {
-  .artist[data-look="dark-luxury"] .dl-nav { padding: 12px 14px; }
-  .artist[data-look="dark-luxury"] .dl-brand span { font-size: 18px; letter-spacing: .14em; }
-  .artist[data-look="dark-luxury"] .dl-brand img { height: 34px; max-width: 140px; }
-  .artist[data-look="dark-luxury"] .dl-hero { padding-left: 14px; padding-right: 14px; }
-  .artist[data-look="dark-luxury"] .dl-h1 { font-size: clamp(38px, 12.5vw, 52px); }
-  .artist[data-look="dark-luxury"] .dl-tags { font-size: 11px; letter-spacing: .12em; }
-  .artist[data-look="dark-luxury"] .dl-desc { font-size: 14px; }
-  .artist[data-look="dark-luxury"] .dl-btn { padding: 13px 14px; font-size: 12px; }
-  .artist[data-look="dark-luxury"] .dl-h2 { font-size: 38px; }
-  .artist[data-look="dark-luxury"] .dl-block { padding: 56px 14px; }
-  .artist[data-look="dark-luxury"] .dl-about-copy,
-  .artist[data-look="dark-luxury"] .dl-contact-copy { padding: 36px 14px; }
-  .artist[data-look="dark-luxury"] .dl-stats strong { font-size: 26px; }
-  .artist[data-look="dark-luxury"] .dl-award strong { font-size: 9px; }
-  .artist[data-look="dark-luxury"] .dl-halo { width: 84vw; }
-  .artist[data-look="dark-luxury"] .dl-work-row li { flex-basis: 64vw; }
-  .artist[data-look="dark-luxury"] .dl-scroll { display: none; }
-  .artist[data-look="dark-luxury"] .dl-details li { font-size: 14px; }
-  .artist[data-look="dark-luxury"] .request { padding: 26px 14px; }
-  .artist[data-look="dark-luxury"] .booking { padding: 56px 14px; }
+.artist[data-look="dark-luxury"] .dl-quote-mark {
+  display: block;
+  color: #7c3aed;
+  font-family: Georgia, serif;
+  font-size: 42px;
+  line-height: .7;
 }
 
-/* Phones turned sideways: the hero must not need more height than the screen. */
-@media (max-height: 500px) and (orientation: landscape) {
-  .artist[data-look="dark-luxury"] .dl-hero { min-height: auto; padding-top: 110px; padding-bottom: 40px; }
-  .artist[data-look="dark-luxury"] .dl-hero-art { min-height: 70vh; }
-  .artist[data-look="dark-luxury"] .dl-scroll { display: none; }
+.artist[data-look="dark-luxury"] .dl-hero-quote p {
+  margin: 12px 0 14px;
+  font-size: clamp(15px, 1.25vw, 19px);
+  font-weight: 850;
+  line-height: 1.3;
+  text-transform: uppercase;
 }
 
-/* Tablets and phones: "Book a session" lives in the menu, which sits at the top right. */
-.artist[data-look="dark-luxury"] .dl-links .dl-menu-book { display: none; }
-@media (max-width: 1100px) {
-  .artist[data-look="dark-luxury"] .dl-nav { flex-wrap: nowrap; }
-  .artist[data-look="dark-luxury"] .dl-cta { display: none; }
-  .artist[data-look="dark-luxury"] .dl-burger { margin-left: auto; }
-  .artist[data-look="dark-luxury"] .dl-links .dl-menu-book { display: block; margin-top: 16px; padding: 15px 18px; border: 0; border-bottom: 0; background: #b00012; color: #fff; text-align: center; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; border-radius: 2px; }
+.artist[data-look="dark-luxury"] .dl-hero-quote small {
+  color: #756b80;
+  font-size: 11px;
 }
 
-/* ---------- Booking section: every screen size ---------- */
-.artist[data-look="dark-luxury"] .booking {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: clamp(28px, 4vw, 64px);
-  align-items: start;
-  width: 100%;
-  box-sizing: border-box;
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: clamp(56px, 8vw, 110px) clamp(18px, 4vw, 64px);
+.artist[data-look="dark-luxury"] .dl-hero-title-back {
+  position: absolute;
+  z-index: 2;
+  left: 2.5%;
+  right: 2.5%;
+  top: 49%;
+  transform: translateY(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  text-align: center;
 }
-.artist[data-look="dark-luxury"] .booking .booking-intro { min-width: 0; }
-.artist[data-look="dark-luxury"] .booking .booking-intro img {
+
+.artist[data-look="dark-luxury"] .dl-hero-title-back span {
+  color: #7131d5;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: clamp(100px, 17vw, 270px);
+  font-weight: 900;
+  letter-spacing: -.045em;
+  line-height: .8;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-number {
+  position: absolute;
+  z-index: 1;
+  top: 23%;
+  right: 6%;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(49, 31, 71, .55);
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: clamp(100px, 10vw, 170px);
+  line-height: .8;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+  position: absolute;
+  z-index: 4;
+  inset: 8% 25% 0 auto;
+  width: 48%;
+  height: 92%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-orbit {
+  position: absolute;
+  z-index: 0;
+  top: 13%;
+  left: 50%;
+  width: min(38vw, 540px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(124, 58, 237, .45);
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-art-editorial .dl-hero-img {
+  position: relative;
+  z-index: 2;
+  inset: auto;
   display: block;
   width: 100%;
-  height: auto;
-  max-height: min(70vh, 620px);
-  object-fit: cover;
-  border-radius: 4px;
-  border-left: 2px solid #b00012;
-}
-.artist[data-look="dark-luxury"] .booking .request { min-width: 0; width: 100%; max-width: none; box-sizing: border-box; padding: clamp(22px, 3vw, 44px); }
-.artist[data-look="dark-luxury"] .booking .request input:not([type="checkbox"]),
-.artist[data-look="dark-luxury"] .booking .request select,
-.artist[data-look="dark-luxury"] .booking .request textarea { width: 100%; box-sizing: border-box; max-width: 100%; }
-@media (max-width: 900px) {
-  .artist[data-look="dark-luxury"] .booking { grid-template-columns: 1fr; }
-  .artist[data-look="dark-luxury"] .booking .booking-intro img { max-height: 46vh; }
-}
-@media (max-width: 600px) {
-  .artist[data-look="dark-luxury"] .booking { padding: 56px 16px; }
-  .artist[data-look="dark-luxury"] .booking .booking-intro img { max-height: 40vh; }
-  .artist[data-look="dark-luxury"] .booking .request { padding: 22px 16px; }
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: none;
 }
 
-/* ---------- Phone hero: tighter layout, text sits below the statue ---------- */
-@media (max-width: 600px) {
-  .artist[data-look="dark-luxury"] .dl-hero { min-height: auto; padding: 96px 18px 64px; }
-  .artist[data-look="dark-luxury"] .dl-hero-copy { margin-top: 52vh; }
-  .artist[data-look="dark-luxury"] .dl-hero-art { min-height: 0; }
-  .artist[data-look="dark-luxury"] .dl-hero-art::after {
-    background: linear-gradient(180deg, rgba(10, 10, 10, 0) 0%, rgba(10, 10, 10, 0) 40%, rgba(10, 10, 10, .9) 66%, #0a0a0a 88%);
+.artist[data-look="dark-luxury"] .dl-hero-bottom {
+  position: absolute;
+  z-index: 8;
+  left: 6%;
+  right: 6%;
+  bottom: 34px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-feature {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  width: min(350px, 35%);
+  color: #21182e;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-feature>img {
+  display: block;
+  width: 128px;
+  height: 88px;
+  flex: 0 0 128px;
+  object-fit: cover;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-feature>div {
+  display: grid;
+  gap: 7px;
+}
+
+.artist[data-look="dark-luxury"] .dl-feature-kicker {
+  color: #7c3aed;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .2em;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-feature strong {
+  font-size: 13px;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-feature button,
+.artist[data-look="dark-luxury"] .dl-hero-booking-card button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #6d28d9;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .14em;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-booking-card {
+  display: grid;
+  gap: 9px;
+  width: min(310px, 30%);
+  padding: 18px 20px;
+  background: #21152f;
+  color: #fff;
+}
+
+.artist[data-look="dark-luxury"] .dl-booking-pill {
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 30px;
+  background: #7c3aed;
+  color: white;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-booking-card strong {
+  font-family: Georgia, serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-booking-card>span:not(.dl-booking-pill) {
+  color: #c8bdd7;
+  font-size: 10px;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-booking-card button {
+  color: #d7bfff;
+  margin-top: 4px;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-editorial .dl-index {
+  top: 48%;
+  right: 2%;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-editorial .dl-index button {
+  color: #655775;
+  border-color: #b9aec7;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-editorial .dl-index button.is-active {
+  color: #6d28d9;
+  border-color: #6d28d9;
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-editorial .dl-hero-copy,
+.artist[data-look="dark-luxury"] .dl-hero-editorial .dl-scroll {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .artist[data-look="dark-luxury"] .dl-hero-editorial {
+    min-height: 820px;
+    height: 100svh;
+    padding: 100px 22px 24px;
   }
-  .artist[data-look="dark-luxury"] .dl-btn { width: 100%; justify-content: center; box-sizing: border-box; }
-  .artist[data-look="dark-luxury"] .dl-watch { margin-top: 18px; }
+
+  .artist[data-look="dark-luxury"] .dl-hero-meta {
+    top: 100px;
+    left: 22px;
+    font-size: 8px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-quote {
+    top: 19%;
+    left: 22px;
+    width: 35%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back {
+    top: 48%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back span {
+    font-size: clamp(90px, 16vw, 170px);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-number {
+    top: 17%;
+    right: 5%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    inset: 12% 15% 0 auto;
+    width: 65%;
+    height: 82%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-bottom {
+    left: 22px;
+    right: 22px;
+    bottom: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-editorial {
+    min-height: 780px;
+    height: auto;
+    padding: 86px 18px 24px;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(124, 58, 237, .12), transparent 48%),
+      #f7f4fb;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-meta {
+    top: 83px;
+    left: 18px;
+    gap: 8px;
+    font-size: 8px;
+    letter-spacing: .14em;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-quote {
+    top: 126px;
+    left: 18px;
+    width: 46%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-quote p {
+    font-size: 12px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-number {
+    top: 125px;
+    right: 18px;
+    font-size: 82px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back {
+    top: 43%;
+    left: -8%;
+    right: -8%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back span {
+    font-size: clamp(76px, 21vw, 130px);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    position: absolute;
+    inset: 190px 0 auto;
+    width: 100%;
+    height: 455px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-orbit {
+    top: 8%;
+    width: 78vw;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial .dl-hero-img {
+    width: 100%;
+    height: 100%;
+    object-position: center bottom;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-bottom {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-top: 560px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-feature,
+  .artist[data-look="dark-luxury"] .dl-hero-booking-card {
+    width: 100%;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-feature>img {
+    width: 108px;
+    height: 78px;
+    flex-basis: 108px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-booking-card {
+    padding: 15px 16px;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-editorial .dl-index {
+    display: none;
+  }
+}
+
+
+/* Light navigation treatment for the purple editorial hero */
+.artist[data-look="dark-luxury"] .dl-nav:not(.is-scrolled) {
+  background: rgba(247, 244, 251, .88);
+  border-bottom-color: rgba(38, 24, 54, .08);
+  backdrop-filter: blur(12px);
+}
+
+.artist[data-look="dark-luxury"] .dl-hero-editorial~* {
+  /* no global changes to the following sections */
+}
+
+.artist[data-look="dark-luxury"] .dl-nav:not(.is-scrolled) .dl-brand,
+.artist[data-look="dark-luxury"] .dl-nav:not(.is-scrolled) .dl-links button,
+.artist[data-look="dark-luxury"] .dl-nav:not(.is-scrolled) .dl-cta {
+  color: #21182e;
+}
+
+.artist[data-look="dark-luxury"] .dl-nav:not(.is-scrolled) .dl-cta {
+  border-color: #7c3aed;
+}
+
+.artist[data-look="dark-luxury"] .dl-nav:not(.is-scrolled) .dl-burger {
+  color: #21182e;
+}
+
+@media (max-width: 1100px) {
+  .artist[data-look="dark-luxury"] .dl-nav:not(.is-scrolled) .dl-links {
+    background: rgba(247, 244, 251, .98);
+    border-top-color: rgba(38, 24, 54, .1);
+  }
+
+  .artist[data-look="dark-luxury"] .dl-nav:not(.is-scrolled) .dl-links button {
+    color: #21182e;
+    border-bottom-color: rgba(38, 24, 54, .08);
+  }
+}
+
+
+
+/* =========================================================
+   FINAL DARK LUXURY OVERRIDES
+   Keep the editorial reference layout, but use the existing
+   Ink Studio dark palette. These rules intentionally work
+   even if the parent artist theme attribute differs.
+========================================================= */
+.artist .dl,
+.artist .dl * {
+  box-sizing: border-box;
+}
+
+.artist .dl {
+  --ink-bg: #070707;
+  --ink-panel: #111013;
+  --ink-text: #f4f1ed;
+  --ink-muted: #aaa4ad;
+  --ink-accent: #7c3aed;
+  --ink-line: rgba(255, 255, 255, .13);
+  background: var(--ink-bg) !important;
+  color: var(--ink-text) !important;
+}
+
+.artist .dl-nav {
+  background: rgba(7, 7, 7, .94) !important;
+  border-bottom: 1px solid var(--ink-line) !important;
+  backdrop-filter: blur(14px);
+}
+
+.artist .dl-nav.is-scrolled {
+  background: rgba(7, 7, 7, .97) !important;
+}
+
+.artist .dl-brand,
+.artist .dl-links button,
+.artist .dl-cta {
+  color: var(--ink-text) !important;
+}
+
+.artist .dl-hero {
+  min-height: 760px !important;
+  height: 100svh !important;
+  background:
+    radial-gradient(ellipse at 58% 45%, rgba(124, 58, 237, .19), transparent 37%),
+    radial-gradient(ellipse at 70% 52%, rgba(124, 58, 237, .08), transparent 55%),
+    #070707 !important;
+}
+
+.artist .dl-hero-meta,
+.artist .dl-hero-quote small,
+.artist .dl-feature-kicker {
+  color: #b8b0c2 !important;
+}
+
+.artist .dl-hero-quote p {
+  color: #f4f1ed !important;
+}
+
+.artist .dl-quote-mark,
+.artist .dl-meta-dot,
+.artist .dl-feature-kicker,
+.artist .dl-hero-feature button,
+.artist .dl-hero-booking-card button {
+  color: #a879ff !important;
+}
+
+.artist .dl-hero-title-back {
+  color: #7c3aed !important;
+  text-shadow: 0 0 38px rgba(124, 58, 237, .16);
+  z-index: 2 !important;
+}
+
+.artist .dl-hero-art-editorial {
+  z-index: 3 !important;
+}
+
+.artist .dl-hero-img {
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  filter: contrast(1.08) saturate(.78) !important;
+}
+
+.artist .dl-hero-orbit {
+  border-color: rgba(124, 58, 237, .72) !important;
+  box-shadow: 0 0 55px rgba(124, 58, 237, .23) !important;
+  background: rgba(124, 58, 237, .035);
+}
+
+.artist .dl-hero-number {
+  color: transparent !important;
+}
+
+.artist .dl-hero-number span {
+  -webkit-text-stroke: 1px rgba(236, 229, 245, .55) !important;
+  color: transparent !important;
+}
+
+.artist .dl-index button {
+  color: #aaa4ad !important;
+}
+
+.artist .dl-index button.is-active {
+  color: #b78aff !important;
+  border-color: #7c3aed !important;
+}
+
+.artist .dl-hero-bottom {
+  z-index: 8 !important;
+}
+
+.artist .dl-hero-feature strong {
+  color: #f4f1ed !important;
+}
+
+.artist .dl-hero-feature button {
+  background: transparent !important;
+}
+
+.artist .dl-hero-booking-card {
+  background: #17121f !important;
+  border: 1px solid rgba(167, 120, 255, .38) !important;
+  color: #f4f1ed !important;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .38);
+}
+
+.artist .dl-booking-pill {
+  background: #7c3aed !important;
+  color: #fff !important;
+}
+
+.artist .dl-hero-booking-card strong,
+.artist .dl-hero-booking-card>span:not(.dl-booking-pill) {
+  color: #f4f1ed !important;
+}
+
+.artist .dl-block,
+.artist .dl-work,
+.artist .dl-about,
+.artist .dl-awards,
+.artist .dl-contact {
+  background-color: #090909 !important;
+  color: #f4f1ed !important;
+  border-color: var(--ink-line) !important;
+}
+
+.artist .dl-h2,
+.artist .dl-award strong,
+.artist .dl-stats strong {
+  color: #f4f1ed !important;
+}
+
+.artist .dl-h2 span,
+.artist .dl-links button.is-active::after {
+  color: #a879ff !important;
+}
+
+.artist .dl-sub,
+.artist .dl-bio,
+.artist .dl-details li,
+.artist .dl-stats small,
+.artist .dl-award small {
+  color: #aaa4ad !important;
+}
+
+.artist .dl-about-photo img {
+  filter: grayscale(82%) contrast(1.06) !important;
+}
+
+.artist .dl-work-row li {
+  background: #17151a !important;
+}
+
+.artist .dl-outline,
+.artist .dl-arrows button {
+  border-color: rgba(167, 120, 255, .55) !important;
+  color: #f4f1ed !important;
+  background: transparent !important;
+}
+
+.artist .dl-outline:hover,
+.artist .dl-btn,
+.artist .dl-cta {
+  background: #7c3aed !important;
+  border-color: #7c3aed !important;
+  color: #fff !important;
+}
+
+.artist .dl-btn:hover,
+.artist .dl-cta:hover {
+  background: #9b65ff !important;
+  border-color: #9b65ff !important;
+  color: #fff !important;
+}
+
+.artist .dl-award {
+  border-color: var(--ink-line) !important;
+}
+
+.artist .dl-laurel {
+  color: #a879ff !important;
+}
+
+@media (max-width: 760px) {
+  .artist .dl-hero {
+    min-height: 820px !important;
+    height: auto !important;
+    padding-top: 110px !important;
+    padding-bottom: 245px !important;
+  }
+
+  .artist .dl-hero-title-back {
+    top: 38% !important;
+    font-size: clamp(64px, 17vw, 120px) !important;
+  }
+
+  .artist .dl-hero-art-editorial {
+    width: 100% !important;
+    height: 65% !important;
+    top: 22% !important;
+  }
+
+  .artist .dl-hero-bottom {
+    bottom: 18px !important;
+    left: 5% !important;
+    right: 5% !important;
+    display: grid !important;
+    gap: 12px !important;
+  }
+
+  .artist .dl-hero-booking-card {
+    width: 100% !important;
+  }
+}
+/* Phones: the editorial hero stacks in order: picture at the top, then the big name,
+   then the quote, then the booking cards. Laptop and tablet layouts are not changed. */
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-editorial {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: auto !important;
+    height: auto !important;
+    padding: 120px 22px 32px !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-meta {
+    position: absolute !important;
+    top: 84px !important;
+    left: 22px !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-number {
+    position: absolute !important;
+    top: 84px !important;
+    right: 22px !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: 50svh !important;
+    min-height: 300px !important;
+    order: 1 !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-orbit {
+    position: absolute !important;
+    top: calc(120px + 25svh - 35vw) !important;
+    width: 70vw !important;
+    height: 70vw !important;
+    max-width: 340px !important;
+    max-height: 340px !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 auto !important;
+    transform: none !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    transform: none !important;
+    margin-top: 18px !important;
+    text-align: center !important;
+    order: 2 !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back span {
+    font-size: 14vw !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-quote {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: auto !important;
+    margin-top: 24px !important;
+    order: 3 !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-bottom {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin-top: 28px !important;
+    order: 4 !important;
+  }
+}
+
+/* Laptops and tablets: the main portrait sits in the middle of the hero, with the name behind it.
+   Phones keep the stacked layout above. */
+@media (min-width: 601px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    position: absolute !important;
+    top: 8% !important;
+    bottom: 0 !important;
+    left: 50% !important;
+    right: auto !important;
+    width: min(44vw, 600px) !important;
+    height: 88% !important;
+    transform: translateX(-50%) !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back {
+    top: 66% !important;
+  }
+}
+
+/* The studio name shows as a plain centred title, with no large purple word behind the portrait. */
+@media (min-width: 601px) {
+  .artist[data-look="dark-luxury"] .dl-hero-title-back {
+    top: 150px !important;
+    bottom: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+    text-align: center !important;
+    z-index: 5 !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back span {
+    font-size: clamp(32px, 3.6vw, 56px) !important;
+    color: #fff !important;
+    -webkit-text-stroke: 0 !important;
+    text-shadow: none !important;
+    letter-spacing: .08em;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    top: 26% !important;
+    height: 74% !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-title-back {
+    order: 0 !important;
+    margin-top: 0 !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back span {
+    font-size: 9vw !important;
+    color: #fff !important;
+    -webkit-text-stroke: 0 !important;
+    text-shadow: none !important;
+    letter-spacing: .08em;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    order: 1 !important;
+  }
+}
+
+/* Phones: the studio name is centred above the portrait, and the large "07" is hidden so it does not overlap the name. */
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-title-back {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-title-back span {
+    display: inline-block !important;
+    transform: none !important;
+  }
+
+  .artist[data-look="dark-luxury"] .dl-hero-number {
+    display: none !important;
+  }
+}
+
+/* The circle behind the portrait is removed on every screen size. */
+.artist[data-look="dark-luxury"] .dl-hero-orbit {
+  display: none !important;
+}
+
+/* Phones: the portrait is centred on the screen. */
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    align-self: center !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+  }
+}
+
+/* Own phone and page rules for this theme only (no shared CSS needed). */
+.artist[data-look="dark-luxury"] { overflow: visible; overflow-x: clip; }
+
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-img {
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    width: 100% !important; height: 100% !important; max-width: 100% !important;
+    margin: 0 auto !important; translate: 0 0 !important; transform: none !important; scale: 1 !important;
+    object-fit: contain !important; object-position: center center !important;
+  }
+  .artist[data-look="dark-luxury"] .dl-halo {
+    left: 0 !important; right: 0 !important; margin: 0 auto !important; translate: 0 0 !important;
+  }
+}
+
+/* The portrait is a little larger in Theme 01, on laptops and phones. */
+@media (min-width: 601px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    width: min(50vw, 680px) !important;
+    height: 92% !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    height: 58svh !important;
+    min-height: 340px !important;
+  }
+}
+
+/* The portrait is larger again in Theme 01, on laptops and phones. */
+@media (min-width: 601px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    width: min(58vw, 780px) !important;
+    height: 96% !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    height: 68svh !important;
+    min-height: 400px !important;
+  }
+}
+
+/* Theme 01: the portrait is larger again. */
+
+@media (min-width: 601px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    width: min(66vw, 880px) !important;
+    height: 100% !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    height: 78svh !important;
+    min-height: 460px !important;
+  }
+}
+
+/* Theme 01 hero: the name is not shown in the hero, and the portrait sits higher and larger. */
+.artist[data-look="dark-luxury"] .dl-hero-title-back {
+  display: none !important;
+}
+
+@media (min-width: 601px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial {
+    top: 0 !important;
+    height: 100% !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-editorial {
+    padding-top: 96px !important;
+  }
+}
+
+/* Theme 01 mobile menu: plain dark panel with white links. */
+.artist[data-look="dark-luxury"] .dl-links.is-open {
+  background: #0b0b0d !important;
+}
+
+.artist[data-look="dark-luxury"] .dl-links.is-open > button,
+.artist[data-look="dark-luxury"] .dl-links.is-open .dl-menu-book {
+  color: #ffffff !important;
+}
+
+.artist[data-look="dark-luxury"] .dl-links.is-open > button.is-active {
+  color: #ffffff !important;
 }
 
 /* ---------- After the merge ---------- */
-.artist[data-look="dark-luxury"] .dl { --red: #c91425; --muted: #b3aca7; --line: rgba(255, 255, 255, .12); }
-/* The words stay readable where they meet the picture */
-.artist[data-look="dark-luxury"] .dl-hero-copy { text-shadow: 0 0 22px rgba(0, 0, 0, .75); }
-.artist[data-look="dark-luxury"][data-page] :is(.dl-label, .dl-coords, .dl-tags, .dl-award strong, .dl-award small, .dl-stats small, .dl-btn, .dl-outline, .dl-watch, .dl-scroll) { font-size: 13px; }
-.artist[data-look="dark-luxury"][data-page] :is(.dl-desc, .dl-sub, .dl-bio, .dl-details li) { font-size: 17px; line-height: 1.6; }
+.artist[data-look="dark-luxury"] .dl-burger { padding: 11px; margin: -5px -5px -5px 0; justify-self: end; grid-column: -2; }
+/* Words that can be read, buttons that can be hit */
+.artist[data-look="dark-luxury"][data-page] :is(.dl-label, .dl-coords, .dl-award strong, .dl-award small, .dl-stats small, .dl-btn, .dl-outline, .dl-links button, .dl-hero-quote small, .dl-hero-booking-card > span) { font-size: 13px; }
+.artist[data-look="dark-luxury"][data-page] :is(.dl-feature-kicker, .dl-booking-pill) { font-size: 12px; }
+.artist[data-look="dark-luxury"][data-page] :is(.dl-hero-feature, .dl-hero-booking-card) button { min-height: 44px; margin: 0; font-size: 13px; text-transform: uppercase; }
+.artist[data-look="dark-luxury"] :is(.dl-hero-meta, .dl-feature-kicker, .dl-booking-pill) { text-transform: uppercase; }
+.artist[data-look="dark-luxury"][data-page] :is(.dl-sub, .dl-bio, .dl-details li) { font-size: 17px; line-height: 1.6; }
 .artist[data-look="dark-luxury"] .dl-sub { margin-bottom: 18px; }
-/* The picture always fills its side, whatever its shape, and never runs under the words */
-.artist[data-look="dark-luxury"][data-page] .dl-hero-art { inset: 0 0 0 auto; width: 54%; height: 100%; min-height: 0; opacity: 1; }
-.artist[data-look="dark-luxury"][data-page] .dl-hero-img { top: 0; right: 0; width: 100%; height: 100%; max-height: none; transform: none; object-fit: cover; object-position: center top; }
-.artist[data-look="dark-luxury"][data-page] .dl-hero-copy { width: 46%; max-width: none; padding-right: 24px; margin-top: 0; }
-.artist[data-look="dark-luxury"][data-page] .dl-h1 { font-size: clamp(58px, 7.4vw, 124px); overflow-wrap: break-word; }
-.artist[data-look="dark-luxury"][data-page] .dl-nav { background: linear-gradient(180deg, rgba(0, 0, 0, .92), rgba(0, 0, 0, .72)); }
-.artist[data-look="dark-luxury"] :is(.dl-halo, .dl-index) { display: none; }
-.artist[data-look="dark-luxury"] .dl-coords { margin-bottom: 14px; }
-.artist[data-look="dark-luxury"] .dl-links button { font-size: 13px; }
-@media (max-width: 700px) {
-  .artist[data-look="dark-luxury"][data-page] .dl-hero { height: auto; max-height: none; min-height: 0; padding: 0 18px 56px; background: #070707; }
-  .artist[data-look="dark-luxury"][data-page] .dl-hero-art { position: relative; inset: auto; width: auto; height: 58svh; min-height: 330px; margin-inline: -18px; }
-  .artist[data-look="dark-luxury"][data-page] .dl-hero-art::after { background: linear-gradient(180deg, transparent 55%, #070707 98%); }
-  .artist[data-look="dark-luxury"][data-page] .dl-hero { display: flex; flex-direction: column-reverse; align-items: stretch; }
-  .artist[data-look="dark-luxury"][data-page] .dl-hero-copy { width: auto; margin-top: -48px; padding: 0; }
-  .artist[data-look="dark-luxury"][data-page] .dl-h1 { font-size: clamp(50px, 16vw, 72px); }
-  .artist[data-look="dark-luxury"] .dl-scroll { display: none; }
+.artist .dl-nav .dl-burger { color: var(--ink-text) !important; }
+.artist[data-look="dark-luxury"] .dl-contact { background-image: radial-gradient(ellipse at 0% 60%, rgba(124, 58, 237, .16), transparent 60%); }
+.artist[data-look="dark-luxury"][data-page] .dl-stats small { overflow-wrap: normal; letter-spacing: .04em; }
+/* The edges of the photo run out into the black, clear of the words */
+.artist[data-look="dark-luxury"] .dl-hero-art-editorial::after { display: none; }
+@media (min-width: 601px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial { width: min(50vw, 800px) !important; }
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial .dl-hero-img {
+    object-fit: cover !important;
+    object-position: center top !important;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+  }
+  .artist[data-look="dark-luxury"] .dl-hero-quote { width: 19%; }
+  .artist[data-look="dark-luxury"] .dl-hero-feature { width: 23%; flex-direction: column; align-items: flex-start; }
+  .artist[data-look="dark-luxury"] .dl-hero-booking-card { width: min(300px, 26%); }
 }
-.artist[data-look="dark-luxury"] .dl-burger { justify-self: end; grid-column: -2; }
+@media (max-width: 600px) {
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial { height: auto !important; min-height: 0 !important; aspect-ratio: 1 / 1.08; }
+  .artist[data-look="dark-luxury"] .dl-hero-art-editorial .dl-hero-img { object-fit: cover !important; object-position: center top !important; }
+  .artist[data-look="dark-luxury"] .dl-hero-bottom { width: 100%; }
+}
+@media (min-width: 601px) and (max-width: 1200px) { .artist[data-look="dark-luxury"] .dl-hero-meta { flex-direction: column; align-items: flex-start; } .artist[data-look="dark-luxury"] .dl-meta-dot { display: none; } }
+@media (max-width: 600px) { .artist[data-look="dark-luxury"] .dl-hero-editorial { padding-top: 122px !important; } }
+.artist[data-look="dark-luxury"] .dl-hero-booking-card { margin-left: auto; }

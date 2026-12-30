@@ -1257,6 +1257,20 @@
   display: none !important;
 }
 
+/* Own phone and page rules for this theme only (no shared CSS needed). */
+.artist[data-look="neo-brutalist"] { overflow: visible; overflow-x: clip; }
+
+@media (max-width: 600px) {
+  .artist[data-look="neo-brutalist"] .aw4-hero-img {
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
+    width: 100% !important; height: 100% !important; max-width: 100% !important;
+    margin: 0 auto !important; translate: 0 0 !important; transform: none !important; scale: 1 !important;
+    object-fit: contain !important; object-position: center center !important;
+  }
+  .artist[data-look="neo-brutalist"] .aw4-ring { display: none !important; }
+}
+
+
 /* Small repairs */
 .artist .aw4 .aw4-kicker { color: #ff5a5f; }
 .artist .aw4 .aw4-about .aw4-kicker { color: var(--red); }
@@ -1274,3 +1288,9 @@
   .artist .aw4 .aw4-about-art:not(:has(img)) { display: none; }
   .artist .aw4 .aw4-hero-art:not(:has(img)) { height: 250px; min-height: 0; }
 }
+/* Phones: the bar is solid, and the photo starts below it */
+@media (max-width: 600px) {
+  .artist[data-look="neo-brutalist"][data-page] .aw4 .aw4-nav { background: #080808; }
+  .artist[data-look="neo-brutalist"][data-page] .aw4 .aw4-hero { padding-top: 74px; }
+}
+@media (max-width: 360px) { .artist[data-look] .aw4-brand :is(strong, span) { font-size: 16px; } }
