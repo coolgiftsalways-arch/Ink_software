@@ -263,6 +263,7 @@ async function readRoom(tx: Database, place: Place, ready: boolean) {
     // Clients see where to pay only when there is something to pay.
     upiId: side === "artist" || deposit?.state === "asked" ? upiId : "",
     depositPaise: upiId ? depositPaise : 0,
+    read: (side === "artist" ? room?.artistRead : room?.clientRead) ?? 0, // Before this time
     seen: (side === "artist" ? room?.clientRead : room?.artistRead) ?? 0,
     // A stranger can ask for a tattoo with somebody else's number, so the
     // client's side never shows the name we already had for it.
@@ -276,8 +277,9 @@ async function readRoom(tx: Database, place: Place, ready: boolean) {
 type Room = Awaited<ReturnType<typeof readRoom>>;
 
 /* With the version, a page that asks again gets a tiny answer. */
-const withVersion = (room: Room) => ({
+const withVersion = ({ read, ...room }: Room) => ({
   ...room,
+  read,
   version: hashToken(JSON.stringify(room)).slice(0, 16),
 });
 

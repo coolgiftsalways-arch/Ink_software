@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Ellipsis, ImagePlus, SendHorizontal, Trash2 } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowDown, ChevronRight, Ellipsis, ImagePlus, SendHorizontal, Trash2 } from "lucide-react";
 
 import { dateTime, rupees } from "../api.ts";
 import { Notice } from "../ui.tsx";
 import type { Act, AddPhoto } from "./Compose.tsx";
-import { OnSkin } from "./OnSkin.tsx";
-import { layersOf, type Design, type Post, type RoomData, type RoomPhoto } from "./types.ts";
+import { Thumb } from "./Thumb.tsx";
+import { type Design, type Post, type RoomData, type RoomPhoto } from "./types.ts";
 import { Viewer } from "./Viewer.tsx";
 
 /* The chat next to the design. */
@@ -14,11 +14,15 @@ export function Talk({
   url,
   act,
   addPhoto,
+  onDesign,
+  isShown,
 }: {
   room: RoomData;
   url: (id: string) => string;
   act: Act;
   addPhoto: AddPhoto;
+  onDesign: (number: number) => void; // Shows that version large
+  isShown: boolean; // Not behind the other tab
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,11 +36,39 @@ export function Talk({
   const versionOf = (number: number | null) => `version ${versions.indexOf(number ?? 0) + 1}`;
   const lastMine = posts.findLast((post) => post.author === side)?.number;
 
-  // New messages come into view inside the list, never by moving the page.
-  useEffect(() => {
-    const box = list.current;
-    box?.scrollTo({ top: box.scrollHeight });
-  }, [posts.length]);
+  // The list stays at the newest message, also when the keyboard opens or a
+  // photo arrives. Somebody who reads older messages isn't moved.
+  const isAtEnd = useRef(true);
+  const place = useRef(0);
+  const [hasNew, setHasNew] = useState(false);
+  const toEnd = () => {
+    isAtEnd.current = true;
+    setHasNew(false);
+    list.current?.scrollTo({ top: list.current.scrollHeight });
+  };
+  useLayoutEffect(() => {
+    const box = list.current!;
+    const stay = () => box.clientHeight && box.scrollTo({ top: isAtEnd.current ? box.scrollHeight : place.current });
+    if (isShown) stay();
+    const observer = new ResizeObserver(stay);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [isShown]);
+  const newest = posts.at(-1);
+  const isNewestMine = newest?.author === side;
+  useLayoutEffect(() => {
+    if (isAtEnd.current || isNewestMine) toEnd();
+    else setHasNew(true);
+  }, [newest?.number, isNewestMine]);
+  function scrolled() {
+    const box = list.current!;
+    if (!box.clientHeight) return; // Behind the other tab
+    // A photo that just got its height also makes a gap. Only moving up leaves the end.
+    if (box.scrollHeight - box.scrollTop - box.clientHeight < 60) isAtEnd.current = true;
+    else if (box.scrollTop < place.current - 2) isAtEnd.current = false;
+    place.current = box.scrollTop;
+    if (isAtEnd.current) setHasNew(false);
+  }
 
   async function run(work: () => Promise<unknown>) {
     setBusy(true);
@@ -97,21 +129,23 @@ export function Talk({
     if (post.kind === "waived") return "You don’t need to pay a deposit.";
     const picture = post.design;
     const body = room.photos.find(({ id }) => id === picture?.bodyId);
+    if (post.kind !== "design" && post.kind !== "change") return post.text;
+    const isDesign = post.kind === "design";
+    const title = isDesign ? `Design, ${versionOf(post.number)}` : `Please change ${versionOf(post.about)}`;
+    if (!picture) return <><strong>{title}</strong>{post.text}</>;
     return (
       <>
-        {post.kind === "design" && (
-          <strong>
-            Design, {versionOf(post.number)}
-            {picture?.pricePaise ? `, ${rupees(picture.pricePaise)}` : ""}
-          </strong>
-        )}
-        {post.kind === "change" && <strong>Please change {versionOf(post.about)}</strong>}
-        {picture && (
-          <div className="talk-design">
-            <OnSkin url={url} photos={room.photos} body={body} layers={layersOf(picture)} />
-            {body && <button type="button" aria-label="Open the design" title="Open the design" onClick={() => setOpen({ body, design: picture })} />}
-          </div>
-        )}
+        <div className="talk-card">
+          <Thumb room={room} url={url} design={picture} size={68} />
+          <span className="talk-card-words">
+            <strong>{title}</strong>
+            <small>{isDesign ? [picture.size, picture.pricePaise && rupees(picture.pricePaise)].filter(Boolean).join(", ") || "Tap to see it" : "Moved on the skin"}</small>
+          </span>
+          <ChevronRight size={20} aria-hidden="true" />
+          {(isDesign || body) && (
+            <button type="button" aria-label={`Open ${title}`} onClick={() => (isDesign ? onDesign(post.number) : setOpen({ body: body!, design: picture }))} />
+          )}
+        </div>
         {post.text}
       </>
     );
@@ -119,9 +153,10 @@ export function Talk({
 
   return (
     <section className="talk" aria-label="Chat">
-      <ol ref={list} tabIndex={0} aria-label="Messages">
+      <ol ref={list} tabIndex={0} aria-label="Messages" onScroll={scrolled} onLoadCapture={() => isAtEnd.current && toEnd()}>
         <li className="talk-start">
           Your private room. Only {side === "client" ? `you and ${room.studioName}` : `you and ${other}`} can see it.
+          {side === "client" && " To come back later, tap “Save link” and send it to yourself on WhatsApp."}
         </li>
         {posts.map((post) => (
           <li key={post.number} className={post.author === side ? "mine" : ""}>
@@ -135,6 +170,7 @@ export function Talk({
           </li>
         ))}
       </ol>
+      {hasNew && <button type="button" className="talk-new" onClick={toEnd}><ArrowDown size={17} aria-hidden="true" /> New message</button>}
       {open && <Viewer url={url} photos={room.photos} {...open} onClose={() => setOpen(undefined)} />}
       <Notice>{error}</Notice>
       {isClosed ? (
@@ -156,8 +192,8 @@ export function Talk({
               }}
             />
           </label>
-          <input className="input" aria-label="Message" placeholder={`Message ${other}`} maxLength={1500} value={text} onChange={(event) => setText(event.target.value)} />
-          <button className="round talk-send" aria-label="Send" disabled={busy || !text.trim()}>
+          <input className="input" aria-label="Message" placeholder={`Message ${other}`} enterKeyHint="send" autoComplete="off" maxLength={1500} value={text} onChange={(event) => setText(event.target.value)} />
+          <button className="round talk-send" aria-label="Send" onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()} /* The keyboard stays open */ disabled={busy || !text.trim()}>
             <SendHorizontal size={20} aria-hidden="true" />
           </button>
         </form>

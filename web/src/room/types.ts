@@ -89,6 +89,7 @@ export interface RoomData {
   deposit: DepositState | null;
   upiId: string;
   depositPaise: number; // Asked by itself after a yes
+  read: number; // The last post this side saw before now
   seen: number; // The last post the other side saw
   client: { name: string; phone: string; isLockedOut: boolean } | null;
   consent: { signedAt: string; id: string | null } | null; // The id is for the artist
@@ -119,16 +120,17 @@ export function lastWords(last: LastPost | null, me: Side): string {
   return last.author === me ? `You: ${words}` : words;
 }
 
-/* The newest design, and what the client said about it last. */
-export function currentDesign(posts: Post[]) {
+/* The newest design, and what the client said about it last. With a number, that older one. */
+export function currentDesign(posts: Post[], number?: number) {
   const versions = posts.filter((post) => post.kind === "design");
-  const post = versions.at(-1);
+  const post = versions.find((one) => one.number === number) ?? versions.at(-1);
   if (!post) return undefined;
   const answer = posts.findLast((other) => other.about === post.number);
   return {
     post,
     design: post.design!,
-    version: versions.length,
+    version: versions.indexOf(post) + 1,
+    isOld: post !== versions.at(-1),
     answer,
     state: answer?.kind === "approved" ? "approved" : answer ? "change" : "waiting",
   } as const;

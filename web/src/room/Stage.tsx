@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Camera, Heart, Pencil, SplitSquareHorizontal } from "lucide-react";
 
 import { rupees } from "../api.ts";
@@ -33,12 +33,16 @@ export function Stage({
   act,
   addPhoto,
   onCompose,
+  shown,
+  onNewest,
 }: {
   room: RoomData;
   url: (id: string) => string;
   act: Act;
   addPhoto: AddPhoto;
   onCompose: () => void;
+  shown?: number; // An older design, to look at
+  onNewest: () => void;
 }) {
   const [mode, setMode] = useState<"look" | "sure" | "change">("look");
   const [split, setSplit] = useState<number>();
@@ -49,7 +53,8 @@ export function Stage({
   const [wish, setWish] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const now = currentDesign(room.posts);
+  const now = currentDesign(room.posts, shown);
+  const top = useRef<HTMLElement>(null);
   const isClient = room.side === "client";
   const isClosed = room.status === "declined";
 
@@ -102,7 +107,7 @@ export function Stage({
     );
   }
 
-  const { design, state, version, post } = now;
+  const { design, state, version, post, isOld } = now;
   const body = room.photos.find(({ id }) => id === design.bodyId);
   const facts = [design.size, design.pricePaise && rupees(design.pricePaise)].filter(Boolean).join(", ");
   const isMoving = mode === "change" && Boolean(body);
@@ -111,14 +116,16 @@ export function Stage({
   const spot = ({ x, y, width, angle }: Placement) => ({ x, y, width, angle });
 
   return (
-    <section className="stage">
+    <section className={`stage ${isMoving ? "stage--move" : ""}`} ref={top}>
       <header>
         <h2>Version {version}</h2>
         {state === "approved" && <span className="badge badge--booked">Agreed</span>}
         {state === "change" && <span className="badge badge--new">Change asked</span>}
-        {state === "waiting" && <span className="badge badge--quoted">{isClient ? "Your answer?" : "Waiting for the client"}</span>}
+        {state === "waiting" && !isOld && <span className="badge badge--quoted">{isClient ? "Your answer?" : "Waiting for the client"}</span>}
+        {isOld && <span className="badge">Older version</span>}
         {facts && <strong>{facts}</strong>}
       </header>
+      {isMoving && <p className="move-tip"><strong>Move it yourself.</strong> {layers.length > 1 ? "Tap a part of the design, then drag it to where you want it." : "Drag the design to where you want it."}</p>}
       <OnSkin
         url={url}
         photos={room.photos}
@@ -157,7 +164,7 @@ export function Stage({
       )}
 
       {plan(design) && <p className="plan">{plan(design)}</p>}
-      {state === "approved" && (
+      {state === "approved" && !isOld && (
         <p className="agreed">
           {isClient ? <FillingHeart /> : <DrawnCheck />}
           {isClient
@@ -166,14 +173,15 @@ export function Stage({
         </p>
       )}
 
-      {isClient && !isClosed && mode === "look" && (
-        <div className="actions">
+      {isOld && <div className="stage-bar"><Button onClick={onNewest}>See the newest version</Button></div>}
+      {isClient && !isClosed && !isOld && mode === "look" && (
+        <div className="actions stage-bar">
           {state !== "approved" && <Button kind="coral" onClick={() => setMode("sure")}><Heart size={18} aria-hidden="true" /> I love it</Button>}
-          <Button kind="light" onClick={() => setMode("change")}><Pencil size={18} aria-hidden="true" /> Change something</Button>
+          <Button kind="light" onClick={() => { setMode("change"); setSplit(undefined); top.current?.scrollIntoView({ block: "start" }); }}><Pencil size={18} aria-hidden="true" /> Change something</Button>
         </div>
       )}
       {mode === "sure" && (
-        <div className="sure">
+        <div className="sure stage-bar">
           <p>
             <strong>Agree on version {version}{facts && `: ${facts}`}?</strong>
             {room.studioName} gets your yes, and you choose a date together.{" "}
@@ -191,7 +199,6 @@ export function Stage({
         <div className="sure">
           {body && (
             <>
-              <p><strong>Move it yourself</strong>{layers.length > 1 ? "Tap a part of the design, then drag it to where you want it." : "Drag the design to where you want it."}</p>
               <PlacementSliders at={layers[chosen]!} onMove={(at) => move(chosen, at)} />
               {design.photoCm && <p className="real-size">Now about <strong>{realSize(layers, room.photos, body, design.photoCm)}</strong></p>}
             </>
@@ -202,7 +209,7 @@ export function Stage({
             ))}
           </div>
           <textarea className="input" rows={2} maxLength={1500} aria-label="What should change?" placeholder="Or say it in your own words" value={wish} onChange={(event) => setWish(event.target.value)} />
-          <div className="actions">
+          <div className="actions stage-bar">
             <Button
               kind="coral"
               busy={busy}
@@ -223,8 +230,8 @@ export function Stage({
           </div>
         </div>
       )}
-      {!isClient && (
-        <Button kind={state === "change" ? "coral" : "light"} onClick={onCompose}>Make a new version</Button>
+      {!isClient && !isOld && (
+        <div className="stage-bar"><Button kind={state === "approved" ? "light" : "coral"} onClick={onCompose}>Make a new version</Button></div>
       )}
       <Notice>{error}</Notice>
     </section>

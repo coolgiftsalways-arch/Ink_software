@@ -44,7 +44,8 @@ function useScreenWidth(canvas: RefObject<HTMLCanvasElement | null>) {
   const [width, setWidth] = useState(0);
   useEffect(() => {
     const element = canvas.current!; // The observer can still call after it left the page
-    const measure = () => setWidth(Math.round(element.clientWidth * window.devicePixelRatio));
+    // Behind the other tab it has no size. It keeps its drawing, to be there at once.
+    const measure = () => element.clientWidth && setWidth(Math.round(element.clientWidth * window.devicePixelRatio));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);

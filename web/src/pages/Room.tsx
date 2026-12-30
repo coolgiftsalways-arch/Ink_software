@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Brush, MessageCircle } from "lucide-react";
 
 import { api, rupees, type Enquiry } from "../api.ts";
 import { PhotoError, prepareRoomPhoto } from "../photo.ts";
@@ -10,7 +10,8 @@ import { Forms } from "../room/Forms.tsx";
 import { saveRoom } from "../room/saved.ts";
 import { Stage } from "../room/Stage.tsx";
 import { Talk } from "../room/Talk.tsx";
-import type { RoomData } from "../room/types.ts";
+import { Thumb } from "../room/Thumb.tsx";
+import { currentDesign, type RoomData } from "../room/types.ts";
 import { Button, Field, Loading, Logo, Notice } from "../ui.tsx";
 import { WhatsApp } from "./Quote.tsx";
 
@@ -85,38 +86,144 @@ export function useRoom(path: string) {
   return { room, error, load, act, addPhoto };
 }
 
-function RoomView({ room, path, act, addPhoto, enquiryId }: { room: RoomData; path: string; act: Act; addPhoto: AddPhoto; enquiryId?: string }) {
+type Tab = "chat" | "design";
+
+/* The height above the keyboard. An iPhone lays the keyboard over the page. */
+function useScreen(element: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return undefined;
+    const fit = () => {
+      if (view.scale > 1.05) return; // Somebody zooms in
+      element.current?.style.setProperty("--high", `${view.height}px`);
+      element.current?.style.setProperty("--down", `${view.offsetTop}px`);
+    };
+    fit();
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => {
+      view.removeEventListener("resize", fit);
+      view.removeEventListener("scroll", fit);
+    };
+  }, [element]);
+}
+
+/* What waits for this side in the design, in a few words. */
+function designNews(room: RoomData) {
+  const isArtist = room.side === "artist";
+  const now = currentDesign(room.posts);
+  const { deposit } = room;
+  if (deposit?.state === "paid") return isArtist ? "Paid the deposit. Did it arrive?" : `${room.studioName} checks your deposit`;
+  if (!isArtist && deposit?.state === "asked") return `Deposit to pay: ${rupees(deposit.amountPaise)}`;
+  if (!isArtist && room.consentForm && room.status === "booked") return "Sign the consent form";
+  if (!isArtist && room.canReview) return "How was it? Write a review";
+  if (now) return { waiting: isArtist ? "Waiting for the client" : "Do you like it?", change: isArtist ? "The client asks for a change" : "Change asked", approved: "Agreed" }[now.state];
+  const hasBody = room.photos.some(({ kind }) => kind === "body");
+  if (isArtist) return hasBody ? "Their photo is here" : "Nothing sent yet";
+  return hasBody ? "Your photo is in" : "Add a photo of the spot";
+}
+
+/* Something the client has to do there, so their link opens on the design. */
+function needsClient(room: RoomData) {
+  const now = currentDesign(room.posts);
+  return (
+    room.deposit?.state === "asked" ||
+    (room.consentForm !== null && room.status === "booked") ||
+    room.canReview ||
+    (now ? now.state === "waiting" : !room.photos.some(({ kind }) => kind === "body"))
+  );
+}
+
+/* A design and the chat about it. A phone shows one of the two, the whole screen
+   for it. On a wide page they stand next to each other. */
+function RoomView({
+  room, path, act, addPhoto, enquiryId, first, bar, notice, isNarrow = false,
+}: {
+  room: RoomData;
+  path: string;
+  act: Act;
+  addPhoto: AddPhoto;
+  enquiryId?: string;
+  first: Tab;
+  bar: ReactNode;
+  notice?: ReactNode;
+  isNarrow?: boolean; // Beside the list of the inbox
+}) {
   // In the address, so that the back button of a phone closes the editor.
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const isOpenedHere = useRef(false);
+  const page = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useScreen(page);
   const isComposing = room.side === "artist" && params.has("design");
-  const top = useRef<HTMLDivElement>(null);
+  const [start] = useState(first); // What it opened on. News must not switch it
+  const wanted = params.get("tab");
+  const tab: Tab = isComposing ? "design" : wanted === "chat" || wanted === "design" ? wanted : start;
+  const setTab = (next: Tab) => setParams({ tab: next }, { replace: true });
+  const [shown, setShown] = useState<number>(); // An older version
   const url = (id: string) => `/api${path}/photos/${id}`;
+  const toTop = () => panel.current?.scrollIntoView({ block: "nearest" });
   const compose = (on: boolean) => {
-    if (on) setParams({ design: "1" });
+    if (on) setParams({ tab: "design", design: "1" });
     else if (isOpenedHere.current) navigate(-1);
-    else setParams({}, { replace: true });
+    else setParams({ tab: "design" }, { replace: true });
     isOpenedHere.current = on;
-    top.current?.scrollIntoView({ block: "start" });
+    setShown(undefined);
+    panel.current?.scrollTo({ top: 0 });
+    toTop();
+  };
+
+  // Messages that came while the design was on the screen. A design is on it already.
+  const newest = room.posts.at(-1)?.number ?? 0;
+  const [read, setRead] = useState(room.read);
+  useEffect(() => {
+    if (tab === "chat") setRead(newest);
+  }, [tab, newest]);
+  const unread = tab === "chat" ? 0 : room.posts.filter((post) => post.number > read && post.author !== room.side && post.kind !== "design").length;
+
+  const now = currentDesign(room.posts);
+  const openDesign = (number?: number) => {
+    setShown(number === now?.post.number ? undefined : number);
+    setTab("design");
+    panel.current?.scrollTo({ top: 0 });
+    toTop();
   };
   // What waits for an answer comes first. The offer to ask for one can wait.
   const isOnlyAsking = room.side === "artist" && (!room.deposit || room.deposit.state === "waived");
   const deposit = <Deposit room={room} act={act} enquiryId={enquiryId} />;
   return (
-    <>
-    {!isComposing && <div className="room-forms"><Forms room={room} act={act} /></div>}
-    <div className="room" ref={top}>
-      <div className="card room-stage">
-        {!isComposing && !isOnlyAsking && deposit}
-        {isComposing
-          ? <Compose room={room} url={url} act={act} addPhoto={addPhoto} onDone={() => compose(false)} />
-          : <Stage room={room} url={url} act={act} addPhoto={addPhoto} onCompose={() => compose(true)} />}
-        {!isComposing && isOnlyAsking && deposit}
+    <div className={`room-app ${isNarrow ? "room-app--narrow" : ""}`} data-tab={tab} ref={page}>
+      <header className="room-bar">{bar}</header>
+      <div className="room-tabs" role="group" aria-label="Show">
+        <button type="button" aria-pressed={tab === "chat"} onClick={() => setTab("chat")}>
+          <MessageCircle size={18} aria-hidden="true" /> Chat
+          {unread > 0 && <span className="unread">{unread}<span className="sr"> new</span></span>}
+        </button>
+        <button type="button" aria-pressed={tab === "design"} onClick={() => setTab("design")}><Brush size={18} aria-hidden="true" /> Design</button>
       </div>
-      <Talk room={room} url={url} act={act} addPhoto={addPhoto} />
+      {notice}
+      <div className="room">
+        <div className="room-design" ref={panel}>
+          {!isComposing && <div className="room-forms"><Forms room={room} act={act} /></div>}
+          <div className="card room-stage">
+            {!isComposing && !isOnlyAsking && deposit}
+            {isComposing
+              ? <Compose room={room} url={url} act={act} addPhoto={addPhoto} onDone={() => compose(false)} />
+              : <Stage key={shown ?? "newest"} room={room} url={url} act={act} addPhoto={addPhoto} onCompose={() => compose(true)} shown={shown} onNewest={() => openDesign()} />}
+            {!isComposing && isOnlyAsking && deposit}
+          </div>
+        </div>
+        <div className="room-chat">
+          <button type="button" className="room-strip" onClick={() => openDesign()}>
+            {now ? <Thumb room={room} url={url} design={now.design} size={44} /> : <i><Brush size={19} aria-hidden="true" /></i>}
+            <span className="strip-words"><strong>{now ? `Version ${now.version}` : "Design"}</strong><small>{designNews(room)}</small></span>
+            <b>Open</b>
+          </button>
+          <Talk room={room} url={url} act={act} addPhoto={addPhoto} onDesign={openDesign} isShown={tab === "chat"} />
+        </div>
+      </div>
     </div>
-    </>
   );
 }
 
@@ -143,34 +250,59 @@ export function TellThem({ room, id, label }: { room: RoomData; id: string; labe
   );
 }
 
-/* The artist's side, inside the dashboard. */
-export function ArtistRoom() {
-  const { id } = useParams();
+/* The artist's side. The inbox opens it on the chat, an enquiry on the design. */
+export function ArtistRoom({ inboxId }: { inboxId?: string }) {
+  const params = useParams();
+  const id = inboxId ?? params.id!;
   const path = `/rooms/${id}`;
   const { room, error, act, addPhoto } = useRoom(path);
 
-  const back = <Link className="back back--room" to={`/enquiries/${id}`}><ArrowLeft size={18} aria-hidden="true" /> Back to the enquiry</Link>;
-  if (!room || !("side" in room)) return <>{back}{error ? <Notice>{error}</Notice> : <Loading />}</>;
+  const back = inboxId
+    ? <Link className="back" to="/inbox" aria-label="All chats"><ArrowLeft size={22} aria-hidden="true" /></Link>
+    : <Link className="back" to={`/enquiries/${id}`} aria-label="Back to the enquiry"><ArrowLeft size={22} aria-hidden="true" /></Link>;
+  if (!room || !("side" in room)) {
+    return (
+      <div className={`room-app ${inboxId ? "room-app--narrow" : ""}`}>
+        <header className="room-bar">{back}</header>
+        {error ? <div className="room-notice"><Notice>{error}</Notice></div> : <Loading />}
+      </div>
+    );
+  }
   const { name, isLockedOut } = room.client!;
   return (
-    <>
-      {back}
-      <header className="room-head">
-        <div>
-          <h1>Design Room</h1>
-          <p>{name}: {room.idea}</p>
-        </div>
-        <TellThem room={room} id={id!} label="Tell them on WhatsApp" />
-      </header>
-      <Notice>{error}</Notice>
-      {isLockedOut && (
-        <div className="tip room-locked">
-          The room is locked: somebody typed the 4 digits wrong 5 times. Ask the client if it was them.
-          <Button kind="light" onClick={() => void act("/unlock", "POST")}>Unlock</Button>
+    <RoomView
+      room={room}
+      path={path}
+      act={act}
+      addPhoto={addPhoto}
+      enquiryId={id}
+      first={inboxId ? "chat" : "design"}
+      isNarrow={Boolean(inboxId)}
+      bar={
+        <>
+          {back}
+          <div className="room-name">
+            <h1><Link to={`/enquiries/${id}`} title="See the enquiry">{name}</Link></h1>
+            <p>{room.idea}</p>
+          </div>
+          <div className="actions">
+            {inboxId && <Link className="button button--dark wide-only" to={path}><Brush size={18} aria-hidden="true" /> Design Room</Link>}
+            <TellThem room={room} id={id} label="Tell them on WhatsApp" />
+          </div>
+        </>
+      }
+      notice={(error || isLockedOut) && (
+        <div className="room-notice">
+          <Notice>{error}</Notice>
+          {isLockedOut && (
+            <div className="tip room-locked">
+              The room is locked: somebody typed the 4 digits wrong 5 times. Ask the client if it was them.
+              <Button kind="light" onClick={() => void act("/unlock", "POST")}>Unlock</Button>
+            </div>
+          )}
         </div>
       )}
-      <RoomView room={room} path={path} act={act} addPhoto={addPhoto} enquiryId={id} />
-    </>
+    />
   );
 }
 
@@ -224,22 +356,26 @@ export function ClientRoom() {
   }
   return (
     <main className="room-page">
-      <Link className="back back--room" to="/my-chats"><ArrowLeft size={18} aria-hidden="true" /> My chats</Link>
-      <header className="room-head">
-        <div>
-          <h1>Design Room</h1>
-          <p>You and <Link to={`/book/${room.slug}`}>{room.studioName}</Link></p>
-        </div>
-        <WhatsApp
-          kind="light"
-          phone=""
-          text={`My Design Room with ${room.studioName}: ${window.location.href}`}
-          label="Save the link on WhatsApp"
-        />
-      </header>
-      <p className="room-save">To come back later, save the link in a chat with yourself, or open the page of {room.studioName} again in this browser.</p>
-      <Notice>{error}</Notice>
-      <RoomView room={room} path={path} act={act} addPhoto={addPhoto} />
+      <RoomView
+        room={room}
+        path={path}
+        act={act}
+        addPhoto={addPhoto}
+        first={needsClient(room) ? "design" : "chat"}
+        bar={
+          <>
+            <Link className="back" to="/my-chats" aria-label="My chats"><ArrowLeft size={22} aria-hidden="true" /></Link>
+            <div className="room-name">
+              <h1><Link to={`/book/${room.slug}`}>{room.studioName}</Link></h1>
+              <p>Your Design Room</p>
+            </div>
+            <div className="actions room-link-save">
+              <WhatsApp kind="light" phone="" text={`My Design Room with ${room.studioName}: ${window.location.href}`} label="Save link" />
+            </div>
+          </>
+        }
+        notice={error && <div className="room-notice"><Notice>{error}</Notice></div>}
+      />
     </main>
   );
 }

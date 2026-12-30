@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, NavLink, useParams } from "react-router";
-import { ArrowLeft, Brush, MessagesSquare } from "lucide-react";
+import { NavLink, useParams } from "react-router";
+import { MessagesSquare } from "lucide-react";
 
 import { api, timeAgo } from "../api.ts";
 import { useStudio } from "../Dashboard.tsx";
-import { Deposit } from "../room/Deposit.tsx";
-import { Talk } from "../room/Talk.tsx";
 import { lastWords, type LastPost } from "../room/types.ts";
-import { Button, Loading, LoadingRows, Notice, useReveal } from "../ui.tsx";
-import { TellThem, useRoom } from "./Room.tsx";
+import { Button, LoadingRows, Notice, useReveal } from "../ui.tsx";
+import { ArtistRoom } from "./Room.tsx";
 
 const REFRESH_MS = 5_000;
 const PAGE_SIZE = 30;
@@ -97,7 +95,7 @@ export default function Inbox() {
       </section>
       <section className="inbox-panel" aria-label="Chat">
         {id ? (
-          <Conversation key={id} id={id} />
+          <ArtistRoom key={id} inboxId={id} />
         ) : (
           <div className="pick">
             <MessagesSquare size={30} aria-hidden="true" />
@@ -105,31 +103,6 @@ export default function Inbox() {
           </div>
         )}
       </section>
-    </div>
-  );
-}
-
-function Conversation({ id }: { id: string }) {
-  const path = `/rooms/${id}`;
-  const { room, error, act, addPhoto } = useRoom(path);
-  const back = <Link className="back" to="/inbox" aria-label="All chats"><ArrowLeft size={22} aria-hidden="true" /></Link>;
-  if (!room || !("side" in room)) return <>{back}{error ? <Notice>{error}</Notice> : <Loading />}</>;
-  return (
-    <div className="conversation">
-      <header>
-        {back}
-        <div className="chat-name">
-          <h2><Link to={`/enquiries/${id}`} title="See the enquiry">{room.client!.name}</Link></h2>
-          <p>{room.idea}</p>
-        </div>
-        <div className="actions">
-          <Link className="button button--dark" to={path}><Brush size={18} aria-hidden="true" /> Design Room</Link>
-          <TellThem room={room} id={id} label="WhatsApp" />
-        </div>
-      </header>
-      <Notice>{error}</Notice>
-      {room.deposit?.state === "paid" && <Deposit room={room} act={act} enquiryId={id} />}
-      <Talk room={room} url={(photo) => `/api${path}/photos/${photo}`} act={act} addPhoto={addPhoto} />
     </div>
   );
 }
