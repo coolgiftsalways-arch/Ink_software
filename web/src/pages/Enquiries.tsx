@@ -74,19 +74,24 @@ function useSchedule() {
   return schedule;
 }
 
-/* What needs doing today: follow-ups, and bookings at what time. */
-function TodayBanner({ due, schedule }: { due: number; schedule?: Schedule }) {
-  const [waiting, setWaiting] = useState<EnquiryRow[]>([]);
+/* A new request the artist has not answered for over a day. */
+const isWaiting = (row: EnquiryRow) => row.status === "new" && Date.now() - Date.parse(row.createdAt) > 24 * 3_600_000;
 
-  // New requests the artist has not answered for over a day.
+const waitingFor = (row: EnquiryRow) => {
+  const days = Math.floor((Date.now() - Date.parse(row.createdAt)) / (24 * 3_600_000));
+  return `Waiting ${days} ${days === 1 ? "day" : "days"}`;
+};
+
+/* The day in three numbers, and who comes today at what time. */
+function Today({ due, schedule }: { due: number; schedule?: Schedule }) {
+  const [waiting, setWaiting] = useState<number>();
+
   useEffect(() => {
     const controller = new AbortController();
     const load = () => {
       if (document.visibilityState !== "visible") return;
       api<{ enquiries: EnquiryRow[] }>("/enquiries?status=new", { signal: controller.signal })
-        .then((data) =>
-          setWaiting(data.enquiries.filter((row) => Date.now() - Date.parse(row.createdAt) > 24 * 3_600_000)),
-        )
+        .then((data) => setWaiting(data.enquiries.filter(isWaiting).length))
         .catch(() => {});
     };
     load();
@@ -99,51 +104,35 @@ function TodayBanner({ due, schedule }: { due: number; schedule?: Schedule }) {
     };
   }, []);
 
-  if (!schedule) return <section className="today"><h2>Today</h2><p className="none">&nbsp;</p></section>; // Keeps its place while it loads
   const today = indiaDay();
-  const bookings = schedule.thisWeek.appointments.filter(
-    (appointment) => indiaDay(appointment.startsAt) === today,
-  );
+  const bookings = schedule?.thisWeek.appointments.filter((appointment) => indiaDay(appointment.startsAt) === today);
+  const numbers = [
+    { label: "Need a reply", amount: waiting, to: "?status=new", kind: "wait" },
+    { label: "Follow up", amount: schedule && due, to: "?status=due", kind: "due" },
+    { label: "Booked today", amount: bookings?.length, to: "/calendar", kind: "booked" },
+  ];
 
   return (
     <section className="today" aria-label="Today">
-      <h2>Today</h2>
-      {!due && bookings.length === 0 && <p className="none">No follow-ups and no bookings today.</p>}
-      {due > 0 && (
-        <p>
-          <Link className="alert" to="?status=due">
-            {due} {due === 1 ? "follow-up" : "follow-ups"} due
+      <div className="today-numbers">
+        {numbers.map(({ label, amount, to, kind }) => (
+          <Link key={kind} to={to} className={amount ? `is-${kind}` : ""}>
+            <strong>{amount ?? <>&nbsp;</>}</strong>
+            <span>{label}</span>
           </Link>
-        </p>
-      )}
-      {bookings.length > 0 && (
+        ))}
+      </div>
+      {bookings !== undefined && bookings.length > 0 && (
         <ul>
           {bookings.map((appointment) => (
             <li key={appointment.enquiryId}>
-              <strong>{clock(appointment.startsAt)}</strong> {appointment.clientName}
-              <span className="muted"> · {appointment.idea}</span>
+              <Link to={`/enquiries/${appointment.enquiryId}`}>
+                <strong>{clock(appointment.startsAt)}</strong>
+                <span>{appointment.clientName}<small>{appointment.idea}</small></span>
+              </Link>
             </li>
           ))}
         </ul>
-      )}
-      {waiting.length > 0 && (
-        <div className="waiting">
-          <p>
-            <strong>
-              {waiting.length} {waiting.length === 1 ? "request has" : "requests have"} waited over 24 hours.
-            </strong>{" "}
-            Did you talk to them? Update their status.
-          </p>
-          <ul>
-            {waiting.map((row) => (
-              <li key={row.id}>
-                <Link to={`/enquiries/${row.id}`}>
-                  {row.clientName} · {row.idea} · {timeAgo(row.createdAt)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
     </section>
   );
@@ -151,8 +140,7 @@ function TodayBanner({ due, schedule }: { due: number; schedule?: Schedule }) {
 
 /* Everyone booked this week, with the day and time. Refreshes with the list. */
 function Upcoming({ schedule }: { schedule?: Schedule }) {
-  // Keeps its place while it loads, so the list doesn't jump down.
-  if (!schedule) return <section className="upcoming" aria-hidden="true"><div className="week"><strong>&nbsp;</strong><span>&nbsp;<small>&nbsp;</small></span></div><p className="none">&nbsp;</p></section>;
+  if (!schedule?.thisWeek.appointments.length) return null;
   const today = indiaDay();
   const tomorrow = addDays(today, 1);
   const { from, to, appointments } = schedule.thisWeek;
@@ -168,28 +156,24 @@ function Upcoming({ schedule }: { schedule?: Schedule }) {
           </small>
         </span>
       </div>
-      {appointments.length === 0 ? (
-        <p className="none">Nobody booked this week.</p>
-      ) : (
-        <ul>
-          {appointments.map((appointment) => {
-            const day = indiaDay(appointment.startsAt);
-            const when = day === today ? "Today" : day === tomorrow ? "Tomorrow" : longDay(day);
-            return (
-              <li key={appointment.enquiryId}>
-                <Link to={`/enquiries/${appointment.enquiryId}`}>
-                  <span className="up-when">
-                    <strong>{clock(appointment.startsAt)}</strong>
-                    <span>{when}</span>
-                  </span>
-                  <span className="up-who">{appointment.clientName}</span>
-                  <span className="row-idea">{appointment.idea}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ul>
+        {appointments.map((appointment) => {
+          const day = indiaDay(appointment.startsAt);
+          const when = day === today ? "Today" : day === tomorrow ? "Tomorrow" : longDay(day);
+          return (
+            <li key={appointment.enquiryId}>
+              <Link to={`/enquiries/${appointment.enquiryId}`}>
+                <span className="up-when">
+                  <strong>{clock(appointment.startsAt)}</strong>
+                  <span>{when}</span>
+                </span>
+                <span className="up-who">{appointment.clientName}</span>
+                <span className="row-idea">{appointment.idea}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -347,13 +331,10 @@ export default function Enquiries() {
     <div className={`inbox ${id ? "inbox--open" : ""}`}>
       <section className="inbox-list" ref={scope}>
         <h1>Enquiries</h1>
-        <p className="studio-line">
-          Logged in as <strong>{studio.name}</strong>. Your booking link is <code>/book/{studio.slug}</code>.
-        </p>
-        <TodayBanner due={due} schedule={schedule} />
+        <Today due={due} schedule={schedule} />
         <div className="filters" role="group" aria-label="Filter">
           <Glide at={status} />
-          {filters.map(([value, label, amount]) => (
+          {filters.filter(([value, , amount]) => !value || amount || value === status).map(([value, label, amount]) => (
             <button
               key={value}
               type="button"
@@ -364,34 +345,35 @@ export default function Enquiries() {
             </button>
           ))}
         </div>
-        <Upcoming schedule={schedule} />
-        <Bookings />
         <Notice>{error}</Notice>
         {!ready && !error && <LoadingRows />}
         {ready && page.enquiries.length === 0 && (
           <p className="empty">{status === "due" ? "Nobody to follow up today." : "No enquiries here."}</p>
         )}
         {ready && (
-          <ul>
+          <ul className="people">
             {page.enquiries.map((row) => (
               <li key={row.id} data-row={row.id} data-reveal>
                 <NavLink to={{ pathname: `/enquiries/${row.id}`, search: params.toString() }}>
-                  <span className="row-top">
-                    <strong>{row.clientName}</strong>
-                    {row.unread > 0 && <span className="unread">{row.unread} new</span>}
-                    <Badge status={row.status} />
-                  </span>
-                  <span className="row-idea">{row.idea}</span>
-                  <span className="row-meta">
-                    {row.isDue ? (
-                      <span className="due"><Bell size={14} aria-hidden="true" /> Follow up</span>
-                    ) : (
-                      <span>{row.pricePaise ? rupees(row.pricePaise) : row.budget}</span>
-                    )}
-                    <time dateTime={row.createdAt}>{timeAgo(row.createdAt)}</time>
+                  <span className="chat-face" aria-hidden="true">{[...row.clientName][0]?.toUpperCase()}</span>
+                  <span className="row-main">
+                    <span className="row-top">
+                      <strong>{row.clientName}</strong>
+                      {row.unread > 0 && <span className="unread">{row.unread} new</span>}
+                      <time dateTime={row.createdAt}>{timeAgo(row.createdAt)}</time>
+                    </span>
+                    <span className="row-idea">{row.idea}</span>
+                    <span className="row-meta">
+                      {row.isDue ? (
+                        <span className="due"><Bell size={14} aria-hidden="true" /> Follow up</span>
+                      ) : (
+                        <span>{row.pricePaise ? rupees(row.pricePaise) : row.budget}</span>
+                      )}
+                      {isWaiting(row) ? <span className="badge badge--wait">{waitingFor(row)}</span> : <Badge status={row.status} />}
+                    </span>
                   </span>
                 </NavLink>
-                <div className="row-actions">
+                <div className={`row-actions ${askDelete === row.id ? "is-asking" : ""}`}>
                   {askDelete === row.id ? (
                     <>
                       <span>Delete this enquiry for good, with its booking, chat and photos?</span>
@@ -408,8 +390,8 @@ export default function Enquiries() {
                       </button>
                     </>
                   ) : (
-                    <button type="button" className="row-delete" onClick={() => setAskDelete(row.id)}>
-                      <Trash2 size={14} aria-hidden="true" /> Delete
+                    <button type="button" className="row-delete" aria-label={`Delete the enquiry of ${row.clientName}`} onClick={() => setAskDelete(row.id)}>
+                      <Trash2 size={16} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -420,6 +402,8 @@ export default function Enquiries() {
         {ready && page.hasMore && (
           <Button kind="light" busy={busy} onClick={showMore}>Show more</Button>
         )}
+        <Upcoming schedule={schedule} />
+        <Bookings />
       </section>
       <section className="inbox-panel" aria-label="Enquiry">
         <Outlet context={{ refresh, dropRow, studio, testMode, hasForms }} />

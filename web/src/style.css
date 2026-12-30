@@ -259,9 +259,9 @@ textarea.input { resize: vertical; }
 .bell-shade { position: fixed; inset: 0; z-index: 41; background: rgb(10 12 16 / 60%); }
 .bell-menu { position: fixed; inset: auto 0 0; z-index: 42; max-height: 82dvh; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--card); border-radius: 22px 22px 0 0; color: var(--ink); animation: bell-up 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes bell-up { from { opacity: 0; translate: 0 40px; } }
-.bell-menu header, .todo-cards header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bell-menu header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .bell-menu h2 { margin: 0; font-size: 20px; }
-.bell-menu header .link, .todo-cards header .link { flex: none; min-height: 40px; }
+.bell-menu header .link { flex: none; min-height: 40px; }
 .bell-menu li { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .bell-menu li:last-child { padding-bottom: 4px; border: 0; }
 .bell-menu li i { display: grid; flex: none; place-items: center; width: 38px; height: 38px; background: var(--peach); border-radius: 11px; }
@@ -273,19 +273,29 @@ textarea.input { resize: vertical; }
 .bell-none { display: flex; align-items: center; gap: 10px; padding: 16px 0 6px; color: var(--muted); }
 
 /* The same to-dos on the first page */
-.todo-cards { display: grid; gap: 8px; margin-bottom: 24px; padding: 14px; background: var(--soft); border-radius: 20px; }
-.todo-cards header { padding: 0 6px; }
-.todo-cards h2 { margin: 0; font-size: 19px; }
-.todo-cards h2 span { color: var(--muted); font-weight: 600; font-size: 15px; }
-.todo-cards article { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.todo-cards .is-open.is-urgent { background: linear-gradient(100deg, var(--card) 30%, var(--rose)); border-color: var(--rose-edge); }
-.todo-cards h3 { margin: 0; font: inherit; }
-.todo-cards h3 button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 10px 14px; background: none; border: 0; border-radius: 14px; color: inherit; font-weight: 700; text-align: left; }
-.todo-cards h3 svg { flex: none; }
-.todo-cards h3 svg:last-child { margin-left: auto; transition: rotate 0.2s; }
-.todo-cards .is-open h3 svg:last-child { rotate: 180deg; }
-.todo-cards article > div { padding: 0 14px 16px 45px; }
-.todo-cards article p { max-width: 62ch; margin-bottom: 12px; }
+.todo-cards { margin-bottom: 26px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.todo-cards header { display: flex; align-items: center; justify-content: space-between; padding: 12px 8px 0 18px; }
+.todo-cards h2 { margin: 0; color: var(--muted); font: 600 14px/1.5 "DM Sans Variable", sans-serif; }
+.todo-hide { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px 0; background: none; border: 0; border-radius: 50%; color: var(--muted); }
+.todo-hide:hover { background: var(--faint); color: var(--ink); }
+.todo-cards i { display: grid; flex: none; place-items: center; background: var(--peach); border-radius: 12px; }
+.todo-next { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 6px 18px 18px; }
+.todo-next i { width: 44px; height: 44px; }
+.todo-next h3 { margin: 0; font: 700 18px/1.35 "DM Sans Variable", sans-serif; }
+.todo-next p { max-width: 62ch; margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.todo-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 46px; background: var(--faint); border: 0; border-top: 1px solid var(--line); color: var(--ink); font-size: 15px; font-weight: 700; }
+.todo-more svg { transition: rotate 0.2s; }
+.todo-more[aria-expanded="true"] svg { rotate: 180deg; }
+.todo-cards ul { margin: 0; padding: 0 18px; }
+.todo-cards li { border-top: 1px solid var(--line); }
+.todo-cards li a { display: flex; align-items: center; gap: 14px; min-height: 60px; font-weight: 600; text-decoration: none; }
+.todo-cards li i { width: 38px; height: 38px; margin: 0 3px; background: var(--soft); }
+.todo-cards li a > svg { flex: none; margin-left: auto; color: var(--muted); }
+.todo-cards.is-urgent { background: linear-gradient(100deg, var(--card) 30%, var(--rose)); border-color: var(--rose-edge); }
+@media (max-width: 640px) {
+  .todo-next { align-items: start; }
+  .todo-next .button { grid-column: 1 / -1; margin-top: 10px; }
+}
 .nav {
   position: fixed;
   inset: auto 0 0;
@@ -1315,7 +1325,6 @@ textarea.input { resize: vertical; }
 .up-when { display: flex; gap: 8px; align-items: baseline; color: var(--muted); font-size: 14px; }
 .up-when strong { color: var(--ink); font-size: 15px; }
 .up-who { font-weight: 600; }
-.upcoming .none { color: var(--muted); font-size: 14px; }
 
 /* Bookings calendar in the enquiries list */
 .bookings {
@@ -1417,34 +1426,23 @@ textarea.input { resize: vertical; }
 }
 .bk-toggle:hover { border-color: var(--edge); }
 
-/* Today banner at the top of the enquiries list */
-.today {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 14px;
-  padding: 14px 16px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-.today h2 { font-size: 14px; color: var(--muted); font-weight: 600; }
-.today p { font-size: 15px; }
-.today .alert {
-  display: inline-block;
-  padding: 7px 12px;
-  background: var(--peach);
-  border-radius: 999px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.today ul { display: grid; gap: 4px; margin: 0; }
-.today li { font-size: 15px; }
-.today .muted, .today .none { color: var(--muted); font-size: 14px; }
-
-/* Which studio is logged in, and its booking link */
-.studio-line { margin: -4px 0 12px; color: var(--muted); font-size: 14px; }
-.studio-line strong { color: var(--ink); }
-.studio-line code { overflow-wrap: anywhere; font-size: 13px; }
+/* The day in three numbers, at the top of the enquiries */
+.today { margin-bottom: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.today-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.today-numbers a { display: grid; gap: 4px; padding: 14px 8px 12px; text-align: center; text-decoration: none; }
+.today-numbers a + a { border-left: 1px solid var(--line); }
+.today-numbers a:hover { background: var(--faint); }
+.today-numbers strong { color: var(--hint); font: 400 34px/1 "Bebas Neue", sans-serif; }
+.today-numbers span { color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.today-numbers .is-wait strong { color: var(--red); }
+.today-numbers .is-due strong { color: var(--ink); }
+.today-numbers .is-booked strong { color: var(--green); }
+.inbox-list .today ul { gap: 0; margin: 0; border-top: 1px solid var(--line); }
+.inbox-list .today li + li { border-top: 1px solid var(--line); }
+.inbox-list .today li a { display: flex; gap: 14px; padding: 11px 16px; background: none; border: 0; border-radius: 0; }
+.today li strong { flex: none; color: var(--green); }
+.today li span { display: grid; min-width: 0; font-weight: 600; }
+.today li small { overflow: hidden; color: var(--muted); font-size: 14px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Stats page */
 .stats { display: grid; gap: 22px; max-width: 980px; }
@@ -1512,13 +1510,35 @@ textarea.input { resize: vertical; }
 
 .stats .hint { margin: 0; padding: 0; background: none; border: 0; color: var(--muted); font-size: 14px; text-align: left; }
 
-/* Requests waiting for an answer for over a day */
-.today .waiting { display: grid; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
-.today .waiting p { font-size: 14px; color: var(--muted); }
-.today .waiting p strong { color: var(--ink); }
-.today .waiting li a { display: block; padding: 0; background: none; border: 0; font-weight: 700; text-decoration: underline; }
+/* Each request with a face, like the chats */
+.people .row-main { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; gap: 3px; min-width: 0; }
+.inbox-list .people li a { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; transition: border-color 0.15s, box-shadow 0.15s; }
+.inbox-list .people li a:not(.active):hover { box-shadow: 0 6px 18px rgb(18 22 29 / 0.07); }
+.people .chat-face { width: 48px; height: 48px; font-size: 26px; }
+.people li:nth-child(4n + 2) .chat-face { background: var(--mint); }
+.people li:nth-child(4n + 3) .chat-face { background: var(--blue); }
+.people li:nth-child(4n + 4) .chat-face { background: var(--sand); }
+.people .row-top { justify-content: flex-start; gap: 8px; }
+.people .row-top strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 360px) {
+  .inbox-list .people li a { gap: 10px; padding: 14px 12px; }
+  .people .chat-face { width: 40px; height: 40px; font-size: 22px; }
+  .people .badge { padding-inline: 8px; font-size: 12px; }
+}
+.people .row-top time { flex: none; margin-left: auto; color: var(--muted); font-size: 13px; }
+.people .row-meta { gap: 8px; min-height: 26px; }
+.people .row-meta > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people .badge:not(.badge--wait) { color: var(--ink); }
+.people .unread { flex: none; white-space: nowrap; }
+.badge--wait { background: var(--rose); color: var(--red); }
 
-/* Delete under each enquiry card */
+/* Delete, on the card when the mouse is on it */
+.people li { position: relative; }
+@media (hover: hover) {
+  .row-actions:not(.is-asking) { position: absolute; top: 6px; right: 6px; padding: 0; opacity: 0; transition: opacity 0.15s; }
+  .people li:hover .row-actions, .row-actions:focus-within { opacity: 1; }
+  .row-actions:not(.is-asking) .row-delete { padding: 9px; background: var(--card); border-color: var(--line); }
+}
 .row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 6px 4px 0; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
 .row-delete { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid transparent; border-radius: 999px; padding: 4px 10px; color: var(--muted); font: inherit; cursor: pointer; }
 .row-delete:hover { color: var(--red); border-color: var(--rose-edge); }
@@ -1629,8 +1649,7 @@ textarea.input { resize: vertical; }
   .talk form { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 
   /* Requests first. The week and the month are in Calendar, one tap away. */
-  .studio-line, .inbox-list .upcoming, .inbox-list .bookings, .row-actions { display: none; }
-  .inbox-list .today { margin-bottom: 10px; }
+  .inbox-list .upcoming, .inbox-list .bookings, .row-actions { display: none; }
 
   /* Buttons side by side. With an odd number, the first one is wide. */
   .detail .actions { display: grid; grid-template-columns: 1fr 1fr; }

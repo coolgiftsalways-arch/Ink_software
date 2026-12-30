@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { Bell, BellRing, Check, ChevronDown, CreditCard, Images, IndianRupee, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, Check, ChevronDown, ChevronRight, CreditCard, Images, IndianRupee, X, type LucideIcon } from "lucide-react";
 
 import { alertState } from "./alerts.ts";
 import { api, dateOf, rupees, type Plan, type Studio } from "./api.ts";
@@ -167,33 +167,43 @@ const greeting = () => {
   return hour < 5 || hour >= 17 ? "Good evening!" : hour < 12 ? "Good morning!" : "Good afternoon!";
 };
 
-/* The same list on the first page, one open at a time. Hidden after reading. */
+/* The same list on the first page: the next step, and the others behind one tap. */
 export function TodoCards({ unread, readAll }: Todos) {
-  const [chosen, setChosen] = useState<string>();
-  if (!unread.length) return null;
-  const open = chosen === "" ? "" : unread.some(({ id }) => id === chosen) ? chosen : unread[0]!.id;
+  const [isAll, setIsAll] = useState(false);
+  const [first, ...rest] = unread;
+  if (!first) return null;
   return (
-    <section className="todo-cards" aria-labelledby="todo-cards">
+    <section className={`todo-cards ${first.isUrgent ? "is-urgent" : ""}`} aria-labelledby="todo-cards">
       <header>
-        <h2 id="todo-cards">{greeting()} <span>{unread.length} {unread.length === 1 ? "thing" : "things"} to do</span></h2>
-        <button type="button" className="link" onClick={readAll}>Hide</button>
+        <h2 id="todo-cards">{greeting()}</h2>
+        <button type="button" className="todo-hide" aria-label="Hide the to-dos" onClick={readAll}><X size={18} aria-hidden="true" /></button>
       </header>
-      {unread.map((todo, index) => {
-        const isOpen = todo.id === open;
-        return (
-          <article key={todo.id} className={`${isOpen ? "is-open" : ""} ${todo.isUrgent ? "is-urgent" : ""}`}>
-            <h3>
-              <button type="button" aria-expanded={isOpen} aria-controls={`todo-${index}`} onClick={() => setChosen(isOpen ? "" : todo.id)}>
-                <todo.icon size={19} aria-hidden="true" /> <span>{todo.title}</span> <ChevronDown size={18} aria-hidden="true" />
-              </button>
-            </h3>
-            <div id={`todo-${index}`} hidden={!isOpen}>
-              <p>{todo.text}</p>
-              <Link className={`button button--${todo.isUrgent ? "coral" : "dark"}`} to={todo.to}>{todo.button}</Link>
-            </div>
-          </article>
-        );
-      })}
+      <div className="todo-next">
+        <i aria-hidden="true"><first.icon size={20} /></i>
+        <div>
+          <h3>{first.title}</h3>
+          <p>{first.text}</p>
+        </div>
+        <Link className={`button button--${first.isUrgent ? "coral" : "dark"}`} to={first.to}>{first.button}</Link>
+      </div>
+      {rest.length > 0 && (
+        <>
+          <button type="button" className="todo-more" aria-expanded={isAll} aria-controls="todo-rest" onClick={() => setIsAll(!isAll)}>
+            {isAll ? "Show less" : `${rest.length} more to do`} <ChevronDown size={17} aria-hidden="true" />
+          </button>
+          <ul id="todo-rest" hidden={!isAll}>
+            {rest.map((todo) => (
+              <li key={todo.id}>
+                <Link to={todo.to}>
+                  <i aria-hidden="true"><todo.icon size={18} /></i>
+                  <span>{todo.title}</span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
