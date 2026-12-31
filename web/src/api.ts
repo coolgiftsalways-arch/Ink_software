@@ -1,3 +1,4 @@
+import type { QuoteDetails } from "../../server/quote-details.ts";
 import type { RequestAnswers } from "../../server/request-answers.ts";
 
 export class ApiError extends Error {
@@ -69,7 +70,7 @@ export interface Review {
 export interface DepositState {
   number: number; // The post that asked for it
   amountPaise: number;
-  state: "asked" | "paid" | "received" | "waived"; // "paid": the client says so
+  state: "asked" | "paid" | "received" | "waived" | "refunded"; // "paid": the client says so
   isMissing: boolean;
   note: string;
 }
@@ -86,10 +87,22 @@ export interface EnquiryRow {
   pricePaise?: number | null;
   isDue: boolean;
   unread: number; // New posts in the Design Room
+  ended?: BookingEnd | null; // Why the last booking didn't happen
 }
 
-export interface Enquiry extends EnquiryRow {
+export type BookingEnd = "client_cancelled" | "artist_cancelled" | "no_show";
+export const END_LABELS: Record<BookingEnd, string> = {
+  client_cancelled: "Client cancelled",
+  artist_cancelled: "You cancelled",
+  no_show: "Didn’t come",
+};
+
+export interface Enquiry extends Omit<EnquiryRow, "ended"> {
   room: string; // The end of the client's private link
+  hasLinkEnded: boolean; // Nothing happened for too long
+  source: string; // server/sources.ts
+  lastTerms: string; // From the newest quote that had any
+  ended: { kind: BookingEnd; startsAt: string | null; createdAt: string }[]; // Newest first
   design: "design" | "approved" | "change" | null;
   deposit: DepositState | null;
   placement: string;
@@ -107,7 +120,7 @@ export interface Enquiry extends EnquiryRow {
   followUpOn: string | null;
   startsAt: string | null; // The booking
   endsAt: string | null;
-  events: { id: string; toStatus: Status; createdAt: string }[];
+  events: { id: string; toStatus: Status; createdAt: string; isByHand: boolean }[];
   quotes: Quote[]; // Newest first
   messages: AutoMessage[];
 }
@@ -118,6 +131,7 @@ export interface Quote {
   offeredDate: string | null;
   offeredTime: string;
   message: string;
+  details: QuoteDetails | null;
   createdAt: string;
 }
 
@@ -189,6 +203,10 @@ export interface Stats {
   };
   enquiries: { total: number; new: number; quoted: number; booked: number; completed: number; declined: number };
   bookings: number;
+  money: { bookedPaise: number; donePaise: number; unpriced: number; depositsPaise: number; refundedPaise: number };
+  cancelled: number;
+  noShows: number;
+  sources: { name: string; total: number; booked: number }[];
   trend: { month: string; enquiries: number; bookings: number }[];
 }
 

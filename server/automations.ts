@@ -17,6 +17,7 @@ import type { Config } from "./config.ts";
 import { withStudio, type Database } from "./db.ts";
 import { indianMobile } from "./phone.ts";
 import type { MessageJob, Schedule } from "./queue.ts";
+import { readLink } from "./room-link.ts";
 import { roomToken } from "./secrets.ts";
 import { daytime, indiaDay, indiaTime, readableDay, readableTime } from "./time.ts";
 import { sendTemplate } from "./whatsapp.ts";
@@ -307,7 +308,7 @@ export function createAutomations(db: Database, config: Config, schedule: Schedu
           .innerJoin(studios, eq(studios.id, enquiries.studioId))
           .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, enquiryId)));
         if (!owner || !about) return;
-        const link = `${config.siteUrl}/room/${roomToken(studioId, enquiryId, config.appSecret)}`;
+        const link = `${config.siteUrl}/room/${roomToken(studioId, enquiryId, config.appSecret, (await readLink(inner, studioId, enquiryId)).number)}`;
         const values = [firstName(about.client), plain(about.studio, 60), link];
         await plan(inner, {
           studioId,

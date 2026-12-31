@@ -263,7 +263,7 @@ export default function Calendar() {
                   </time>
                   <strong>{booking.clientName}</strong>
                   <span>{booking.idea}</span>
-                  <small>{booking.isDone ? "Completed" : booking.placement}</small>
+                  <small>{booking.isDone ? "Completed" : booking.placement === "Not said yet" ? "" : booking.placement}</small>
                 </Link>
               </li>
             ) : (

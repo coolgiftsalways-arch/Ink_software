@@ -1,3 +1,4 @@
+import type { QuoteDetails } from "../../../server/quote-details.ts";
 import type { DepositState } from "../api.ts";
 
 export interface Placement {
@@ -57,7 +58,7 @@ export type Side = "artist" | "client";
 export interface Post {
   number: number;
   author: Side;
-  kind: "text" | "photo" | "design" | "approved" | "change" | "deposit" | "paid" | "received" | "missing" | "waived";
+  kind: "text" | "photo" | "design" | "approved" | "change" | "deposit" | "paid" | "received" | "missing" | "waived" | "refunded";
   text: string;
   photoId: string | null;
   design: Design | null;
@@ -87,6 +88,7 @@ export interface RoomData {
   posts: Post[];
   photos: RoomPhoto[];
   deposit: DepositState | null;
+  quote: (QuoteDetails & { amountPaise: number }) | null; // Only if it says more than the price
   upiId: string;
   depositPaise: number; // Asked by itself after a yes
   read: number; // The last post this side saw before now
@@ -116,6 +118,7 @@ export function lastWords(last: LastPost | null, me: Side): string {
     received: "Deposit received",
     missing: "The deposit hasn’t arrived yet",
     waived: "No deposit needed",
+    refunded: "Deposit sent back",
   }[last.kind];
   return last.author === me ? `You: ${words}` : words;
 }

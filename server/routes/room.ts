@@ -20,9 +20,11 @@ import type { Alerts } from "../alerts.ts";
 import type { Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
 import { consentForm, QUESTIONS, readTexts } from "../consent.ts";
-import { isReady, wasReady, withStudio, type Database } from "../db.ts";
+import { hasBookingEnds, isReady, wasReady, withStudio, type Database } from "../db.ts";
+import { quoteDetails, saveQuoteDetails } from "../extras.ts";
 import { roomFile, type Files } from "../files.ts";
 import { HttpError, limiter, parse } from "../http.ts";
+import { checkLink, renewLink } from "../room-link.ts";
 import { hashToken, isRoomPass, readRoomToken, ROOM_PASS_MS, roomPass } from "../secrets.ts";
 import { indiaDay } from "../time.ts";
 import { jpeg } from "./portfolio.ts";
@@ -37,6 +39,7 @@ interface Place {
   side: Side;
   studioId: string;
   enquiryId: string;
+  link?: number; // Which of the client's links this is
   news?: string; // What the client just did, for an alert to the artist
 }
 
@@ -140,7 +143,7 @@ export async function depositState(tx: Database, studioId: string, enquiryId: st
       and(
         eq(roomPosts.studioId, studioId),
         eq(roomPosts.enquiryId, enquiryId),
-        inArray(roomPosts.kind, ["deposit", "paid", "received", "missing", "waived"]),
+        inArray(roomPosts.kind, ["deposit", "paid", "received", "missing", "waived", "refunded"]),
       ),
     )
     .orderBy(desc(roomPosts.number));
@@ -151,7 +154,7 @@ export async function depositState(tx: Database, studioId: string, enquiryId: st
   return {
     number: asked.number,
     amountPaise: asked.amountPaise!,
-    state: kind === "paid" || kind === "received" || kind === "waived" ? kind : ("asked" as const),
+    state: kind === "paid" || kind === "received" || kind === "waived" || kind === "refunded" ? kind : ("asked" as const),
     isMissing: kind === "missing",
     note: kind === "paid" ? last!.note : "",
   };
@@ -250,6 +253,12 @@ async function readRoom(tx: Database, place: Place, ready: boolean) {
 
   const { clientName, clientPhone, upiId, depositPaise, ...rest } = request;
   const deposit = await depositState(tx, studioId, enquiryId);
+  const [quote] = await tx
+    .select({ amountPaise: quotes.amountPaise, details: quoteDetails })
+    .from(quotes)
+    .where(and(eq(quotes.studioId, studioId), eq(quotes.enquiryId, enquiryId)))
+    .orderBy(desc(quotes.createdAt))
+    .limit(1);
   const forms = ready
     ? await readForms(tx, place, rest.status, rest.studioName)
     : { consent: null, consentForm: null, aftercare: "", review: null, canReview: false };
@@ -260,6 +269,8 @@ async function readRoom(tx: Database, place: Place, ready: boolean) {
     posts: posts.map((post) => ({ ...post, design: post.design && withInk(post.design) })),
     photos,
     deposit,
+    // Only one that says more than the price, and not for a closed request.
+    quote: quote?.details && rest.status !== "new" && rest.status !== "declined" ? { amountPaise: quote.amountPaise, ...quote.details } : null,
     // Clients see where to pay only when there is something to pay.
     upiId: side === "artist" || deposit?.state === "asked" ? upiId : "",
     depositPaise: upiId ? depositPaise : 0,
@@ -462,7 +473,7 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
         const [studio] = await tx.select({ upiId: studios.upiId }).from(studios).where(eq(studios.id, place.studioId));
         if (!studio?.upiId) throw new HttpError(400, "Add your UPI ID in Settings first.");
         const now = await depositState(tx, place.studioId, place.enquiryId);
-        if (now && now.state !== "waived") throw new HttpError(409, "You already asked for a deposit.");
+        if (now && now.state !== "waived" && now.state !== "refunded") throw new HttpError(409, "You already asked for a deposit.");
         await addPost(tx, place, posts, { kind: "deposit", amountPaise: amount * 100 });
       }),
     );
@@ -484,6 +495,29 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
         await addPost(tx, place, posts, { kind: answer, about: number });
       }),
     );
+
+    /* The artist sent the money back from their own UPI app. */
+    router.post(
+      "/deposit/refund",
+      change(async (tx, place, req) => {
+        const { deposit: number } = parse(z.object({ deposit: postNumber }), req.body);
+        const { posts } = await lockRoom(tx, place);
+        const now = await depositState(tx, place.studioId, place.enquiryId);
+        if (now?.number !== number || now.state !== "received") throw new HttpError(409, "The deposit changed. Look at it again.");
+        await addPost(tx, place, posts, { kind: "refunded", about: number, amountPaise: now.amountPaise });
+      }),
+    );
+
+    /* A new private link. The old one stops at once. */
+    router.post("/link", async (_req, res) => {
+      if (!(await hasBookingEnds(db))) throw new HttpError(503, "This isn’t ready yet. Please try again later.");
+      const place = placeOf(res);
+      await withStudio(db, place.studioId, async (tx) => {
+        await lockRoom(tx, place);
+        await renewLink(tx, place.studioId, place.enquiryId);
+      });
+      res.json({ ok: true });
+    });
 
     /* Somebody typed the 4 digits wrong too often. */
     router.post(
@@ -509,10 +543,18 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
         .select({ upiId: studios.upiId, depositPaise: studios.depositPaise })
         .from(studios)
         .where(eq(studios.id, studioId));
-      if (studio?.upiId && studio.depositPaise && !(await depositState(tx, studioId, enquiryId))) {
+      // The advance and terms the artist already offered stay part of the new price.
+      const [offer] = await tx
+        .select({ details: quoteDetails })
+        .from(quotes)
+        .where(and(eq(quotes.studioId, studioId), eq(quotes.enquiryId, enquiryId)))
+        .orderBy(desc(quotes.createdAt))
+        .limit(1);
+      const deposit = offer?.details?.advancePaise ?? studio?.depositPaise;
+      if (studio?.upiId && deposit && !(await depositState(tx, studioId, enquiryId))) {
         await addPost(tx, { ...place, side: "artist" }, last, {
           kind: "deposit",
-          amountPaise: Math.min(studio.depositPaise, pricePaise ?? studio.depositPaise),
+          amountPaise: Math.min(deposit, pricePaise ?? deposit),
         });
       }
       if (!pricePaise && status === "new") return;
@@ -524,13 +566,17 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
           .from(clients)
           .innerJoin(studios, eq(studios.id, clients.studioId))
           .where(and(eq(clients.studioId, studioId), eq(clients.id, clientId)));
-        await tx.insert(quotes).values({
+        const [saved] = await tx.insert(quotes).values({
           studioId,
           enquiryId,
           amountPaise: pricePaise,
           offeredTime: "",
           message: `Hi ${names!.client.split(/\s+/)[0]}, this is ${names!.studio}. You approved your design for ₹${(pricePaise / 100).toLocaleString("en-IN")}. Which day suits you?`,
-        });
+        }).returning({ id: quotes.id });
+        const details = offer?.details;
+        if (details) {
+          await saveQuoteDetails(tx, saved!.id, details.advancePaise ? { ...details, advancePaise: Math.min(details.advancePaise, pricePaise) } : details);
+        }
       }
       if (status === "new") {
         await tx.insert(enquiryEvents).values({ studioId, enquiryId, fromStatus: status, toStatus: "quoted" });
@@ -731,6 +777,13 @@ export function clientRoomRoutes(db: Database, config: Config, automations: Auto
   });
   // Per room and not per address: many phones in India share one address.
   router.use("/:token", limiter(900, 15, { keyGenerator: (req) => String(req.params.token) }));
+
+  /* A link that was switched off, or that nobody used for long. */
+  router.use("/:token", async (req, res, next) => {
+    const place = res.locals.place as Place & { link: number };
+    if (req.path !== "/close") await withStudio(db, place.studioId, (tx) => checkLink(tx, place));
+    next();
+  });
 
   /* A forwarded link alone is not enough: it also takes the client's number. */
   router.post("/:token/open", express.json({ limit: "1kb" }), async (req, res) => {

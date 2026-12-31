@@ -35,6 +35,7 @@ const enquiries = () => import("./pages/Enquiries.tsx");
 const Enquiries = page(enquiries, "default", true);
 const PickEnquiry = page(enquiries, "PickEnquiry");
 const EnquiryPanel = page(enquiries, "EnquiryPanel");
+const AddEnquiry = page(() => import("./pages/AddEnquiry.tsx"));
 const Inbox = page(() => import("./pages/Inbox.tsx"), "default", true);
 const ArtistRoom = page(rooms, "ArtistRoom", true);
 const Calendar = page(() => import("./pages/Calendar.tsx"), "default", true);
@@ -77,6 +78,7 @@ export default function App() {
         <Route element={<Suspense fallback={<Loading />}><Dashboard /></Suspense>}>
           <Route path="/enquiries" element={<Enquiries />}>
             <Route index element={<PickEnquiry />} />
+            <Route path="add" element={<AddEnquiry />} />
             <Route path=":id" element={<EnquiryPanel />} />
           </Route>
           <Route path="/inbox/:id?" element={<Inbox />} />

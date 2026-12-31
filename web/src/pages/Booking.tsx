@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowUpRight, Camera, Clock, IndianRupee, Mail, MapPin, Phone, Sparkles, X } from "lucide-react";
 
 import type { Part } from "../themes/look.ts";
@@ -12,6 +12,7 @@ import { homeOf, isLoaded, loadLook } from "../themes/homes.ts";
 import { ARTIST_PAGES } from "../../../server/artist-pages.ts";
 import { clientPhone } from "../../../server/phone.ts";
 import { REQUEST_QUESTIONS } from "../../../server/request-answers.ts";
+import type { Source } from "../../../server/sources.ts";
 import { findTattooStyle } from "../../../server/tattoo-styles.ts";
 import { indiaDay } from "../../../server/time.ts";
 import { api, ApiError, dateOf, rupees, type ArtistExtras, type ArtistSlots, type Review, type Photo, type PortfolioDetails } from "../api.ts";
@@ -71,6 +72,18 @@ function Choice({ name, ask, options }: (typeof REQUEST_QUESTIONS)[number]) {
   );
 }
 
+/* Where this visitor came from: the link says it, or else the app or website
+   they were in. */
+function cameFrom(search: URLSearchParams, state: unknown): Source {
+  const from = search.get("from");
+  if (from) return from as Source; // The server only takes the ones it knows
+  if ((state as { from?: string } | null)?.from === "directory") return "directory";
+  const clues = `${document.referrer.split("/")[2] ?? ""} ${navigator.userAgent}`;
+  if (/instagram/i.test(clues)) return "instagram";
+  if (/whatsapp|\bwa\.me/i.test(clues)) return "whatsapp";
+  return /(^|\.)google\./i.test(clues.split(" ")[0]!) ? "google" : "booking_link";
+}
+
 const motion = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 export interface Artist extends PortfolioDetails, ArtistExtras {
@@ -94,6 +107,11 @@ export default function Booking({ example }: { example?: Artist }) {
   // ?look=clean-white shows the page in another look. Nothing is saved.
   const [search] = useSearchParams();
   const tried = THEMES.find((look) => look.id === search.get("look"))?.id;
+  const { state } = useLocation();
+  const source = useRef<Source>(undefined);
+  useEffect(() => {
+    source.current ??= cameFrom(search, state);
+  }, [search, state]);
   const navigate = useNavigate();
   const path = `/book/${encodeURIComponent(slug ?? "")}`;
   const drawn = useStart<Artist>(path); // The server already looked it up
@@ -340,7 +358,7 @@ export default function Booking({ example }: { example?: Artist }) {
     try {
       const { room } = await api<{ room?: string }>(path, {
         method: "POST",
-        body: { ...Object.fromEntries(values), adult: values.has("adult") },
+        body: { ...Object.fromEntries(values), adult: values.has("adult"), source: source.current },
       });
       setRoom(room ?? "");
       if (room && artist) saveRoom(artist.slug, room);

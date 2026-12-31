@@ -137,6 +137,7 @@ function Content({ room, enquiryId, post, color: ink, onDelete }: { room: Room; 
   if (post.kind === "paid") return <Text style={bold}>I’ve paid the deposit.{post.text ? ` Reference: ${post.text}` : ""}</Text>;
   if (post.kind === "received") return <Text style={bold}>The deposit has arrived. Thank you!</Text>;
   if (post.kind === "missing") return <Text style={plain}>I can’t find your payment yet. Please check it in your UPI app.</Text>;
+  if (post.kind === "refunded") return <Text style={bold}>I sent your deposit back.</Text>;
   if (post.kind === "waived") return <Text style={plain}>You don’t need to pay a deposit.</Text>;
   return (
     <>

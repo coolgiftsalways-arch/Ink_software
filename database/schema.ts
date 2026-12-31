@@ -218,6 +218,26 @@ export const appointments = pgTable(
   ],
 );
 
+/* Bookings that did not happen, and why. Rows are never changed. */
+export const bookingEnds = pgTable(
+  "booking_ends",
+  {
+    id: id(),
+    studioId: uuid("studio_id").notNull(),
+    enquiryId: uuid("enquiry_id").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }), // When it would have been
+    kind: text({ enum: ["client_cancelled", "artist_cancelled", "no_show"] }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index().on(table.studioId, table.enquiryId),
+    foreignKey({
+      columns: [table.studioId, table.enquiryId],
+      foreignColumns: [enquiries.studioId, enquiries.id],
+    }).onDelete("cascade"),
+  ],
+);
+
 /* Automatic messages: planned, sent, or not sent and why. */
 export const messages = pgTable(
   "messages",
@@ -422,10 +442,10 @@ export const roomPosts = pgTable(
     enquiryId: uuid("enquiry_id").notNull(),
     number: integer().notNull(),
     author: text({ enum: ["artist", "client"] }).notNull(),
-    // The last five are about the deposit: asked, "I've paid", and what the
-    // artist answered.
+    // The last six are about the deposit: asked, "I've paid", what the
+    // artist answered, and sent back.
     kind: text({
-      enum: ["text", "photo", "design", "approved", "change", "deposit", "paid", "received", "missing", "waived"],
+      enum: ["text", "photo", "design", "approved", "change", "deposit", "paid", "received", "missing", "waived", "refunded"],
     }).notNull(),
     text: text().notNull().default(""),
     photoId: uuid("photo_id"), // Can be deleted later

@@ -55,6 +55,11 @@ export function QuoteForm({
   const [amount, setAmount] = useState(last ? String(last.amountPaise / 100) : "");
   const [day, setDay] = useState(wishedDay >= indiaDay() ? wishedDay : "");
   const [time, setTime] = useState("");
+  const old = last?.details;
+  const [advance, setAdvance] = useState(old?.advancePaise ? String(old.advancePaise / 100) : "");
+  const [sittings, setSittings] = useState(old?.sittings ? String(old.sittings) : "");
+  const [validUntil, setValidUntil] = useState((old?.validUntil ?? "") >= indiaDay() ? old!.validUntil! : "");
+  const [terms, setTerms] = useState(old ? (old.terms ?? "") : enquiry.lastTerms);
   const [followUp, setFollowUp] = useState("2");
   const [ownMessage, setOwnMessage] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -67,7 +72,11 @@ export function QuoteForm({
   const suggested = [
     `Hi ${firstName(enquiry)}, this is ${studioName}.`,
     `The price for your tattoo is ${Number(amount) > 0 ? rupees(Number(amount) * 100) : "₹…"}.`,
+    Number(sittings) > 1 && `It takes ${sittings} sittings.`,
+    Number(advance) > 0 && Number(advance) < Number(amount) && `The advance to book is ${rupees(Number(advance) * 100)}, and ${rupees((Number(amount) - Number(advance)) * 100)} later.`,
     when && `I can do it ${when}.`,
+    validUntil && `This price is valid until ${longDay(validUntil)}.`,
+    terms.trim() && `${terms.trim().replace(/[.!?]?$/, "")}.`,
     "Would you like to book it?",
   ]
     .filter(Boolean)
@@ -85,6 +94,10 @@ export function QuoteForm({
           amount: Number(amount),
           offeredDate: day,
           offeredTime: time,
+          advance: advance ? Number(advance) : null,
+          sittings: sittings ? Number(sittings) : null,
+          validUntil,
+          terms,
           message,
           followUp,
         },
@@ -104,6 +117,19 @@ export function QuoteForm({
         <Field label="Date (optional)" type="date" min={indiaDay()} value={day} onChange={(event) => setDay(event.target.value)} />
         <Field label="Time (optional)" placeholder="4 pm" maxLength={30} value={time} onChange={(event) => setTime(event.target.value)} />
       </div>
+      <details className="quote-more" open={Boolean(old)}>
+        <summary>Advance, sittings and terms <small>optional</small></summary>
+        <div className="pair">
+          <Field label="Advance in ₹" type="number" inputMode="numeric" min={1} max={Number(amount) || 1_000_000} step={1} value={advance} onChange={(event) => setAdvance(event.target.value)} hint={Number(advance) > 0 && Number(amount) >= Number(advance) ? `Balance: ${rupees((Number(amount) - Number(advance)) * 100)}` : undefined} />
+          <Field label="Sittings" type="number" inputMode="numeric" min={1} max={50} step={1} value={sittings} onChange={(event) => setSittings(event.target.value)} />
+        </div>
+        <Field label="Price valid until" type="date" min={indiaDay()} value={validUntil} onChange={(event) => setValidUntil(event.target.value)} />
+        <Field label="If they cancel or move the date" hint="We remember this for your next quote.">
+          {(props) => (
+            <textarea {...props} rows={2} maxLength={600} placeholder="The advance is not returned if you cancel less than 2 days before." value={terms} onChange={(event) => setTerms(event.target.value)} />
+          )}
+        </Field>
+      </details>
       <Field label="Message to the client">
         {(props) => (
           <textarea {...props} rows={5} maxLength={1500} value={message} onChange={(event) => setOwnMessage(event.target.value)} required />

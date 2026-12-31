@@ -17,7 +17,7 @@ const ROOM_LABELS = {
   change: "The client wants a change.",
   approved: "The client approved the design.",
 };
-const DEPOSIT_LABELS = { asked: "Waiting for the deposit", paid: "They say they paid. Check the deposit", received: "Deposit received" };
+const DEPOSIT_LABELS = { asked: "Waiting for the deposit", paid: "They say they paid. Check the deposit", received: "Deposit received", refunded: "You sent the deposit back" };
 
 export default function EnquiryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

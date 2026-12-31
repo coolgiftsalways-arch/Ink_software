@@ -127,6 +127,7 @@ export function Talk({
     if (post.kind === "received") return <strong>The deposit has arrived. Thank you!</strong>;
     if (post.kind === "missing") return "I can’t find your payment yet. Please check it in your UPI app.";
     if (post.kind === "waived") return "You don’t need to pay a deposit.";
+    if (post.kind === "refunded") return <strong>I sent your deposit of {rupees(post.amountPaise!)} back.</strong>;
     const picture = post.design;
     const body = room.photos.find(({ id }) => id === picture?.bodyId);
     if (post.kind !== "design" && post.kind !== "change") return post.text;

@@ -1914,3 +1914,57 @@ textarea.input { resize: vertical; }
 .ask-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
 .ask-ideas button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; background: none; border: 1px dashed var(--edge); border-radius: 12px; color: inherit; font-weight: 600; text-align: left; }
 .ask-ideas button:disabled { opacity: 0.5; }
+
+/* Adding, searching and ending */
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.search { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 12px; padding: 0 14px; background: var(--field); border: 1px solid var(--edge); border-radius: 14px; color: var(--muted); }
+.search:focus-within { border-color: var(--ink); }
+.search svg { flex: none; }
+.search input { flex: 1; min-width: 0; min-height: 46px; padding: 0; background: none; border: 0; outline: 0; color: var(--ink); font: inherit; font-size: 16px; }
+.hint-line { color: var(--muted); font-size: 15px; }
+form.detail .choice button { background: var(--field); border-color: var(--edge); }
+form.detail .choice button[aria-pressed="true"] { background: var(--solid); border-color: var(--solid); color: var(--on-solid); }
+.quote-lines { display: grid; gap: 6px; margin: 0; font-size: 15px; }
+.quote-lines > div { display: flex; justify-content: space-between; gap: 14px; }
+.quote-lines dt { color: var(--muted); }
+.quote-lines dd { margin: 0; font-weight: 700; text-align: right; }
+.quote p.quote-terms, .quote-terms { display: block; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; white-space: pre-line; }
+.quote-more { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.quote-more summary, .room-quote summary { cursor: pointer; font-weight: 700; }
+.quote-more summary small { color: var(--muted); font-weight: 400; }
+.quote-more > .field, .quote-more > .pair { margin-top: 14px; }
+.room-quote { margin-bottom: 16px; padding: 14px 16px; background: var(--soft); border-radius: 14px; }
+.room-quote[open] > :not(summary) { margin-top: 10px; }
+.end-form { display: grid; gap: 14px; }
+.end-form p { color: var(--muted); font-size: 15px; }
+.end-form .link { justify-self: start; min-height: 44px; }
+.booking-ended { padding: 12px 14px; background: var(--soft); border-radius: 12px; font-size: 15px; }
+.booking-ended strong { display: block; }
+.share-for { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.share-for span { margin-right: 4px; color: var(--muted); font-size: 15px; }
+.share-for button { min-height: 40px; padding: 0 13px; background: none; border: 1px solid var(--edge); border-radius: 99px; color: inherit; font-size: 15px; }
+.share-for button[aria-pressed="true"] { background: var(--solid); border-color: var(--solid); color: var(--on-solid); font-weight: 700; }
+.share small.share-why.share-why { display: block; margin-top: 10px; color: var(--muted); font-weight: 400; }
+.stat-money { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.stat-money .trend { align-content: start; }
+.stat-money dl { display: grid; margin: 0; }
+.stat-money dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.stat-money dl > div:last-child { border-bottom: 0; }
+.stat-money dt { color: var(--muted); }
+.stat-money dd { margin: 0; font-weight: 700; }
+.stat-money .note { color: var(--muted); font-size: 14px; }
+.came-from { display: grid; gap: 14px; margin: 0; }
+.came-from li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: baseline; }
+.came-from span { font-weight: 700; }
+.came-from small { color: var(--muted); }
+.came-from i { grid-column: 1 / -1; height: 8px; overflow: hidden; background: var(--soft); border-radius: 99px; }
+.came-from b { display: block; height: 100%; background: var(--coral); border-radius: 99px; }
+@media (max-width: 700px) { .stat-money { grid-template-columns: minmax(0, 1fr); } }
+.list-head { margin-bottom: 14px; }
+.list-head h1 { margin: 0; }
+form.detail .choice > span { display: block; margin-bottom: 10px; }
+.room-link small { color: #c9ccd2; }
+.room-link small .link { min-height: 40px; color: #fff; }
+.room-link .actions { min-width: 0; flex-wrap: wrap; }
+.room-link > * { min-width: 0; max-width: 100%; }
+@media (max-width: 360px) { .detail .room-link .actions { grid-template-columns: minmax(0, 1fr); } }

@@ -226,3 +226,11 @@ div.admin:not(.shell) { display: grid; grid-template-columns: minmax(0, 1fr); al
   .settings-grid > * { margin-bottom: 16px; break-inside: avoid; }
   .artist-edit { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
 }
+
+.steps ul { display: grid; gap: 18px 26px; margin-top: 18px; }
+.steps li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: baseline; }
+.steps li strong { font-size: 20px; }
+.steps li i { grid-column: 1 / -1; height: 8px; overflow: hidden; background: var(--bone); border-radius: 99px; }
+.steps li b { display: block; height: 100%; background: var(--coral); border-radius: 99px; }
+.dash > .steps { grid-column: 1 / -1; }
+@media (min-width: 760px) { .steps ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -34,7 +34,7 @@ export default function MyChats() {
         try {
           return { ...room, ...(await api<Summary>(`/room/${room.token}/summary`)) };
         } catch (failure) {
-          if (failure instanceof ApiError && failure.status === 404) forgetRoom(room.token);
+          if (failure instanceof ApiError && [404, 410].includes(failure.status)) forgetRoom(room.token);
           else problem = (failure as Error).message;
           return undefined;
         }

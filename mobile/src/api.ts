@@ -155,7 +155,7 @@ export interface Quote {
 export interface Deposit {
   number: number; // The post that asked for it
   amountPaise: number;
-  state: "asked" | "paid" | "received" | "waived"; // "paid": the client says so
+  state: "asked" | "paid" | "received" | "waived" | "refunded"; // "paid": the client says so
   isMissing: boolean;
   note: string;
 }
@@ -236,7 +236,7 @@ export interface Design extends Layer {
 
 export type PostKind =
   | "text" | "photo" | "design" | "approved" | "change"
-  | "deposit" | "paid" | "received" | "missing" | "waived";
+  | "deposit" | "paid" | "received" | "missing" | "waived" | "refunded";
 
 export interface Post {
   number: number;
@@ -296,6 +296,7 @@ export function lastWords(last: Chat["last"]) {
     received: "Deposit received",
     missing: "The deposit hasn’t arrived yet",
     waived: "No deposit needed",
+    refunded: "Deposit sent back",
   }[last.kind];
   return last.author === "artist" ? `You: ${words}` : words;
 }

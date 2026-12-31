@@ -56,23 +56,30 @@ const uuidBytes = (id: string) => Buffer.from(id.replaceAll("-", ""), "hex");
 const uuidText = (bytes: Buffer) =>
   bytes.toString("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 
-/* The end of a private link: which room it is, and proof that we made it. */
-export function roomToken(studioId: string, enquiryId: string, secret: string): string {
-  const room = Buffer.concat([uuidBytes(studioId), uuidBytes(enquiryId)]);
+/* The end of a private link: which room it is, and proof that we made it. The
+   first link of a room has no number, later ones say which one they are. */
+export function roomToken(studioId: string, enquiryId: string, secret: string, link = 0): string {
+  const number = Buffer.alloc(link ? 4 : 0);
+  if (link) number.writeUInt32BE(link);
+  const room = Buffer.concat([uuidBytes(studioId), uuidBytes(enquiryId), number]);
   return Buffer.concat([room, signRoom("room-link", room, secret).subarray(0, 16)]).toString("base64url");
 }
 
 export function readRoomToken(token: string, secret: string) {
   const bytes = Buffer.from(token, "base64url");
-  const room = bytes.subarray(0, 32);
+  const room = bytes.subarray(0, -16);
   if (
-    bytes.length !== 48 ||
+    (bytes.length !== 48 && bytes.length !== 52) ||
     bytes.toString("base64url") !== token ||
-    !same(bytes.subarray(32), signRoom("room-link", room, secret).subarray(0, 16))
+    !same(bytes.subarray(-16), signRoom("room-link", room, secret).subarray(0, 16))
   ) {
     return undefined;
   }
-  return { studioId: uuidText(room.subarray(0, 16)), enquiryId: uuidText(room.subarray(16)) };
+  return {
+    studioId: uuidText(room.subarray(0, 16)),
+    enquiryId: uuidText(room.subarray(16, 32)),
+    link: room.length > 32 ? room.readUInt32BE(32) : 0,
+  };
 }
 
 export const ROOM_PASS_MS = 90 * 86_400_000;

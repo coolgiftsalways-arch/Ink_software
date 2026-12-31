@@ -1,8 +1,9 @@
 import { eq, sql } from "drizzle-orm";
 
-import { enquiries, portfolios } from "../database/schema.ts";
+import { enquiries, portfolios, quotes } from "../database/schema.ts";
 import { hasExtras, type Database } from "./db.ts";
 import { HttpError } from "./http.ts";
+import type { QuoteDetails } from "./quote-details.ts";
 import type { RequestAnswers } from "./request-answers.ts";
 
 /* What the artist can add to their page since looks 1 and 2. These columns are
@@ -53,6 +54,11 @@ export const savePickedStyle = (tx: Database, enquiryId: string, themeId: string
 export const requestAnswers = sql<RequestAnswers | null>`to_jsonb(${enquiries}) -> 'answers'`;
 export const saveAnswers = (tx: Database, enquiryId: string, answers: RequestAnswers) =>
   tx.execute(sql`UPDATE enquiries SET answers = ${JSON.stringify(answers)}::jsonb WHERE id = ${enquiryId}`);
+
+/* The advance, sittings and terms of a quote (quote-details.ts). */
+export const quoteDetails = sql<QuoteDetails | null>`to_jsonb(${quotes}) -> 'details'`;
+export const saveQuoteDetails = (tx: Database, quoteId: string, details: QuoteDetails) =>
+  tx.execute(sql`UPDATE quotes SET details = ${JSON.stringify(details)}::jsonb WHERE id = ${quoteId}`);
 
 export async function needExtras(db: Database) {
   if (!(await hasExtras(db))) throw new HttpError(503, "This part of your page is almost ready. Please try again later.");

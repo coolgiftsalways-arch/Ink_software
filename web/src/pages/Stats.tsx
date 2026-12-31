@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 
-import { api, clock, indiaDay, longDay, monthName, type Schedule, type Stats } from "../api.ts";
+import { api, clock, indiaDay, longDay, monthName, rupees, type Schedule, type Stats } from "../api.ts";
 import { Button, Loading, Notice, Rolling } from "../ui.tsx";
 
 const otherMonth = (month: string, step: number) => {
@@ -174,6 +174,35 @@ export default function StatsPage() {
             <div><strong><Rolling value={data.bookings} /></strong><span>Bookings</span></div>
             <div><strong><Rolling value={rate} />%</strong><span>Requests that got booked</span></div>
           </div>
+          <div className="stat-money">
+            <section className="trend" aria-label="Money">
+              <h2>Money</h2>
+              <dl>
+                <div><dt>Price of all bookings</dt><dd>{rupees(data.money.bookedPaise)}</dd></div>
+                <div><dt>Tattoos done</dt><dd>{rupees(data.money.donePaise)}</dd></div>
+                <div><dt>Deposits received</dt><dd>{rupees(data.money.depositsPaise)}</dd></div>
+                {data.money.refundedPaise > 0 && <div><dt>Deposits sent back</dt><dd>{rupees(data.money.refundedPaise)}</dd></div>}
+                <div><dt>Cancelled bookings</dt><dd>{data.cancelled}</dd></div>
+                <div><dt>Didn’t come</dt><dd>{data.noShows}</dd></div>
+              </dl>
+              {data.money.unpriced > 0 && <p className="note">{data.money.unpriced} {data.money.unpriced === 1 ? "booking has" : "bookings have"} no price, so it isn’t counted here.</p>}
+              <p className="note">From your quotes and the deposits you confirmed. What clients pay you in the studio isn’t in here.</p>
+            </section>
+            <section className="trend" aria-label="Where clients came from">
+              <h2>Where clients came from</h2>
+              {data.sources.length === 0 && <p className="note">No requests in this month.</p>}
+              <ul className="came-from">
+                {data.sources.map(({ name, total, booked: done }) => (
+                  <li key={name}>
+                    <span>{name}</span>
+                    <small>{total} {total === 1 ? "request" : "requests"}, {done} booked</small>
+                    <i><b style={{ width: `${(total / data.enquiries.total) * 100}%` }} /></i>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+          <a className="button button--light" href={`/api/stats/export?month=${month}`} download><Download size={18} aria-hidden="true" /> Download {monthName(month)} for Excel</a>
           <section className="trend" aria-label="Last 12 months">
             <h2>Last 12 months</h2>
             <p className="legend"><i className="bar-enquiries" /> Requests <i className="bar-bookings" /> Bookings</p>

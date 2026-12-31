@@ -295,7 +295,9 @@ test("a declined request closes the room for the client", async () => {
 test("a link only works with our secret", () => {
   const ids = ["6f2b8a70-0d7e-4a58-9a35-2f3d1f1f7c11", "0b9f3f52-5c1a-4c39-8f0e-9a7c55aa0d22"] as const;
   const token = roomToken(...ids, "one");
-  assert.deepEqual(readRoomToken(token, "one"), { studioId: ids[0], enquiryId: ids[1] });
+  assert.deepEqual(readRoomToken(token, "one"), { studioId: ids[0], enquiryId: ids[1], link: 0 });
+  assert.equal(readRoomToken(roomToken(...ids, "one", 3), "one")?.link, 3);
+  assert.notEqual(roomToken(...ids, "one", 3), roomToken(...ids, "one", 4));
   assert.equal(readRoomToken(token, "two"), undefined);
   assert.equal(readRoomToken(`${token}=`, "one"), undefined);
 });

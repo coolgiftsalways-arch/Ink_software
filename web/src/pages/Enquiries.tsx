@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Bell, Brush, MessagesSquare, MousePointerClick, Phone, Trash2 } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router";
+import { ArrowLeft, Bell, Brush, MessagesSquare, MousePointerClick, Phone, Plus, Search, Trash2 } from "lucide-react";
 
+import { sourceName } from "../../../server/sources.ts";
 import { REQUEST_QUESTIONS } from "../../../server/request-answers.ts";
 import { findTattooStyle } from "../../../server/tattoo-styles.ts";
 
@@ -10,12 +11,14 @@ import {
   api,
   clock,
   dateTime,
+  END_LABELS,
   indiaDay,
   longDay,
   rupees,
   type Schedule,
   STATUS_LABELS,
   timeAgo,
+  type BookingEnd,
   type Enquiry,
   type EnquiryRow,
   type Status,
@@ -24,6 +27,7 @@ import {
 import { useStudio } from "../Dashboard.tsx";
 import { photoUrl } from "../photo.ts";
 import { Button, collapse, Glide, HoldButton, Loading, LoadingRows, Notice, Stars, useReveal } from "../ui.tsx";
+import { QuoteLines } from "../room/QuoteCard.tsx";
 import Bookings from "./Bookings.tsx";
 import { AppointmentForm } from "./Appointment.tsx";
 import { AutoMessages, firstName, QuoteForm, WhatsApp } from "./Quote.tsx";
@@ -36,6 +40,7 @@ interface Page {
   hasMore: boolean;
   counts: Partial<Record<Status, number>>;
   dueCount: number;
+  unreadCount: number;
 }
 
 function Badge({ status }: { status: Status }) {
@@ -189,17 +194,32 @@ export default function Enquiries() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const status = params.get("status") ?? "";
-  const [page, setPage] = useState<Page & { status: string }>();
+  const q = params.get("q") ?? "";
+  const [words, setWords] = useState(q);
+  const isAdding = useLocation().pathname === "/enquiries/add";
+  const [page, setPage] = useState<Page & { key: string }>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [askDelete, setAskDelete] = useState("");
   const [deleting, setDeleting] = useState("");
   const navigate = useNavigate();
-  const ready = page?.status === status;
+  const query = new URLSearchParams({ ...(status && { status }), ...(q && { q }) }).toString();
+  const ready = page?.key === query;
   const scope = useReveal<HTMLDivElement>(`${ready}-${status}`);
   const schedule = useSchedule();
 
-  const query = status ? `status=${encodeURIComponent(status)}` : "";
+  // Searches a moment after the last letter.
+  useEffect(() => {
+    if (words.trim() === q) return undefined;
+    const timer = setTimeout(() => {
+      setParams((old) => {
+        if (words.trim()) old.set("q", words.trim());
+        else old.delete("q");
+        return old;
+      }, { replace: true });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [words, q, setParams]);
 
   const refresh = useCallback(
     async (signal?: AbortSignal) => {
@@ -207,7 +227,7 @@ export default function Enquiries() {
         const fresh = await api<Page>(`/enquiries?${query}`, { signal });
         setError("");
         setPage((old) => {
-          if (old?.status !== status) return { ...fresh, status };
+          if (old?.key !== query) return { ...fresh, key: query };
           // Rows from "Show more" stay, unless they left this filter.
           const oldest = fresh.enquiries.at(-1)?.createdAt ?? "";
           const older = fresh.hasMore
@@ -215,7 +235,7 @@ export default function Enquiries() {
             : [];
           return {
             ...fresh,
-            status,
+            key: query,
             enquiries: merge(older, fresh.enquiries),
             hasMore: older.length ? old.hasMore : fresh.hasMore,
           };
@@ -224,7 +244,7 @@ export default function Enquiries() {
         if ((loadError as Error).name !== "AbortError") setError((loadError as Error).message);
       }
     },
-    [query, status],
+    [query],
   );
 
   // New requests appear by themselves while the page is on screen.
@@ -301,6 +321,7 @@ export default function Enquiries() {
   const filters: [string, string, number][] = [
     ["", "All", total],
     ["due", "Follow up", due],
+    ["unread", "Unread", page?.unreadCount ?? 0],
     ["new", "New", waiting],
     ["quoted", "Quoted", page?.counts.quoted ?? 0],
     ["booked", "Booked", page?.counts.booked ?? 0],
@@ -308,7 +329,7 @@ export default function Enquiries() {
     ["declined", "Declined", page?.counts.declined ?? 0],
   ];
 
-  if (page && total === 0) {
+  if (page && total === 0 && !isAdding) {
     return (
       <div ref={scope}>
         <h1>Enquiries</h1>
@@ -322,16 +343,24 @@ export default function Enquiries() {
           <p className="next">
             <Link to="/my-page">Add your photos and details</Link> first, so clients see your work.
           </p>
+          <p className="next">Somebody called or walked in? <Link to="/enquiries/add">Add them by hand</Link></p>
         </section>
       </div>
     );
   }
 
   return (
-    <div className={`inbox ${id ? "inbox--open" : ""}`}>
+    <div className={`inbox ${id || isAdding ? "inbox--open" : ""}`}>
       <section className="inbox-list" ref={scope}>
-        <h1>Enquiries</h1>
+        <header className="list-head">
+          <h1>Enquiries</h1>
+          <Link className="button button--light" to="/enquiries/add"><Plus size={18} aria-hidden="true" /> Add</Link>
+        </header>
         <Today due={due} schedule={schedule} />
+        <label className="search">
+          <Search size={18} aria-hidden="true" />
+          <input type="search" aria-label="Search enquiries" placeholder="Name, number or idea" maxLength={60} value={words} onChange={(event) => setWords(event.target.value)} />
+        </label>
         <div className="filters" role="group" aria-label="Filter">
           <Glide at={status} />
           {filters.filter(([value, , amount]) => !value || amount || value === status).map(([value, label, amount]) => (
@@ -339,7 +368,7 @@ export default function Enquiries() {
               key={value}
               type="button"
               aria-pressed={status === value}
-              onClick={() => setParams(value ? { status: value } : {}, { replace: true })}
+              onClick={() => setParams({ ...(value && { status: value }), ...(q && { q }) }, { replace: true })}
             >
               {label} <span>{amount}</span>
             </button>
@@ -348,7 +377,7 @@ export default function Enquiries() {
         <Notice>{error}</Notice>
         {!ready && !error && <LoadingRows />}
         {ready && page.enquiries.length === 0 && (
-          <p className="empty">{status === "due" ? "Nobody to follow up today." : "No enquiries here."}</p>
+          <p className="empty">{q ? `Nobody found for “${q}”.` : status === "due" ? "Nobody to follow up today." : status === "unread" ? "You’ve read every message." : "No enquiries here."}</p>
         )}
         {ready && (
           <ul className="people">
@@ -367,9 +396,9 @@ export default function Enquiries() {
                       {row.isDue ? (
                         <span className="due"><Bell size={14} aria-hidden="true" /> Follow up</span>
                       ) : (
-                        <span>{row.pricePaise ? rupees(row.pricePaise) : row.budget}</span>
+                        <span>{row.pricePaise ? rupees(row.pricePaise) : row.budget === "Not said yet" ? "No budget yet" : row.budget}</span>
                       )}
-                      {isWaiting(row) ? <span className="badge badge--wait">{waitingFor(row)}</span> : <Badge status={row.status} />}
+                      {row.ended ? <span className="badge badge--wait">{END_LABELS[row.ended]}</span> : isWaiting(row) ? <span className="badge badge--wait">{waitingFor(row)}</span> : <Badge status={row.status} />}
                     </span>
                   </span>
                 </NavLink>
@@ -440,13 +469,18 @@ const DEPOSIT_LABELS = {
   asked: "Waiting for the deposit",
   paid: "They say they paid. Check the deposit",
   received: "Deposit received",
+  refunded: "You sent the deposit back",
 };
 
 /* The same step can mean different things, depending on where it came from. */
-function eventLabel({ events }: Enquiry, index: number) {
+function eventLabel({ events, ended, source }: Enquiry, index: number) {
+  if (index === 0) return events[0]!.isByHand ? "Added by hand" : source === "directory" ? "Request sent from Find an artist" : "Request sent from your booking link";
   const before = events[index - 1]?.toStatus;
   const { toStatus } = events[index]!;
-  if (toStatus === "quoted" && before === "booked") return "Booking cancelled";
+  if (toStatus === "quoted" && before === "booked") {
+    const end = ended.find(({ createdAt }) => createdAt === events[index]!.createdAt);
+    return end ? `Booking: ${END_LABELS[end.kind].toLowerCase()}` : "Booking cancelled";
+  }
   if (toStatus === "quoted" && before === "declined") return "Moved back to Quoted";
   if (toStatus === "booked" && before === "booked") return "Booking date changed";
   if (toStatus === "booked" && before === "completed") return "Moved back to Booked";
@@ -466,7 +500,8 @@ export function EnquiryPanel() {
   const [enquiry, setEnquiry] = useState<Enquiry>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState<"quote" | "booking">();
+  const [form, setForm] = useState<"quote" | "booking" | "end">();
+  const [hasNewLink, setHasNewLink] = useState(false);
   const changes = useRef(0);
 
   // Reads it again now and then, so message times stay correct.
@@ -475,6 +510,7 @@ export function EnquiryPanel() {
     setEnquiry(undefined);
     setError("");
     setForm(undefined);
+    setHasNewLink(false);
     const load = async (isFirst: boolean) => {
       if (!isFirst && document.visibilityState !== "visible") return;
       const before = changes.current;
@@ -514,9 +550,23 @@ export function EnquiryPanel() {
       setBusy(false);
     }
   }
-  function cancelBooking() {
-    const question = "Cancel this booking? The client is not told automatically, so please message them.";
-    if (window.confirm(question)) void change("quoted");
+  async function endBooking(kind: BookingEnd) {
+    await run("/booking/end", "POST", { kind });
+    setForm(undefined);
+  }
+  async function newLink() {
+    if (!window.confirm("Switch off this client’s private link? It stops at once for everybody who has it. You then get a new one to send.")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/rooms/${id}/link`, { method: "POST" });
+      show((await api<{ enquiry: Enquiry }>(`/enquiries/${id}`)).enquiry);
+      setHasNewLink(true);
+    } catch (linkError) {
+      setError((linkError as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
   async function remove() {
     setBusy(true);
@@ -540,6 +590,7 @@ export function EnquiryPanel() {
 
   const { status, clientPhone, quotes } = enquiry;
   const quote = quotes[0];
+  const ended = status === "quoted" || status === "declined" ? enquiry.ended[0] : undefined;
   const studioName = studio.name;
   const { startsAt, endsAt } = enquiry;
   const forms = {
@@ -561,6 +612,7 @@ export function EnquiryPanel() {
     ...REQUEST_QUESTIONS.flatMap(({ name, label }) => (enquiry.answers?.[name] ? [[label, enquiry.answers[name]]] : [])),
     ["Preferred date", enquiry.preferredDate ? longDay(enquiry.preferredDate) : "Any day"],
     ["Phone", `+${enquiry.clientPhone}`],
+    ["Came from", sourceName(enquiry.source)],
   ];
 
   return (
@@ -575,8 +627,27 @@ export function EnquiryPanel() {
           <QuoteForm {...forms} studioName={studioName} testMode={testMode} />
         )}
         {form === "booking" && <AppointmentForm {...forms} />}
+        {form === "end" && (
+          <section className="quote-form end-form">
+            <h3>What happened?</h3>
+            <div className="actions">
+              <Button kind="light" busy={busy} onClick={() => void endBooking("client_cancelled")}>The client cancelled</Button>
+              <Button kind="light" busy={busy} onClick={() => void endBooking("artist_cancelled")}>I have to cancel</Button>
+              {startsAt && Date.parse(startsAt) <= Date.now() && <Button kind="light" busy={busy} onClick={() => void endBooking("no_show")}>They didn’t come</Button>}
+            </div>
+            <p>The date becomes free, and you can book a new one. The client isn’t told by itself, so please message them.</p>
+            <button type="button" className="link" onClick={() => setForm(undefined)}>Keep the booking</button>
+          </section>
+        )}
         {!form && (
           <>
+            {ended && (
+              <p className="booking-ended">
+                <strong>{END_LABELS[ended.kind]}</strong>
+                {ended.startsAt && <> It was booked for {longDay(indiaDay(ended.startsAt))}, {clock(ended.startsAt)}.</>}
+                {enquiry.deposit?.state === "received" && <> You still have the deposit of {rupees(enquiry.deposit.amountPaise)}. <Link to={`/rooms/${enquiry.id}?tab=design`}>Sent it back?</Link></>}
+              </p>
+            )}
             {startsAt && endsAt && (
               <section className="quote booked">
                 <p>
@@ -595,6 +666,8 @@ export function EnquiryPanel() {
                       .filter(Boolean)
                       .join(", ")}
                 </p>
+                {quote.details && <QuoteLines amountPaise={quote.amountPaise} {...quote.details} />}
+                {status === "quoted" && quote.details?.validUntil && quote.details.validUntil < indiaDay() && <small>This price has ended. Send a new quote if it changed.</small>}
                 {status === "quoted" && (
                   <small>
                     {enquiry.design === "approved"
@@ -623,7 +696,7 @@ export function EnquiryPanel() {
                         </Button>
                       </>
                     ) : (
-                      <WhatsApp kind="coral" phone={clientPhone} text={quote.message} label={enquiry.design === "approved" ? "Ask for the day on WhatsApp" : "Send quote on WhatsApp"} />
+                      <WhatsApp kind="coral" phone={clientPhone} text={ended ? `${hello} ${ended.kind === "no_show" ? "We missed you today." : "Your booking is cancelled."} Would you like a new date?` : quote.message} label={ended ? "Offer a new date" : enquiry.design === "approved" ? "Ask for the day on WhatsApp" : "Send quote on WhatsApp"} />
                     )}
                   </div>
                 )}
@@ -682,7 +755,13 @@ export function EnquiryPanel() {
             <div className="actions">
               <Link className="button" to={`/rooms/${enquiry.id}`}><Brush size={18} aria-hidden="true" /> Open the room</Link>
               <Link className="button" to={`/inbox/${enquiry.id}`}><MessagesSquare size={18} aria-hidden="true" /> Chat</Link>
+              {hasNewLink && <WhatsApp kind="coral" phone={clientPhone} text={`${hello} Here is your new private link. The old one doesn’t work any more: ${roomLink}`} label="Send the new link" />}
             </div>
+            <small>
+              {enquiry.hasLinkEnded ? "Their private link has ended, because nothing happened for 180 days. "
+                : hasNewLink ? "The old link is off. " : "Private link sent to the wrong person? "}
+              <button type="button" className="link" disabled={busy} onClick={() => void newLink()}>{enquiry.hasLinkEnded ? "Make a new link" : hasNewLink ? "Switch this one off too" : "Switch it off"}</button>
+            </small>
           </section>
         )}
         {hasForms && !form && (status === "booked" || status === "completed") && (
@@ -740,7 +819,7 @@ export function EnquiryPanel() {
           <ol className="history">
             {enquiry.events.map((event, index) => (
               <li key={event.id}>
-                {index === 0 ? "Request sent from your booking link" : eventLabel(enquiry, index)}
+                {eventLabel(enquiry, index)}
                 <time dateTime={event.createdAt}>{dateTime(event.createdAt)}</time>
               </li>
             ))}
@@ -750,7 +829,7 @@ export function EnquiryPanel() {
           <Button kind="light" busy={busy} onClick={() => change("declined")}>Decline</Button>
         )}
         {!form && status === "booked" && (
-          <Button kind="light" busy={busy} onClick={cancelBooking}>Cancel this booking</Button>
+          <Button kind="light" busy={busy} onClick={() => setForm("end")}>Cancel or didn’t come</Button>
         )}
         {status === "completed" && (
           <Button kind="light" busy={busy} onClick={() => change("booked")}>Move back to Booked</Button>

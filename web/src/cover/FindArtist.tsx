@@ -35,7 +35,7 @@ function Card({ artist, style }: { artist: Artist; style: string }) {
   const styles = [...new Set([...artist.styles.filter((name) => name === style), ...artist.styles])];
   return (
     <li>
-      <Link className="find-card" to={`/book/${artist.slug}`}>
+      <Link className="find-card" to={`/book/${artist.slug}`} state={{ from: "directory" }}>
         <img src={photoUrl(artist.slug, artist.coverId)} alt={`Tattoo by ${artist.name}`} loading="lazy" width="400" height="400" />
         <span className="find-name">
           {artist.profilePhotoId && <img src={photoUrl(artist.slug, artist.profilePhotoId)} alt="" loading="lazy" width="44" height="44" />}

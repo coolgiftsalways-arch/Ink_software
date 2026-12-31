@@ -28,7 +28,8 @@ export function CopyLink({ slug }: { slug: string }) {
 }
 
 export function ShareLink({ slug }: { slug: string }) {
-  const url = `${window.location.origin}/book/${slug}`;
+  const [place, setPlace] = useState("");
+  const url = `${window.location.origin}/book/${slug}${place && `?from=${place}`}`;
   const [status, setStatus] = useState("");
 
   async function copy() {
@@ -42,6 +43,12 @@ export function ShareLink({ slug }: { slug: string }) {
 
   return (
     <div className="share">
+      <div className="share-for" role="group" aria-label="Where will you put it?">
+        <span>For</span>
+        {[["", "Anywhere"], ["instagram", "Instagram"], ["whatsapp", "WhatsApp"], ["google", "Google"]].map(([value, name]) => (
+          <button key={value} type="button" aria-pressed={place === value} onClick={() => { setPlace(value!); setStatus(""); }}>{name}</button>
+        ))}
+      </div>
       <p>{url.replace(/^https?:\/\//, "")}</p>
       <div className="actions">
         <Button onClick={copy}><Copy size={17} aria-hidden="true" /> Copy link</Button>
@@ -50,6 +57,7 @@ export function ShareLink({ slug }: { slug: string }) {
         </a>
       </div>
       <small role="status">{status}</small>
+      <small className="share-why">With its own link for each app, Stats shows where your clients come from.</small>
     </div>
   );
 }

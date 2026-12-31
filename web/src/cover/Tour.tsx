@@ -81,6 +81,17 @@ const STEPS = [
 
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
 
+/* Only what is true today. */
+const QUESTIONS = [
+  ["Do I need a card to start?", "No. You sign up, make your page and use everything for the free days."],
+  ["What happens after the free days?", "Nothing is charged by itself. You choose a plan if you want to go on. If you don’t, your clients and chats stay, and you can still read and answer them."],
+  ["Do my clients need an app or a login?", "No. They open your link, send their idea, and chat with you in their browser."],
+  ["Do you take a part of what clients pay me?", "No. Deposits go straight to your own UPI ID."],
+  ["Can I keep using Instagram and WhatsApp?", "Yes. Put your link in your Instagram bio. Quotes and links open in your own WhatsApp, ready to send. Somebody who writes there can be added by hand."],
+  ["Who sees the photos my clients send?", "Only you and that client. Each client has a private link, and you can switch it off."],
+  ["Will the tattoo look exactly like the preview?", "It shows the size, the spot and the style on real skin. Ink heals differently on everybody, so it’s a picture to decide with and not a promise."],
+] as const;
+
 /* The homepage below the first screen: what an artist gets, and for how much. */
 export default function Tour() {
   return (
@@ -99,7 +110,7 @@ export default function Tour() {
 
       <Screens />
 
-      <section className="tour tour--price" aria-labelledby="tour-price">
+      <section className="tour tour--price" id="price" aria-labelledby="tour-price">
         <div className="tour-in">
           <h2 id="tour-price">Start free. Everything is in every plan</h2>
           <PlanCards
@@ -113,6 +124,16 @@ export default function Tour() {
             }
           />
           <p className="tour-small">We take nothing from what your clients pay you.</p>
+        </div>
+      </section>
+
+      <section className="tour" aria-labelledby="tour-faq">
+        <div className="tour-in">
+          <h2 id="tour-faq">Questions artists ask</h2>
+          <div className="tour-faq">
+            {QUESTIONS.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+          </div>
+          <p className="tour-small">Something else? <Link to="/contact">Ask us</Link></p>
         </div>
       </section>
 

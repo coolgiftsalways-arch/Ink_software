@@ -1,10 +1,11 @@
-import { and, asc, count, desc, eq, gt, gte, isNotNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 
 import {
   appointments,
   auditLog,
+  bookingEnds,
   automationSettings,
   calendarNotes,
   clients,
@@ -26,16 +27,20 @@ import {
 } from "../../database/schema.ts";
 import { AUTOMATIONS, sendingState, type Automations } from "../automations.ts";
 import type { Config } from "../config.ts";
-import { hasNotes, hasPlans, hasTheme, isReady, wasReady, withStudio, type Database } from "../db.ts";
+import { hasBookingEnds, hasNotes, hasPlans, hasTheme, isReady, wasReady, withStudio, type Database } from "../db.ts";
 import { userEmail } from "../email-codes.ts";
 import { roomFolder, type Files } from "../files.ts";
 import { pageSteps } from "../finished.ts";
 import { HttpError, parse } from "../http.ts";
+import { clientPhone } from "../phone.ts";
 import { planFor } from "../plan.ts";
 import { readPortfolio } from "../portfolio.ts";
+import type { QuoteDetails } from "../quote-details.ts";
+import { readLink } from "../room-link.ts";
+import { BY_HAND, sourceName } from "../sources.ts";
 import { indiaDay, indiaTime } from "../time.ts";
 import { roomToken } from "../secrets.ts";
-import { pickedStyle, requestAnswers } from "../extras.ts";
+import { pickedStyle, quoteDetails, requestAnswers, saveQuoteDetails } from "../extras.ts";
 import { THEME_IDS, themeField } from "../themes.ts";
 import { isAdmin } from "./admin.ts";
 import { studioDetails } from "./auth.ts";
@@ -44,7 +49,8 @@ import { depositAmount, depositState, designState, unreadPosts } from "./room.ts
 const PAGE_SIZE = 30;
 
 const listQuery = z.object({
-  status: z.enum([...enquiryStatus.enumValues, "due"]).optional(),
+  status: z.enum([...enquiryStatus.enumValues, "due", "unread"]).optional(),
+  q: z.string().trim().max(60, "Search for something shorter.").default(""),
   before: z.iso.datetime().optional(),
 });
 
@@ -89,8 +95,29 @@ const newQuote = z.object({
     .trim()
     .min(1, "Write a message for the client.")
     .max(1500, "That message is too long."),
+  advance: z.number("Enter the advance in rupees.").int("Enter an advance without paise.").min(1, "Enter the advance in rupees.").nullable().default(null),
+  sittings: z.number("Enter the number of sittings.").int("Enter whole sittings.").min(1, "Enter at least 1 sitting.").max(50, "That’s too many sittings.").nullable().default(null),
+  validUntil: z
+    .union([z.literal(""), z.iso.date("Choose a valid last day.")])
+    .default("")
+    .refine((day) => !day || day >= indiaDay(), "The last day can’t be in the past."),
+  terms: z.string().trim().max(600, "Keep the terms under 600 characters.").default(""),
   // "test" follows up after a minute. It only exists in test mode.
   followUp: z.enum(["none", "1", "2", "3", "7", "test"], "Choose when to follow up."),
+}).refine(({ advance, amount }) => !advance || advance <= amount, "The advance can’t be more than the price.");
+
+const NOT_SAID = "Not said yet";
+const said = (most: number, tooLong: string) => z.string().trim().max(most, tooLong).default("").transform((text) => text || NOT_SAID);
+/* Somebody who called, walked in or wrote on Instagram. */
+const byHand = z.object({
+  name: z.string("Enter their name.").trim().min(1, "Enter their name.").max(80, "That name is too long."),
+  phone: z.unknown().transform(clientPhone).refine(Boolean, "Enter a valid WhatsApp number."),
+  source: z.enum(BY_HAND, "Choose where they came from."),
+  idea: z.string("Write what they want.").trim().min(1, "Write what they want.").max(1500, "Keep the idea under 1500 characters."),
+  placement: said(60, "Keep the spot shorter."),
+  size: said(60, "Keep the size shorter."),
+  budget: said(60, "Keep the budget shorter."),
+  preferredDate: z.union([z.literal(""), z.iso.date("Choose a valid date.")]).default("").refine((day) => !day || day >= indiaDay(), "Choose a date from today onwards."),
 });
 
 const newBooking = z.object({
@@ -259,9 +286,19 @@ export function studioRoutes(
     ORDER BY q.created_at DESC LIMIT 1
   )`;
 
+  /* Why the last booking didn't happen, until there is a new one. */
+  const lastEnd = sql<string | null>`(
+    SELECT b.kind FROM booking_ends b
+    WHERE b.studio_id = ${enquiries.studioId} AND b.enquiry_id = ${enquiries.id} AND ${enquiries.status} IN ('quoted', 'declined')
+    ORDER BY b.created_at DESC LIMIT 1
+  )`;
+  const like = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+
   router.get("/enquiries", async (req, res) => {
     const { studioId } = req.session;
-    const { status, before } = parse(listQuery, req.query);
+    const { status, before, q } = parse(listQuery, req.query);
+    const canEnd = await hasBookingEnds(db);
+    const digits = q.replace(/\D/g, "");
 
     const result = await withStudio(db, studioId, async (tx) => {
       const rows = await tx
@@ -275,13 +312,23 @@ export function studioRoutes(
           unread: unreadPosts,
           createdAt: enquiries.createdAt,
           clientName: clients.name,
+          ended: canEnd ? lastEnd : sql<null>`null`,
         })
         .from(enquiries)
         .innerJoin(clients, eq(clients.id, enquiries.clientId))
         .where(
           and(
             eq(enquiries.studioId, studioId),
+            q
+              ? or(
+                  ilike(clients.name, like(q)),
+                  ilike(enquiries.idea, like(q)),
+                  // "+91 98200 11122" finds the number too, a "2" in a name doesn't.
+                  digits.length > 2 && /^[\d\s+()-]+$/.test(q) ? ilike(clients.phone, like(digits.replace(/^0+/, ""))) : undefined,
+                )
+              : undefined,
             status === "due" ? isDue(studioId)
+            : status === "unread" ? sql`${unreadPosts} > 0`
             : status && eq(enquiries.status, status),
             before ? lt(enquiries.createdAt, new Date(before)) : undefined,
           ),
@@ -297,7 +344,11 @@ export function studioRoutes(
         .select({ total: count() })
         .from(enquiries)
         .where(isDue(studioId));
-      return { rows, totals, due: due?.total ?? 0 };
+      const [unread] = await tx
+        .select({ total: count() })
+        .from(enquiries)
+        .where(and(eq(enquiries.studioId, studioId), sql`${unreadPosts} > 0`));
+      return { rows, totals, due: due?.total ?? 0, unread: unread?.total ?? 0 };
     });
 
     res.json({
@@ -307,7 +358,27 @@ export function studioRoutes(
         result.totals.map((row) => [row.status, row.total]),
       ),
       dueCount: result.due,
+      unreadCount: result.unread,
     });
+  });
+
+  /* Adds somebody by hand. They get no automatic message about it, because
+     they never filled in a form. */
+  router.post("/enquiries", async (req, res) => {
+    const { studioId, userId } = req.session;
+    const { name, phone, preferredDate, ...details } = parse(byHand, req.body);
+    const enquiry = await withStudio(db, studioId, async (tx) => {
+      // A known number keeps its saved name, and gets one more enquiry.
+      await tx.insert(clients).values({ studioId, name, phone }).onConflictDoNothing({ target: [clients.studioId, clients.phone] });
+      const [client] = await tx.select({ id: clients.id }).from(clients).where(and(eq(clients.studioId, studioId), eq(clients.phone, phone)));
+      const [added] = await tx
+        .insert(enquiries)
+        .values({ ...details, studioId, clientId: client!.id, preferredDate: preferredDate || null, adultConfirmed: false })
+        .returning({ id: enquiries.id });
+      await tx.insert(enquiryEvents).values({ studioId, enquiryId: added!.id, userId, toStatus: "new" });
+      return readEnquiry(tx, studioId, added!.id);
+    });
+    res.status(201).json({ enquiry });
   });
 
   /* ---------- Inbox ---------- */
@@ -396,6 +467,7 @@ export function studioRoutes(
         placement: enquiries.placement,
         size: enquiries.size,
         budget: enquiries.budget,
+        source: enquiries.source,
         preferredDate: enquiries.preferredDate,
         photoId: photos.id,
         photoTitle: photos.title,
@@ -421,6 +493,7 @@ export function studioRoutes(
       .select({
         id: enquiryEvents.id,
         toStatus: enquiryEvents.toStatus,
+        isByHand: sql<boolean>`user_id IS NOT NULL`, // By the artist, not the client
         createdAt: enquiryEvents.createdAt,
       })
       .from(enquiryEvents)
@@ -438,6 +511,7 @@ export function studioRoutes(
         offeredDate: quotes.offeredDate,
         offeredTime: quotes.offeredTime,
         message: quotes.message,
+        details: quoteDetails,
         createdAt: quotes.createdAt,
       })
       .from(quotes)
@@ -467,6 +541,21 @@ export function studioRoutes(
       .from(roomPhotos)
       .where(and(eq(roomPhotos.studioId, studioId), eq(roomPhotos.enquiryId, id), eq(roomPhotos.author, "client")))
       .orderBy(asc(roomPhotos.createdAt));
+    // The terms the artist wrote last, so they don't write them again.
+    const [terms] = await tx
+      .select({ text: sql<string>`to_jsonb(${quotes}) -> 'details' ->> 'terms'` })
+      .from(quotes)
+      .where(and(eq(quotes.studioId, studioId), sql`to_jsonb(${quotes}) -> 'details' ->> 'terms' <> ''`))
+      .orderBy(desc(quotes.createdAt))
+      .limit(1);
+    const { rows: ends } = (await tx.execute(sql`SELECT to_regclass('public.booking_ends') IS NOT NULL AS ready`)) as unknown as { rows: { ready: boolean }[] };
+    const bookingsEnded = ends[0]?.ready
+      ? await tx
+          .select({ kind: bookingEnds.kind, startsAt: bookingEnds.startsAt, createdAt: bookingEnds.createdAt })
+          .from(bookingEnds)
+          .where(and(eq(bookingEnds.studioId, studioId), eq(bookingEnds.enquiryId, id)))
+          .orderBy(desc(bookingEnds.createdAt))
+      : [];
     const ready = wasReady(db);
     const [consent] = ready
       ? await tx
@@ -480,12 +569,16 @@ export function studioRoutes(
           .from(reviews)
           .where(and(eq(reviews.studioId, studioId), eq(reviews.enquiryId, id)))
       : [];
+    const link = await readLink(tx, studioId, id);
     return {
       ...enquiry,
       clientPhotos: clientPhotos.map((photo) => photo.id),
       consentId: consent?.id ?? null,
       review: review ?? null,
-      room: roomToken(studioId, id, config.appSecret),
+      room: roomToken(studioId, id, config.appSecret, link.number),
+      hasLinkEnded: link.hasEnded,
+      lastTerms: terms?.text ?? "",
+      ended: bookingsEnded, // Newest first
       design: await designState(tx, studioId, id),
       deposit: await depositState(tx, studioId, id),
       events,
@@ -550,6 +643,15 @@ export function studioRoutes(
             quote.followUp === "test" ? 0 : FOLLOW_UP_DAYS[quote.followUp],
           );
 
+    const details: QuoteDetails = {
+      ...(quote.advance && { advancePaise: quote.advance * 100 }),
+      ...(quote.sittings && { sittings: quote.sittings }),
+      ...(quote.validUntil && { validUntil: quote.validUntil }),
+      ...(quote.terms && { terms: quote.terms }),
+    };
+    // Until "npm run db:setup" ran they are only in the message.
+    const canSave = Object.keys(details).length > 0 && (await hasBookingEnds(db));
+
     const enquiry = await withStudio(db, studioId, async (tx) => {
       const { status, clientId } = await lockEnquiry(tx, studioId, id);
       if (status !== "new" && status !== "quoted") {
@@ -572,6 +674,7 @@ export function studioRoutes(
           message: quote.message,
         })
         .returning({ id: quotes.id });
+      if (canSave) await saveQuoteDetails(tx, saved!.id, details);
       await update(tx, studioId, id, { status: "quoted", followUpOn });
       await tx.insert(enquiryEvents).values({
         studioId,
@@ -739,6 +842,120 @@ export function studioRoutes(
     month: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/, "That month doesn’t exist.").optional(),
   });
 
+  /* Money, cancelled bookings and where clients came from, between two moments. */
+  async function readMoney(tx: Database, studioId: string, start: Date, end: Date, canEnd: boolean) {
+    const read = async <T,>(query: ReturnType<typeof sql>) => ((await tx.execute(query)) as unknown as { rows: T[] }).rows;
+    const [from, to] = [start.toISOString(), end.toISOString()];
+    const [booked] = await read<Record<"value" | "done" | "unpriced", string>>(sql`
+      SELECT coalesce(sum(price), 0) AS value, coalesce(sum(price) FILTER (WHERE status = 'completed'), 0) AS done,
+        count(*) FILTER (WHERE price IS NULL) AS unpriced
+      FROM (
+        SELECT e.status, (
+          SELECT q.amount_paise FROM quotes q WHERE q.studio_id = e.studio_id AND q.enquiry_id = e.id ORDER BY q.created_at DESC LIMIT 1
+        ) AS price
+        FROM appointments a JOIN enquiries e ON e.studio_id = a.studio_id AND e.id = a.enquiry_id
+        WHERE a.studio_id = ${studioId} AND a.starts_at >= ${from}::timestamptz AND a.starts_at < ${to}::timestamptz
+      ) sessions`);
+    const deposits = await read<{ kind: string; total: string }>(sql`
+      SELECT p.kind, sum(asked.amount_paise) AS total
+      FROM room_posts p
+      JOIN room_posts asked ON asked.studio_id = p.studio_id AND asked.enquiry_id = p.enquiry_id AND asked.number = p.about
+      WHERE p.studio_id = ${studioId} AND p.kind IN ('received', 'refunded')
+        AND p.created_at >= ${from}::timestamptz AND p.created_at < ${to}::timestamptz
+      GROUP BY p.kind`);
+    const ends = canEnd
+      ? await read<{ kind: string; total: string }>(sql`
+          SELECT kind, count(*) AS total FROM booking_ends
+          WHERE studio_id = ${studioId} AND created_at >= ${from}::timestamptz AND created_at < ${to}::timestamptz GROUP BY kind`)
+      : [];
+    const sources = await read<{ source: string; total: string; booked: string }>(sql`
+      SELECT source, count(*) AS total, count(*) FILTER (WHERE status IN ('booked', 'completed')) AS booked FROM enquiries
+      WHERE studio_id = ${studioId} AND created_at >= ${from}::timestamptz AND created_at < ${to}::timestamptz
+      GROUP BY source ORDER BY count(*) DESC, source`);
+    const of = (rows: { kind: string; total: string }[], ...kinds: string[]) =>
+      rows.filter(({ kind }) => kinds.includes(kind)).reduce((sum, { total }) => sum + Number(total), 0);
+    return {
+      money: {
+        bookedPaise: Number(booked!.value),
+        donePaise: Number(booked!.done),
+        unpriced: Number(booked!.unpriced),
+        depositsPaise: of(deposits, "received"),
+        refundedPaise: of(deposits, "refunded"),
+      },
+      cancelled: of(ends, "client_cancelled", "artist_cancelled"),
+      noShows: of(ends, "no_show"),
+      sources: sources.map(({ source, total, booked: done }) => ({ name: sourceName(source), total: Number(total), booked: Number(done) })),
+    };
+  }
+
+  /* One month as a file for Excel or Google Sheets: every request that came in,
+     and every booking that falls in it. */
+  router.get("/stats/export", async (req, res) => {
+    const { studioId, userId } = req.session;
+    const month = parse(statsQuery, req.query).month ?? indiaDay().slice(0, 7);
+    const start = indiaTime(`${month}-01`, 0);
+    const end = indiaTime(`${shiftMonth(month, 1)}-01`, 0);
+    const rows = await withStudio(db, studioId, async (tx) => {
+      const found = await tx
+        .select({
+          id: enquiries.id,
+          createdAt: enquiries.createdAt,
+          name: clients.name,
+          phone: clients.phone,
+          source: enquiries.source,
+          idea: enquiries.idea,
+          status: enquiries.status,
+          startsAt: appointments.startsAt,
+          pricePaise: latestPrice,
+        })
+        .from(enquiries)
+        .innerJoin(clients, eq(clients.id, enquiries.clientId))
+        .leftJoin(appointments, eq(appointments.enquiryId, enquiries.id))
+        .where(
+          and(
+            eq(enquiries.studioId, studioId),
+            or(
+              and(gte(enquiries.createdAt, start), lt(enquiries.createdAt, end)),
+              and(gte(appointments.startsAt, start), lt(appointments.startsAt, end)),
+            ),
+          ),
+        )
+        .orderBy(asc(enquiries.createdAt))
+        .limit(5000);
+      const received = await tx
+        .select({ enquiryId: roomPosts.enquiryId, kind: roomPosts.kind, about: roomPosts.about })
+        .from(roomPosts)
+        .where(and(eq(roomPosts.studioId, studioId), inArray(roomPosts.kind, ["received", "refunded"])));
+      const asked = await tx
+        .select({ enquiryId: roomPosts.enquiryId, number: roomPosts.number, amountPaise: roomPosts.amountPaise })
+        .from(roomPosts)
+        .where(and(eq(roomPosts.studioId, studioId), eq(roomPosts.kind, "deposit")));
+      await tx.insert(auditLog).values({ studioId, userId, action: `exported_${month}` });
+      const amounts = new Map(asked.map((post) => [`${post.enquiryId}-${post.number}`, post.amountPaise ?? 0]));
+      const kept = new Map<string, number>();
+      for (const { enquiryId: at, kind, about } of received) {
+        const amount = amounts.get(`${at}-${about}`) ?? 0;
+        kept.set(at, (kept.get(at) ?? 0) + (kind === "received" ? amount : -amount));
+      }
+      return found.map((row) => ({ ...row, depositPaise: kept.get(row.id) ?? 0 }));
+    });
+    // A text that starts with = or + would run as a formula in Excel.
+    const cell = (value: string | number) =>
+      typeof value === "number" ? String(value) : `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replaceAll('"', '""')}"`;
+    const lines = [
+      ["Asked on", "Client", "Phone", "Came from", "Idea", "Status", "Price in ₹", "Deposit received in ₹", "Booked for"],
+      ...rows.map((row) => [
+        // With spaces, or Excel shows 9.2E+11
+        indiaDay(row.createdAt), row.name, row.phone.replace(/^(\d{2})(\d{5})(\d{5})$/, "$1 $2 $3"), sourceName(row.source), row.idea, row.status,
+        row.pricePaise === null ? "" : row.pricePaise / 100, row.depositPaise / 100, row.startsAt ? indiaDay(row.startsAt) : "",
+      ]),
+    ];
+    res
+      .set("Content-Disposition", `attachment; filename="ink-convention-${month}.csv"`)
+      .type("text/csv; charset=utf-8")
+      .send(`\uFEFF${lines.map((line) => line.map(cell).join(",")).join("\r\n")}\r\n`);
+  });
+
   /* The numbers for one month, and the twelve months up to it. */
   router.get("/stats", async (req, res) => {
     const { studioId } = req.session;
@@ -855,8 +1072,12 @@ export function studioRoutes(
     tally(recent.created, "enquiries");
     tally(recent.sessions, "sessions");
 
+    const canEnd = await hasBookingEnds(db);
+    const more = await withStudio(db, studioId, (tx) => readMoney(tx, studioId, start, end, canEnd));
+
     res.json({
       glance,
+      ...more,
       month,
       enquiries: { total: Object.values(counts).reduce((sum, n) => sum + n, 0), ...counts },
       bookings: data.sessions.filter((row) => indiaDay(row.startsAt).startsWith(month)).length,
@@ -877,6 +1098,8 @@ export function studioRoutes(
     }
 
     const result = await withStudio(db, studioId, async (tx) => {
+      // One booking after the other, so two at the same moment see each other.
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`booking:${studioId}`}, 0))`);
       const { status, clientId } = await lockEnquiry(tx, studioId, id);
       if (status !== "quoted" && status !== "booked") {
         throw new HttpError(409, "This enquiry was changed. Please check it again.");
@@ -931,6 +1154,31 @@ export function studioRoutes(
       return { enquiry: await readEnquiry(tx, studioId, id) };
     });
     res.json(result);
+  });
+
+  /* A booking that doesn't happen: cancelled, or nobody came. The enquiry goes
+     back to Quoted, so a new date is one tap away. */
+  router.post("/enquiries/:id/booking/end", async (req, res) => {
+    const { studioId, userId } = req.session;
+    const id = enquiryId(req.params.id);
+    const { kind } = parse(z.object({ kind: z.enum(bookingEnds.kind.enumValues, "Choose what happened.") }), req.body);
+    if (!(await hasBookingEnds(db))) throw new HttpError(503, "This isn’t ready yet. Please try again later.");
+    const enquiry = await withStudio(db, studioId, async (tx) => {
+      const { status } = await lockEnquiry(tx, studioId, id);
+      if (status !== "booked") throw new HttpError(409, "This enquiry was changed. Please check it again.");
+      const [old] = await tx
+        .select({ startsAt: appointments.startsAt })
+        .from(appointments)
+        .where(and(eq(appointments.studioId, studioId), eq(appointments.enquiryId, id)));
+      if (kind === "no_show" && (!old || old.startsAt > new Date())) throw new HttpError(409, "The booking hasn’t started yet.");
+      await tx.insert(bookingEnds).values({ studioId, enquiryId: id, startsAt: old?.startsAt ?? null, kind });
+      await removeAppointment(tx, studioId, id);
+      await update(tx, studioId, id, { status: "quoted", followUpOn: indiaDay(new Date(), 2) });
+      await tx.insert(enquiryEvents).values({ studioId, enquiryId: id, userId, fromStatus: status, toStatus: "quoted" });
+      await automations.cancelPlanned(tx, studioId, id);
+      return readEnquiry(tx, studioId, id);
+    });
+    res.json({ enquiry });
   });
 
   /* The artist messaged the client personally: ask again in two days. */

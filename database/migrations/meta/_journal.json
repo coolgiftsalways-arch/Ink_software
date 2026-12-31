@@ -239,6 +239,13 @@
       "when": 1798620000000,
       "tag": "0033_email_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798630000000,
+      "tag": "0034_bookings_and_money",
+      "breakpoints": true
     }
   ]
 }

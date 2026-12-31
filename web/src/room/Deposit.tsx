@@ -19,7 +19,7 @@ export function Deposit({ room, act, enquiryId }: { room: RoomData; act: Act; en
   const [isPaying, setPaying] = useState(false);
   const [isAsking, setAsking] = useState(false);
   const [note, setNote] = useState("");
-  const [amount, setAmount] = useState(room.depositPaise ? String(room.depositPaise / 100) : "");
+  const [amount, setAmount] = useState(String((room.quote?.advancePaise ?? room.depositPaise) / 100 || ""));
   const [copied, setCopied] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -49,6 +49,11 @@ export function Deposit({ room, act, enquiryId }: { room: RoomData; act: Act; en
   const answer = (value: "received" | "missing" | "waived") => () =>
     void run("/deposit/answer", { deposit: deposit!.number, answer: value });
 
+  const sendBack = () => {
+    const question = `Mark the deposit of ${rupees(deposit!.amountPaise)} as sent back? Ink Convention can’t move money, so send it in your UPI app first. The client sees this in the chat.`;
+    if (window.confirm(question)) void run("/deposit/refund", { deposit: deposit!.number });
+  };
+
   if (deposit?.state === "received") {
     return (
       <p className="agreed deposit-done">
@@ -56,12 +61,17 @@ export function Deposit({ room, act, enquiryId }: { room: RoomData; act: Act; en
         <span>
           Deposit of {rupees(deposit.amountPaise)} received.{" "}
           {side === "artist" && enquiryId && room.status === "quoted" && <Link to={`/enquiries/${enquiryId}`}>Book the date</Link>}
+          {side === "artist" && <> <button type="button" className="link" disabled={busy} onClick={sendBack}>I sent it back</button></>}
+          {error && <small role="alert">{error}</small>}
         </span>
       </p>
     );
   }
   const isOpen = deposit?.state === "asked" || deposit?.state === "paid";
 
+  if (deposit?.state === "refunded" && side === "client") {
+    return <p className="deposit-ask"><IndianRupee size={17} aria-hidden="true" /> <span>{studioName} sent your deposit of {rupees(deposit.amountPaise)} back.</span></p>;
+  }
   if (side === "client") {
     if (!isOpen || room.status === "declined") return null;
     const price = rupees(deposit.amountPaise);

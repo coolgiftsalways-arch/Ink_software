@@ -7,6 +7,7 @@ import { PhotoError, prepareRoomPhoto } from "../photo.ts";
 import { Compose, type Act, type AddPhoto } from "../room/Compose.tsx";
 import { Deposit } from "../room/Deposit.tsx";
 import { Forms } from "../room/Forms.tsx";
+import { QuoteLines } from "../room/QuoteCard.tsx";
 import { saveRoom } from "../room/saved.ts";
 import { Stage } from "../room/Stage.tsx";
 import { Talk } from "../room/Talk.tsx";
@@ -190,7 +191,7 @@ function RoomView({
     toTop();
   };
   // What waits for an answer comes first. The offer to ask for one can wait.
-  const isOnlyAsking = room.side === "artist" && (!room.deposit || room.deposit.state === "waived");
+  const isOnlyAsking = room.side === "artist" && (!room.deposit || ["waived", "refunded"].includes(room.deposit.state));
   const deposit = <Deposit room={room} act={act} enquiryId={enquiryId} />;
   return (
     <div className={`room-app ${isNarrow ? "room-app--narrow" : ""}`} data-tab={tab} ref={page}>
@@ -207,6 +208,12 @@ function RoomView({
         <div className="room-design" ref={panel}>
           {!isComposing && <div className="room-forms"><Forms room={room} act={act} /></div>}
           <div className="card room-stage">
+            {!isComposing && room.quote && (
+              <details className="room-quote" open={room.side === "client" && room.status === "quoted"}>
+                <summary>{room.side === "client" ? "Your price" : "Your quote"}: <strong>{rupees(room.quote.amountPaise)}</strong></summary>
+                <QuoteLines {...room.quote} />
+              </details>
+            )}
             {!isComposing && !isOnlyAsking && deposit}
             {isComposing
               ? <Compose room={room} url={url} act={act} addPhoto={addPhoto} onDone={() => compose(false)} />

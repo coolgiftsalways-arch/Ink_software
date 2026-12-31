@@ -148,7 +148,8 @@ function Joined({ artists }: { artists: Artist[] }) {
 /* The dark card at the top: the money, and how the site is growing. */
 export function Highlight({ page }: { page: AdminPage }) {
   const paying = page.artists.filter((artist) => artist.state === "paid" && !artist.isBlocked);
-  const perMonth = paying.reduce((sum, artist) => sum + page.perMonthPaise[artist.plan ?? "month"], 0);
+  // Days the owner gave away bring in nothing.
+  const perMonth = paying.filter((artist) => artist.plan).reduce((sum, artist) => sum + page.perMonthPaise[artist.plan ?? "month"], 0);
   return (
     <section className="highlight" data-reveal>
       <div className="highlight-money">
@@ -158,6 +159,33 @@ export function Highlight({ page }: { page: AdminPage }) {
         <span>{paying.length} paying, about <b>{rupees(Math.round(perMonth / 100) * 100)}</b> a month</span>
       </div>
       <Joined artists={page.artists} />
+    </section>
+  );
+}
+
+/* How far artists get: from signing up to paying. */
+export function Steps({ artists }: { artists: Artist[] }) {
+  const all = artists.length;
+  // Somebody still on trial hasn't decided yet, so they don't count.
+  const decided = artists.filter((artist) => artist.plan || artist.state === "over");
+  const steps = [
+    { name: "Put photos on their page", count: artists.filter((artist) => artist.photos > 0).length, of: all },
+    { name: "Got a first request", count: artists.filter((artist) => artist.enquiries > 0).length, of: all },
+    { name: "Paid after the free trial", count: decided.filter((artist) => artist.plan).length, of: decided.length },
+  ];
+  return (
+    <section className="card steps" data-reveal>
+      <header><h2>How far artists get</h2><small>Artists still on trial don’t count for the last one</small></header>
+      <ul>
+        {steps.map(({ name, count, of }) => (
+          <li key={name}>
+            <span>{name}</span>
+            <strong>{of ? `${Math.round((count / of) * 100)}%` : "–"}</strong>
+            <i aria-hidden="true"><b style={{ width: `${of ? (count / of) * 100 : 0}%` }} /></i>
+            <small>{of ? `${count} of ${of}` : "Nobody yet"}</small>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

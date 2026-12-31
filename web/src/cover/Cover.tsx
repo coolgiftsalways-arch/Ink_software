@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { HOME_TITLE } from "../../../server/company.ts";
+import { PRICES, trialDays } from "../../../server/prices.ts";
 import { site } from "../../../server/site.ts";
 import { Icon, SiteFooter, SiteTop } from "./Site.tsx";
 import Tour from "./Tour.tsx";
@@ -62,8 +63,9 @@ export default function Cover() {
             <p className="front-words">{site.home.words.split("/").map((word, index) => <Fragment key={index}>{index > 0 && <> <i>/</i> </>}{word.trim()}</Fragment>)}</p>
             <h2 className="front-promise">{(site.home.headline.match(/[^.!?]+[.!?]*/g) ?? []).map((part, index) => <Fragment key={index}>{index > 0 && " "}<span>{part.trim()}</span></Fragment>)}</h2>
             <p className="front-about">{site.home.about}</p>
+            <p className="front-price"><a href="#price">{trialDays()} {trialDays() === 1 ? "day" : "days"} free, then ₹{(PRICES.month / 100).toLocaleString("en-IN")} a month.</a> No card needed.</p>
             <nav className="front-actions" aria-label="Start here">
-              <Link className="is-dark" to="/signup">Join free as an artist <Icon name="right" /></Link>
+              <Link className="is-dark" to="/signup">Start free as an artist <Icon name="right" /></Link>
               <Link to="/artists">Find an artist <Icon name="right" /></Link>
               <Link to="/enquiries">Artist log in <Icon name="right" /></Link>
               <Link to="/my-chats">Client? Open my chats <Icon name="right" /></Link>

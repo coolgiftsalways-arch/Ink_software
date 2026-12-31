@@ -18,6 +18,7 @@ import {
   Setup,
   SetupCard,
   StateBadge,
+  Steps,
   Tile,
   TimeLeft,
   type AdminPage,
@@ -211,6 +212,7 @@ export default function Admin() {
               <Tile icon={Inbox} tone="blue" value={requests} label="tattoo requests" onClick={() => open("all")} />
             </div>
             <PlanSplit page={page} onOpen={open} />
+            <Steps artists={artists} />
 
             <section className="card" data-reveal>
               <header><h2>Newest artists</h2><button type="button" className="link" onClick={() => open("all")}>See all</button></header>

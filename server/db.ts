@@ -56,6 +56,7 @@ export const hasPlans = hasTable("autopays"); // Everything about paying
 export const hasSettings = hasTable("owner_settings");
 export const hasEmail = hasTable("email_codes"); // An artist's email and codes sent to it
 export const hasNotes = hasTable("calendar_notes");
+export const hasBookingEnds = hasTable("booking_ends"); // Also the quote's details and new links for a room
 // The column and the right to change it: some databases had only the column.
 export const hasTheme = remember(sql`SELECT EXISTS (
   SELECT 1 FROM information_schema.column_privileges

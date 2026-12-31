@@ -479,3 +479,11 @@
 
 .tour--price .plans { margin-top: 28px; }
 .foot .foot-profile { display: inline-block; margin: 12px 16px 0 0; color: var(--black); text-decoration: underline; }
+
+.front-price { margin-top: 12px; font-size: 16px; }
+.front-price a { color: var(--black); font-weight: 750; text-underline-offset: 4px; }
+.tour-faq { max-width: 820px; margin-top: 24px; border-top: 1px solid #cfccc3; }
+.tour-faq details { border-bottom: 1px solid #cfccc3; }
+.tour-faq summary { padding: 17px 0; font-size: 18px; font-weight: 750; cursor: pointer; }
+.tour-faq p { max-width: 66ch; padding: 0 0 20px; }
+@media (min-width: 900px) and (max-height: 740px) { .front-price { margin-top: 6px; } }

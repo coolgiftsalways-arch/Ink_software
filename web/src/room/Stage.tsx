@@ -84,7 +84,7 @@ export function Stage({
             <p>
               {hasBody
                 ? `${room.studioName} can now place your design on it. You’ll see it here.`
-                : `Add a photo of the spot (${room.placement.toLowerCase()}). ${room.studioName} places your design on it, so you see how it looks before you decide.`}
+                : `Add a photo of the spot${room.placement === "Not said yet" ? "" : ` (${room.placement.toLowerCase()})`}. ${room.studioName} places your design on it, so you see how it looks before you decide.`}
             </p>
             {!isClosed && (
               <PickPhoto label={hasBody ? "Add another photo" : "Add a photo of the spot"} kind={hasBody ? "light" : "coral"} busy={busy} onPick={(file) => void run(() => addPhoto(file, "body"))} />

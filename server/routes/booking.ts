@@ -18,6 +18,7 @@ import { clientPhone } from "../phone.ts";
 import { findStudio, findWork, publicPage } from "../portfolio.ts";
 import { REQUEST_QUESTIONS, type RequestAnswers } from "../request-answers.ts";
 import { roomToken } from "../secrets.ts";
+import { FROM_LINK } from "../sources.ts";
 import { indiaDay } from "../time.ts";
 import { findTattooStyle } from "../tattoo-styles.ts";
 import { givePass } from "./room.ts";
@@ -53,6 +54,8 @@ const request = z.object({
     .string()
     .refine((value) => value === "" || findTattooStyle(value) !== null, "Choose a tattoo style.")
     .default(""),
+  // Only for the artist to know, so an unknown one is no reason to refuse.
+  source: z.enum(FROM_LINK).catch("booking_link"),
   adult: z.literal(true, "You must be 18 or older to request a tattoo."),
 });
 
@@ -96,7 +99,7 @@ export function bookingRoutes(db: Database, config: Config, automations: Automat
       res.status(201).json({ ok: true });
       return;
     }
-    const { name, phone, preferredDate, adult, photoId, themeId, firstTattoo, coverUp, colour, ...details } = parse(
+    const { name, phone, preferredDate, adult, photoId, themeId, firstTattoo, coverUp, colour, source, ...details } = parse(
       request,
       req.body,
     );
@@ -145,7 +148,7 @@ export function bookingRoutes(db: Database, config: Config, automations: Automat
           ...details,
           studioId: studio.id,
           clientId: client.id,
-          source: "booking_link",
+          source,
           preferredDate: preferredDate || null,
           photoId: photoId ? await findWork(tx, studio.id, photoId) : null,
           adultConfirmed: adult,

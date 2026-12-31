@@ -15,7 +15,7 @@ export const DEFAULT_SITE = {
   },
   notice: { text: "", link: "", where: "both" as "site" | "artists" | "both" },
   home: {
-    headline: "Your Instagram gets the likes. This link gets the bookings.",
+    headline: "Your Instagram gets the likes. Turn enquiries into bookings.",
     words: "Tattoo / Art / Culture / Music",
     about: "One link for your Instagram bio. Clients send their idea, size and budget, see the design on their own skin, and book.",
   },
