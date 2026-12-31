@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Brush, MessageCircle } from "lucide-react";
 
-import { api, rupees, type Enquiry } from "../api.ts";
+import { api, clock, indiaDay, longDay, rupees, type Enquiry } from "../api.ts";
 import { PhotoError, prepareRoomPhoto } from "../photo.ts";
+import { Booking } from "../room/Booking.tsx";
 import { Compose, type Act, type AddPhoto } from "../room/Compose.tsx";
 import { Deposit } from "../room/Deposit.tsx";
 import { Forms } from "../room/Forms.tsx";
@@ -114,10 +115,12 @@ function designNews(room: RoomData) {
   const isArtist = room.side === "artist";
   const now = currentDesign(room.posts);
   const { deposit } = room;
+  if (isArtist && room.booking?.wish) return "Asks for a new date";
   if (deposit?.state === "paid") return isArtist ? "Paid the deposit. Did it arrive?" : `${room.studioName} checks your deposit`;
   if (!isArtist && deposit?.state === "asked") return `Deposit to pay: ${rupees(deposit.amountPaise)}`;
   if (!isArtist && room.consentForm && room.status === "booked") return "Sign the consent form";
   if (!isArtist && room.canReview) return "How was it? Write a review";
+  if (!isArtist && room.booking && now?.state !== "waiting") return `Booked: ${longDay(indiaDay(room.booking.startsAt))}, ${clock(room.booking.startsAt)}`;
   if (now) return { waiting: isArtist ? "Waiting for the client" : "Do you like it?", change: isArtist ? "The client asks for a change" : "Change asked", approved: "Agreed" }[now.state];
   const hasBody = room.photos.some(({ kind }) => kind === "body");
   if (isArtist) return hasBody ? "Their photo is here" : "Nothing sent yet";
@@ -206,7 +209,7 @@ function RoomView({
       {notice}
       <div className="room">
         <div className="room-design" ref={panel}>
-          {!isComposing && <div className="room-forms"><Forms room={room} act={act} /></div>}
+          {!isComposing && <div className="room-forms"><Booking room={room} act={act} enquiryId={enquiryId} /><Forms room={room} act={act} /></div>}
           <div className="card room-stage">
             {!isComposing && room.quote && (
               <details className="room-quote" open={room.side === "client" && room.status === "quoted"}>

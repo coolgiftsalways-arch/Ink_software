@@ -3,6 +3,8 @@ import express, { Router, type Request, type Response } from "express";
 import { z } from "zod";
 
 import {
+  appointments,
+  bookingEnds,
   clients,
   consents,
   enquiries,
@@ -27,6 +29,7 @@ import { HttpError, limiter, parse } from "../http.ts";
 import { checkLink, renewLink } from "../room-link.ts";
 import { hashToken, isRoomPass, readRoomToken, ROOM_PASS_MS, roomPass } from "../secrets.ts";
 import { indiaDay } from "../time.ts";
+import { PARTS, readWish, writeWish, type Part } from "../wish.ts";
 import { jpeg } from "./portfolio.ts";
 
 const MAX_TRIES = 5;
@@ -160,6 +163,39 @@ export async function depositState(tx: Database, studioId: string, enquiryId: st
   };
 }
 
+/* The booking, and the new date the client asked for since it was made. A new
+   booking has a new time of making, so it answers every older wish. */
+export async function bookingState(tx: Database, studioId: string, enquiryId: string) {
+  const [booking] = await tx
+    .select({ startsAt: appointments.startsAt, endsAt: appointments.endsAt })
+    .from(appointments)
+    .where(and(eq(appointments.studioId, studioId), eq(appointments.enquiryId, enquiryId)));
+  if (!booking) return null;
+  const { rows } = (await tx.execute(sql`
+    SELECT p.number, p.kind, p.text FROM room_posts p
+    JOIN appointments a ON a.studio_id = p.studio_id AND a.enquiry_id = p.enquiry_id AND p.created_at > a.created_at
+    WHERE p.studio_id = ${studioId} AND p.enquiry_id = ${enquiryId} AND p.kind IN ('move', 'kept')
+    ORDER BY p.number DESC LIMIT 1`)) as unknown as { rows: { number: number; kind: string; text: string }[] };
+  const last = rows[0];
+  return { ...booking, wish: last?.kind === "move" ? { number: last.number, ...readWish(last.text) } : null };
+}
+
+/* The same question for a whole list. For use inside a query on enquiries. */
+export const wantsNewDate = sql<boolean>`coalesce((
+  SELECT p.kind = 'move' FROM room_posts p
+  JOIN appointments a ON a.studio_id = p.studio_id AND a.enquiry_id = p.enquiry_id AND p.created_at > a.created_at
+  WHERE p.studio_id = ${enquiries.studioId} AND p.enquiry_id = ${enquiries.id} AND p.kind IN ('move', 'kept')
+  ORDER BY p.number DESC LIMIT 1
+), false)`;
+
+/* Tells the client in the chat that their wish came true. */
+export async function sayMoved(tx: Database, studioId: string, enquiryId: string, wish: number, startsAt: Date) {
+  const place: Place = { side: "artist", studioId, enquiryId };
+  const { posts } = await lockRoom(tx, place);
+  // A full chat is no reason to refuse the booking.
+  if (posts < MAX_POSTS) await addPost(tx, place, posts, { kind: "moved", about: wish, text: startsAt.toISOString() });
+}
+
 /* Posts of the client that the artist has not seen. For use inside a query
    on enquiries. */
 export const unreadPosts = sql<number>`(
@@ -192,7 +228,7 @@ async function readForms(tx: Database, { side, studioId, enquiryId }: Place, sta
   };
 }
 
-async function readRoom(tx: Database, place: Place, ready: boolean) {
+async function readRoom(tx: Database, place: Place, { ready, canEnd }: { ready: boolean; canEnd: boolean }) {
   const { side, studioId, enquiryId } = place;
   const [request] = await tx
     .select({
@@ -253,6 +289,15 @@ async function readRoom(tx: Database, place: Place, ready: boolean) {
 
   const { clientName, clientPhone, upiId, depositPaise, ...rest } = request;
   const deposit = await depositState(tx, studioId, enquiryId);
+  // Why the last booking didn't happen, until there is a new one.
+  const [end] = canEnd && rest.status === "quoted"
+    ? await tx
+        .select({ kind: bookingEnds.kind })
+        .from(bookingEnds)
+        .where(and(eq(bookingEnds.studioId, studioId), eq(bookingEnds.enquiryId, enquiryId)))
+        .orderBy(desc(bookingEnds.createdAt))
+        .limit(1)
+    : [];
   const [quote] = await tx
     .select({ amountPaise: quotes.amountPaise, details: quoteDetails })
     .from(quotes)
@@ -269,6 +314,8 @@ async function readRoom(tx: Database, place: Place, ready: boolean) {
     posts: posts.map((post) => ({ ...post, design: post.design && withInk(post.design) })),
     photos,
     deposit,
+    booking: rest.status === "booked" ? await bookingState(tx, studioId, enquiryId) : null,
+    ended: end?.kind ?? null,
     // Only one that says more than the price, and not for a closed request.
     quote: quote?.details && rest.status !== "new" && rest.status !== "declined" ? { amountPaise: quote.amountPaise, ...quote.details } : null,
     // Clients see where to pay only when there is something to pay.
@@ -344,14 +391,19 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
   const router = Router({ mergeParams: true });
   const placeOf = (res: Response) => res.locals.place as Place;
 
+  const whatIsThere = async () => {
+    const [ready, canEnd] = await Promise.all([isReady(db), hasBookingEnds(db)]);
+    return { ready, canEnd };
+  };
+
   /* Does the work, then answers with the whole room. */
   const change =
-    (work: (tx: Database, place: Place, req: Request) => Promise<unknown>) =>
+    (work: (tx: Database, place: Place, req: Request, canEnd: boolean) => Promise<unknown>) =>
     async (req: Request, res: Response) => {
       const place = placeOf(res);
-      const ready = await isReady(db);
+      const ready = await whatIsThere();
       const room = await withStudio(db, place.studioId, async (tx) => {
-        const added = await work(tx, place, req);
+        const added = await work(tx, place, req, ready.canEnd);
         return { ...withVersion(await readRoom(tx, place, ready)), added };
       });
       if (place.news) void alerts.news(place.news, place.studioId, place.enquiryId);
@@ -360,7 +412,7 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
 
   router.get("/", async (req, res) => {
     const place = placeOf(res);
-    const ready = await isReady(db);
+    const ready = await whatIsThere();
     const room = withVersion(await withStudio(db, place.studioId, (tx) => readRoom(tx, place, ready)));
     res.json(req.query.version === room.version ? { version: room.version } : room);
   });
@@ -508,6 +560,19 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
       }),
     );
 
+    /* The new date doesn't work, so the booked one stays. Answers without the
+       room: this comes from the enquiry, where the chat hasn't been read. */
+    router.post("/booking/keep", async (req, res) => {
+      const place = placeOf(res);
+      const { wish } = parse(z.object({ wish: postNumber }), req.body);
+      await withStudio(db, place.studioId, async (tx) => {
+        const { posts } = await lockRoom(tx, place);
+        if ((await bookingState(tx, place.studioId, place.enquiryId))?.wish?.number !== wish) throw new HttpError(409, "This changed. Look at it again.");
+        await addPost(tx, place, posts, { kind: "kept", about: wish });
+      });
+      res.json({ ok: true });
+    });
+
     /* A new private link. The old one stops at once. */
     router.post("/link", async (_req, res) => {
       if (!(await hasBookingEnds(db))) throw new HttpError(503, "This isn’t ready yet. Please try again later.");
@@ -526,6 +591,57 @@ function roomActions(db: Database, automations: Automations, files: Files, alert
     );
     return router;
   }
+
+  /* The booking the client looks at, if it can still be changed. */
+  const theirBooking = async (tx: Database, { studioId, enquiryId }: Place, status: string, startsAt: string) => {
+    const now = status === "booked" ? await bookingState(tx, studioId, enquiryId) : null;
+    if (now?.startsAt.getTime() !== Date.parse(startsAt)) throw new HttpError(409, "Your booking changed. Please look at it again.");
+    if (now.startsAt <= new Date()) throw new HttpError(409, "It’s already time for your tattoo. Please write to your artist in the chat.");
+    return now;
+  };
+  const startsAt = z.iso.datetime("Please look at your booking again.");
+  const note = z.string().trim().max(300, "Keep the message under 300 characters.").default("");
+
+  /* Only a question. The booking stays until the artist answers. */
+  router.post(
+    "/booking/move",
+    change(async (tx, place, req) => {
+      const { startsAt: old, ...wish } = parse(
+        z.object({
+          startsAt,
+          day: z.iso.date("Choose the day.").refine((day) => day >= indiaDay() && day <= indiaDay(new Date(), 366), "Choose a day within the next year."),
+          part: z.enum(Object.keys(PARTS) as Part[], "Choose the time."),
+          note,
+        }),
+        req.body,
+      );
+      const { status, posts } = await lockRoom(tx, place);
+      const now = await theirBooking(tx, place, status, old);
+      const text = writeWish(wish);
+      if (now.wish && writeWish(now.wish) === text) return; // A second tap
+      await addPost(tx, place, posts, { kind: "move", text });
+    }),
+  );
+
+  /* The time is free at once. The artist finds the enquiry under Follow up. */
+  router.post(
+    "/booking/cancel",
+    change(async (tx, place, req, canEnd) => {
+      const form = parse(z.object({ startsAt, note }), req.body);
+      const { status, posts } = await lockRoom(tx, place);
+      const now = await theirBooking(tx, place, status, form.startsAt);
+      const { studioId, enquiryId } = place;
+      if (canEnd) await tx.insert(bookingEnds).values({ studioId, enquiryId, startsAt: now.startsAt, kind: "client_cancelled" });
+      await tx.delete(appointments).where(and(eq(appointments.studioId, studioId), eq(appointments.enquiryId, enquiryId)));
+      await tx
+        .update(enquiries)
+        .set({ status: "quoted", followUpOn: indiaDay() })
+        .where(and(eq(enquiries.studioId, studioId), eq(enquiries.id, enquiryId)));
+      await tx.insert(enquiryEvents).values({ studioId, enquiryId, fromStatus: status, toStatus: "quoted" });
+      await automations.cancelPlanned(tx, studioId, enquiryId);
+      await addPost(tx, place, posts, { kind: "cancelled", text: form.note });
+    }),
+  );
 
   router.post(
     "/approve",

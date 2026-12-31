@@ -1,5 +1,6 @@
 import type { QuoteDetails } from "../../../server/quote-details.ts";
-import type { DepositState } from "../api.ts";
+import type { Wish } from "../../../server/wish.ts";
+import type { BookingEnd, DepositState } from "../api.ts";
 
 export interface Placement {
   x: number; // The middle of the design, as a share of the photo
@@ -58,7 +59,7 @@ export type Side = "artist" | "client";
 export interface Post {
   number: number;
   author: Side;
-  kind: "text" | "photo" | "design" | "approved" | "change" | "deposit" | "paid" | "received" | "missing" | "waived" | "refunded";
+  kind: "text" | "photo" | "design" | "approved" | "change" | "deposit" | "paid" | "received" | "missing" | "waived" | "refunded" | "move" | "kept" | "moved" | "cancelled";
   text: string;
   photoId: string | null;
   design: Design | null;
@@ -88,6 +89,8 @@ export interface RoomData {
   posts: Post[];
   photos: RoomPhoto[];
   deposit: DepositState | null;
+  booking: { startsAt: string; endsAt: string; wish: (Wish & { number: number }) | null } | null; // The wish waits for an answer
+  ended: BookingEnd | null; // Why the last booking didn't happen
   quote: (QuoteDetails & { amountPaise: number }) | null; // Only if it says more than the price
   upiId: string;
   depositPaise: number; // Asked by itself after a yes
@@ -119,6 +122,10 @@ export function lastWords(last: LastPost | null, me: Side): string {
     missing: "The deposit hasn’t arrived yet",
     waived: "No deposit needed",
     refunded: "Deposit sent back",
+    move: "Asked for a new date",
+    kept: "The booked date stays",
+    moved: "Booked the new date",
+    cancelled: "Cancelled the booking",
   }[last.kind];
   return last.author === me ? `You: ${words}` : words;
 }

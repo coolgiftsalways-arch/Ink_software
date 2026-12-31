@@ -86,7 +86,7 @@ export async function planFor(db: Database, config: Config, studioId: string) {
 
 /* Still possible after the plan has ended, so no client is ever left without
    an answer: chatting, the deposit, deleting, and paying. */
-const ALWAYS = /^\/api\/(plan|alerts|admin|listing)(\/|$)|^\/api\/rooms\/[^/]+\/(messages|deposit\/answer|deposit\/refund|unlock|link)$/;
+const ALWAYS = /^\/api\/(plan|alerts|admin|listing)(\/|$)|^\/api\/rooms\/[^/]+\/(messages|deposit\/answer|deposit\/refund|booking\/keep|unlock|link)$/;
 
 export function needsPlan(db: Database, config: Config) {
   return async (req: Request, _res: Response, next: NextFunction) => {

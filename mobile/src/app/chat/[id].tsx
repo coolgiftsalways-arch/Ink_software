@@ -10,7 +10,7 @@ import { DepositCard } from "../../artist/DepositCard";
 import { hello } from "../../artist/QuoteForm";
 import { OnSkin, RoomPicture } from "../../artist/RoomPicture";
 import { useRoom } from "../../artist/useRoom";
-import { dateTime } from "../../dates";
+import { dateTime, shortDay } from "../../dates";
 import { pickPhoto } from "../../photos";
 import { color } from "../../theme";
 import { Button, confirm, Loading, Notice, Problem, useWork, whatsApp, type IconName } from "../../ui";
@@ -138,6 +138,15 @@ function Content({ room, enquiryId, post, color: ink, onDelete }: { room: Room; 
   if (post.kind === "received") return <Text style={bold}>The deposit has arrived. Thank you!</Text>;
   if (post.kind === "missing") return <Text style={plain}>I can’t find your payment yet. Please check it in your UPI app.</Text>;
   if (post.kind === "refunded") return <Text style={bold}>I sent your deposit back.</Text>;
+  // The first line is the day and "morning", "evening" and so on (server/wish.ts).
+  if (post.kind === "move") {
+    const [wish = "", ...note] = post.text.split("\n");
+    const [day = "", part = "any"] = wish.split(" ");
+    return <Text style={bold}>Can we move my date? {shortDay(day)}{part === "any" ? "" : `, ${part}`}{note.length ? `\n${note.join("\n")}` : ""}</Text>;
+  }
+  if (post.kind === "kept") return <Text style={plain}>That day doesn’t work for me, so your booked date stays.</Text>;
+  if (post.kind === "moved") return <Text style={bold}>Your new date: {dateTime(post.text)}</Text>;
+  if (post.kind === "cancelled") return <Text style={bold}>I have to cancel my booking.{post.text ? `\n${post.text}` : ""}</Text>;
   if (post.kind === "waived") return <Text style={plain}>You don’t need to pay a deposit.</Text>;
   return (
     <>

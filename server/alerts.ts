@@ -93,6 +93,8 @@ const NEWS: Record<string, (name: string) => string> = {
   approved: (name) => `${name} approved your design`,
   change: (name) => `${name} wants a change to the design`,
   paid: (name) => `${name} says the deposit is paid`,
+  move: (name) => `${name} asks for a new date`,
+  cancelled: (name) => `${name} cancelled the booking`,
   consent: (name) => `${name} signed the consent form`,
   review: (name) => `${name} wrote a review`,
 };

@@ -44,7 +44,7 @@ import { pickedStyle, quoteDetails, requestAnswers, saveQuoteDetails } from "../
 import { THEME_IDS, themeField } from "../themes.ts";
 import { isAdmin } from "./admin.ts";
 import { studioDetails } from "./auth.ts";
-import { depositAmount, depositState, designState, unreadPosts } from "./room.ts";
+import { bookingState, depositAmount, depositState, designState, sayMoved, unreadPosts, wantsNewDate } from "./room.ts";
 
 const PAGE_SIZE = 30;
 
@@ -313,6 +313,7 @@ export function studioRoutes(
           createdAt: enquiries.createdAt,
           clientName: clients.name,
           ended: canEnd ? lastEnd : sql<null>`null`,
+          wantsNewDate,
         })
         .from(enquiries)
         .innerJoin(clients, eq(clients.id, enquiries.clientId))
@@ -579,6 +580,7 @@ export function studioRoutes(
       hasLinkEnded: link.hasEnded,
       lastTerms: terms?.text ?? "",
       ended: bookingsEnded, // Newest first
+      wish: enquiry.status === "booked" ? ((await bookingState(tx, studioId, id))?.wish ?? null) : null,
       design: await designState(tx, studioId, id),
       deposit: await depositState(tx, studioId, id),
       events,
@@ -1126,6 +1128,7 @@ export function studioRoutes(
         return { enquiry: await readEnquiry(tx, studioId, id) };
       }
 
+      const wish = (await bookingState(tx, studioId, id))?.wish;
       await automations.cancelPlanned(tx, studioId, id);
       await removeAppointment(tx, studioId, id);
       const [added] = await tx
@@ -1151,6 +1154,7 @@ export function studioRoutes(
         clientName: client!.name,
         startsAt,
       });
+      if (wish) await sayMoved(tx, studioId, id, wish.number, startsAt);
       return { enquiry: await readEnquiry(tx, studioId, id) };
     });
     res.json(result);

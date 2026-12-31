@@ -73,7 +73,8 @@ export function Deposit({ room, act, enquiryId }: { room: RoomData; act: Act; en
     return <p className="deposit-ask"><IndianRupee size={17} aria-hidden="true" /> <span>{studioName} sent your deposit of {rupees(deposit.amountPaise)} back.</span></p>;
   }
   if (side === "client") {
-    if (!isOpen || room.status === "declined") return null;
+    // "To keep your date" makes no sense without one they still want.
+    if (!isOpen || room.status === "declined" || (deposit.state === "asked" && room.ended)) return null;
     const price = rupees(deposit.amountPaise);
     if (deposit.state === "paid") {
       return (

@@ -443,9 +443,11 @@ export const roomPosts = pgTable(
     number: integer().notNull(),
     author: text({ enum: ["artist", "client"] }).notNull(),
     // The last six are about the deposit: asked, "I've paid", what the
-    // artist answered, and sent back.
+    // artist answered, and sent back. The last four are about the booking: the
+    // client asks for a new date (server/wish.ts), the artist keeps the old one
+    // or books the new one, the client cancels.
     kind: text({
-      enum: ["text", "photo", "design", "approved", "change", "deposit", "paid", "received", "missing", "waived", "refunded"],
+      enum: ["text", "photo", "design", "approved", "change", "deposit", "paid", "received", "missing", "waived", "refunded", "move", "kept", "moved", "cancelled"],
     }).notNull(),
     text: text().notNull().default(""),
     photoId: uuid("photo_id"), // Can be deleted later

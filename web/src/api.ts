@@ -1,4 +1,5 @@
 import type { QuoteDetails } from "../../server/quote-details.ts";
+import type { Wish } from "../../server/wish.ts";
 import type { RequestAnswers } from "../../server/request-answers.ts";
 
 export class ApiError extends Error {
@@ -88,6 +89,7 @@ export interface EnquiryRow {
   isDue: boolean;
   unread: number; // New posts in the Design Room
   ended?: BookingEnd | null; // Why the last booking didn't happen
+  wantsNewDate?: boolean;
 }
 
 export type BookingEnd = "client_cancelled" | "artist_cancelled" | "no_show";
@@ -101,6 +103,7 @@ export interface Enquiry extends Omit<EnquiryRow, "ended"> {
   room: string; // The end of the client's private link
   hasLinkEnded: boolean; // Nothing happened for too long
   source: string; // server/sources.ts
+  wish: (Wish & { number: number }) | null; // The new date the client asks for
   lastTerms: string; // From the newest quote that had any
   ended: { kind: BookingEnd; startsAt: string | null; createdAt: string }[]; // Newest first
   design: "design" | "approved" | "change" | null;

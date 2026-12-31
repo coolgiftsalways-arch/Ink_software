@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useP
 import { ArrowLeft, Bell, Brush, MessagesSquare, MousePointerClick, Phone, Plus, Search, Trash2 } from "lucide-react";
 
 import { sourceName } from "../../../server/sources.ts";
+import { PARTS } from "../../../server/wish.ts";
 import { REQUEST_QUESTIONS } from "../../../server/request-answers.ts";
 import { findTattooStyle } from "../../../server/tattoo-styles.ts";
 
@@ -398,7 +399,7 @@ export default function Enquiries() {
                       ) : (
                         <span>{row.pricePaise ? rupees(row.pricePaise) : row.budget === "Not said yet" ? "No budget yet" : row.budget}</span>
                       )}
-                      {row.ended ? <span className="badge badge--wait">{END_LABELS[row.ended]}</span> : isWaiting(row) ? <span className="badge badge--wait">{waitingFor(row)}</span> : <Badge status={row.status} />}
+                      {row.ended ? <span className="badge badge--wait">{END_LABELS[row.ended]}</span> : row.wantsNewDate ? <span className="badge badge--wait">Asks for a new date</span> : isWaiting(row) ? <span className="badge badge--wait">{waitingFor(row)}</span> : <Badge status={row.status} />}
                     </span>
                   </span>
                 </NavLink>
@@ -554,6 +555,18 @@ export function EnquiryPanel() {
     await run("/booking/end", "POST", { kind });
     setForm(undefined);
   }
+  async function keepDate() {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/rooms/${id}/booking/keep`, { method: "POST", body: { wish: enquiry!.wish!.number } });
+      show((await api<{ enquiry: Enquiry }>(`/enquiries/${id}`)).enquiry);
+    } catch (keepError) {
+      setError((keepError as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function newLink() {
     if (!window.confirm("Switch off this client’s private link? It stops at once for everybody who has it. You then get a new one to send.")) return;
     setBusy(true);
@@ -602,6 +615,7 @@ export function EnquiryPanel() {
     },
   };
   const hello = `Hi ${firstName(enquiry)}, this is ${studioName}.`;
+  const newDate = ended && `${hello} ${ended.kind === "no_show" ? "We missed you at your booking." : "Your booking is cancelled."} Would you like a new date?`;
   const roomLink = `${window.location.origin}/room/${enquiry.room}`;
   const planned = enquiry.messages.find((message) => message.status === "scheduled" && Date.parse(message.sendAt) > Date.now());
   const details = [
@@ -648,6 +662,17 @@ export function EnquiryPanel() {
                 {enquiry.deposit?.state === "received" && <> You still have the deposit of {rupees(enquiry.deposit.amountPaise)}. <Link to={`/rooms/${enquiry.id}?tab=design`}>Sent it back?</Link></>}
               </p>
             )}
+            {enquiry.wish && (
+              <section className="date-card">
+                <h3>They ask for a new date</h3>
+                <p><strong>{longDay(enquiry.wish.day)}, {PARTS[enquiry.wish.part]}</strong>{enquiry.wish.note && <><br />“{enquiry.wish.note}”</>}</p>
+                <div className="actions">
+                  <Button kind="coral" onClick={() => setForm("booking")}>Choose the new date</Button>
+                  <Button kind="light" busy={busy} onClick={() => void keepDate()}>Keep the booked date</Button>
+                </div>
+                <small>They see your answer in the chat.</small>
+              </section>
+            )}
             {startsAt && endsAt && (
               <section className="quote booked">
                 <p>
@@ -688,15 +713,15 @@ export function EnquiryPanel() {
                         <WhatsApp
                           kind="coral"
                           phone={clientPhone}
-                          text={`${hello} Did you get a chance to look at my quote of ${rupees(quote.amountPaise)}? Would you like to book it?`}
-                          label="Follow up on WhatsApp"
+                          text={newDate || `${hello} Did you get a chance to look at my quote of ${rupees(quote.amountPaise)}? Would you like to book it?`}
+                          label={ended ? "Offer a new date" : "Follow up on WhatsApp"}
                         />
                         <Button kind="light" busy={busy} onClick={() => run("/followed-up", "POST")}>
                           I’ve messaged them
                         </Button>
                       </>
                     ) : (
-                      <WhatsApp kind="coral" phone={clientPhone} text={ended ? `${hello} ${ended.kind === "no_show" ? "We missed you today." : "Your booking is cancelled."} Would you like a new date?` : quote.message} label={ended ? "Offer a new date" : enquiry.design === "approved" ? "Ask for the day on WhatsApp" : "Send quote on WhatsApp"} />
+                      <WhatsApp kind="coral" phone={clientPhone} text={newDate || quote.message} label={ended ? "Offer a new date" : enquiry.design === "approved" ? "Ask for the day on WhatsApp" : "Send quote on WhatsApp"} />
                     )}
                   </div>
                 )}

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowDown, ChevronRight, Ellipsis, ImagePlus, SendHorizontal, Trash2 } from "lucide-react";
 
-import { dateTime, rupees } from "../api.ts";
+import { PARTS, readWish } from "../../../server/wish.ts";
+import { clock, dateTime, indiaDay, longDay, rupees } from "../api.ts";
 import { Notice } from "../ui.tsx";
 import type { Act, AddPhoto } from "./Compose.tsx";
 import { Thumb } from "./Thumb.tsx";
@@ -128,6 +129,13 @@ export function Talk({
     if (post.kind === "missing") return "I can’t find your payment yet. Please check it in your UPI app.";
     if (post.kind === "waived") return "You don’t need to pay a deposit.";
     if (post.kind === "refunded") return <strong>I sent your deposit of {rupees(post.amountPaise!)} back.</strong>;
+    if (post.kind === "move") {
+      const { day, part, note } = readWish(post.text);
+      return <><strong>Can we move my date? {longDay(day)}, {PARTS[part]}</strong>{note}</>;
+    }
+    if (post.kind === "kept") return "That day doesn’t work for me, so your booked date stays.";
+    if (post.kind === "moved") return <strong>Your new date: {longDay(indiaDay(post.text))}, {clock(post.text)}</strong>;
+    if (post.kind === "cancelled") return <><strong>I have to cancel my booking.</strong>{post.text}</>;
     const picture = post.design;
     const body = room.photos.find(({ id }) => id === picture?.bodyId);
     if (post.kind !== "design" && post.kind !== "change") return post.text;

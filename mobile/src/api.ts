@@ -236,7 +236,7 @@ export interface Design extends Layer {
 
 export type PostKind =
   | "text" | "photo" | "design" | "approved" | "change"
-  | "deposit" | "paid" | "received" | "missing" | "waived" | "refunded";
+  | "deposit" | "paid" | "received" | "missing" | "waived" | "refunded" | "move" | "kept" | "moved" | "cancelled";
 
 export interface Post {
   number: number;
@@ -297,6 +297,10 @@ export function lastWords(last: Chat["last"]) {
     missing: "The deposit hasn’t arrived yet",
     waived: "No deposit needed",
     refunded: "Deposit sent back",
+    move: "Asked for a new date",
+    kept: "The booked date stays",
+    moved: "Booked the new date",
+    cancelled: "Cancelled the booking",
   }[last.kind];
   return last.author === "artist" ? `You: ${words}` : words;
 }

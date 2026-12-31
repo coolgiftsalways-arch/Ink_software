@@ -43,12 +43,13 @@ export function AppointmentForm({
 }) {
   const { startsAt, endsAt } = enquiry;
   const quote = enquiry.quotes[0];
+  const { wish } = enquiry; // The client asked for another day
   const wished = quote?.offeredDate ?? enquiry.preferredDate ?? "";
   const [day, setDay] = useState(
-    startsAt ? indiaDay(startsAt) : wished >= indiaDay() ? wished : "",
+    wish && wish.day >= indiaDay() ? wish.day : startsAt ? indiaDay(startsAt) : wished >= indiaDay() ? wished : "",
   );
   const [time, setTime] = useState(
-    startsAt ? clock24(startsAt) : readTime(quote?.offeredTime ?? ""),
+    wish && wish.part !== "any" ? { morning: "11:00", afternoon: "14:00", evening: "17:00" }[wish.part] : startsAt ? clock24(startsAt) : readTime(quote?.offeredTime ?? ""),
   );
   const [minutes, setMinutes] = useState(
     startsAt && endsAt ? (Date.parse(endsAt) - Date.parse(startsAt)) / 60_000 : 120,
